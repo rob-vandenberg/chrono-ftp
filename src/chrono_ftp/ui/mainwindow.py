@@ -46,9 +46,10 @@ from chrono_ftp.ui.windowtransfers import TransfersPart
 from chrono_ftp.ui.plaintext import asked, box_text
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 0.0.49"
+__version__ = "mainwindow.py 0.0.52"
 
 # --- Version history ----------------------------------------------------
+# v0.0.52: The settings are loaded through load_at_start, which writes down the look a brand new installation starts with (D-105)
 # v0.0.49: The lock in the status bar is drawn by name, and again after a change of look (FQ-04)
 # v0.0.47: Add Bookmark on the server side is greyed with its reason on a tab opened from an address, which keeps nothing on this
 #          computer (FJ-11, OR-20)
@@ -238,7 +239,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self._build_sizes()  # the folder sizes and the calculations of Properties (block FE)
         self._build_synchronize()  # Mark Differences in both lists and the second folder on this computer (block FF)
         self._build_paste()  # Ctrl+C and Ctrl+V between tabs (block FI)
-        self.settings = saved_settings.load()
+        self.settings = saved_settings.load_at_start()  # a brand new installation has the look it starts with written down, as far as the disk allows (D-105)
         self._apply_settings()
         self._restore_sizes()
         self.update_actions()

@@ -41,9 +41,10 @@ from tests.fakeservers import ssh_server
 from tests.ui.test_ui_sessions import connected, ssh_settings, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_looks.py 0.0.51"
+__version__ = "test_ui_looks.py 0.0.52"
 
 # --- Version history ----------------------------------------------------
+# v0.0.52: The start of the program writes down the look a brand new installation starts with (D-105)
 # v0.0.51: Every look draws its own line round a tick box, a ticked box, a radio button and the tick of a row in a list
 # v0.0.49: The look (FQ-04): light chosen in the settings shows at once in the window, the menus and the icons; the desktop is
 #          followed while the program runs; a desktop that says nothing gives dark; a change of look leaves the person's own colours
@@ -731,3 +732,16 @@ def test_an_empty_tick_box_can_be_seen_on_both_looks(qtbot: QtBot, qapp: QApplic
         for name, make, nearly in (("an empty tick box", lambda: QCheckBox("Not ticked"), 0), ("a ticked box", ticked_box, 0),
                                    ("the tick of a row", row_of_a_list, 0), ("a radio button", lambda: QRadioButton("A radio button"), 10)):
             assert lines_on_screen(look, make(), nearly) > 0, f"the {look} look draws no line of its own round {name}"
+
+
+def test_the_start_of_the_program_writes_down_the_look_of_a_brand_new_installation(qtbot: QtBot) -> None:
+    """The window must load its settings through load_at_start: a start that only reads them leaves nothing on the disk, and the next
+    start would find the window places of this one, take the installation for an old one and turn it dark by itself (D-105)."""
+    assert not saved_settings.settings_path().exists()  # a brand new installation: no settings file of it is on the disk
+    window = MainWindow()
+    qtbot.addWidget(window)
+    try:
+        assert saved_settings.settings_path().exists()  # the look it started with is written down
+        assert saved_settings.load().look == window.settings.look
+    finally:
+        window.close()

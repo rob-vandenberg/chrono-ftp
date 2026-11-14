@@ -6,7 +6,7 @@ from typing import cast
 
 from chrono_ftp.config.connections import config_folder, write_whole
 from chrono_ftp.core.hashes import CHECKSUM_ALGORITHMS, STANDARD_ALGORITHM
-from chrono_ftp.core.colours import FOLLOW_DESKTOP, LOOK_CHOICES
+from chrono_ftp.core.colours import DARK, FOLLOW_DESKTOP, LOOK_CHOICES
 from chrono_ftp.core.filecolours import MOST_RULES, ColourRule, colour_valid
 from chrono_ftp.core.logrules import KEPT, OFF, SIZE_MEGABYTES, kept_valid, level_valid, size_valid
 from chrono_ftp.core.masks import LONGEST_MASK, problem
@@ -15,9 +15,12 @@ from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, P
 from chrono_ftp.core.transferoptions import NAME_CASES, RESUME_MODES, TRANSFER_MODES, TransferOptions, rights_valid
 
 # --- Version ------------------------------------------------------------
-__version__ = "settings.py 0.0.49"
+__version__ = "settings.py 0.0.52"
 
 # --- Version history ----------------------------------------------------
+# v0.0.52: Only a new installation follows the desktop; one that already existed, which has a settings file or window places,
+#          keeps the dark look it had, because an update must not change colours nobody asked to change; the look a new installation
+#          starts with is written down at its first start, so it cannot change by itself at the next one (D-105)
 # v0.0.49: The look: dark, light or the desktop's, checked on load; a new installation follows the desktop (FQ-04)
 # v0.0.47: settings_path, so the window can say which file could not be written (FJ-02)
 # v0.0.47: Which folders of the connection list stand open, and the connection a new one starts with, each checked on load (FJ-03, FJ-06)
@@ -328,6 +331,21 @@ def settings_path() -> Path:
     return config_folder() / FILE_NAME
 
 
+def _was_already_there() -> bool:
+    """Whether anything of this installation stands on the disk: its settings file or its window places. The settings file is written
+    when a setting changes or a connection that may be kept becomes the one last live, the window places when the window closes, so an
+    installation that was used and closed leaves one of the two behind. One that left neither — it never closed a window normally, changed
+    no setting, kept no connection as the last one, or had its stored data cleaned up — counts as a new installation. A file we cannot read
+    still counts: it stands there. A settings folder we cannot even open tells us nothing, and counts as a new installation too."""
+    return any((config_folder() / name).exists() for name in (FILE_NAME, WINDOW_FILE_NAME))
+
+
+def _standard_look() -> str:
+    """The look of a settings file that names none. An installation that already existed had the dark look, the only look there was, and
+    an update must not change colours nobody asked to change (D-105): so it keeps dark. Only a new installation follows the desktop."""
+    return DARK if _was_already_there() else FOLLOW_DESKTOP
+
+
 def load() -> Settings:
     data = _read(FILE_NAME)
     place = data.get("tree_place")
@@ -390,8 +408,25 @@ def load() -> Settings:
         tab_order=_tab_order(data.get("tab_order")),
         open_connection_folders=_connection_names(data.get("open_connection_folders"), MOST_OPEN_FOLDERS),
         new_connection_from=from_name if isinstance(from_name := data.get("new_connection_from"), str) and len(from_name) <= LONGEST_CONNECTION_NAME else "",
-        look=choice("look", LOOK_CHOICES, FOLLOW_DESKTOP),
+        look=choice("look", LOOK_CHOICES, _standard_look()),
     )
+
+
+def load_at_start() -> Settings:
+    """The settings for the start of the program, which also writes the settings of a brand new installation down, the look it starts
+    with among them. Without that
+    write the look would be worked out again at the next start, by when a window has closed and left its places behind, and an
+    installation that followed the desktop would turn dark by itself (D-105). A write that fails is a normal event and the start goes on
+    (OR-15): the look is worked out again at the next start, which gives the desktop again while neither file is there and dark once a
+    window has left its places behind. What a person chooses is written as every other setting is."""
+    new_installation = not _was_already_there()
+    settings = load()
+    if new_installation:
+        try:
+            save(settings)
+        except OSError:
+            pass  # the look is a convenience: starting never fails on it
+    return settings
 
 
 def save(settings: Settings) -> None:

@@ -432,3 +432,29 @@ own colour; it fails on 0.0.50. The pictures of the README were taken again.
 
 Open: the light look has not been seen by a human on a real screen, and nothing of 0.0.34 onwards has been used by hand on the owner's
 desktop.
+
+## 0.0.52 (2026-11-14): an installation that was already there keeps the dark look
+
+The fault: the look of a settings file that names none was worked out as "follow the desktop", so an installation updated from 0.0.48 or
+earlier, whose settings file was written before the look existed, turned light by itself on a light desktop. Nobody asked for that.
+
+The fix: such an installation keeps dark. It counts as already there when its settings folder holds `settings.json` or `window.json` —
+the first is written when a setting changes or a connection that may be kept becomes the one last live (`_keep_as_last`, which writes
+nothing for a tab opened from a pasted address), the second when the window closes. An installation whose stored data was cleaned up, or
+whose writes the disk refused, can have neither, and that one counts as new. Only a brand new installation, with neither file, follows the desktop, and
+`load_at_start` writes the look it starts with down at that first start: without that write its second start would find the window
+places of the first, take it for an old installation and turn it dark by itself. A write that fails is a normal event and the start goes
+on (OR-15). A settings file that names a look still keeps what it names; a damaged value gives dark, because the file was there.
+
+Files: `src/chrono_ftp/config/settings.py` (`_was_already_there`, `_standard_look`, `load_at_start`), `src/chrono_ftp/ui/mainwindow.py`
+(the start loads through `load_at_start`), `tests/test_looks.py`, `tests/ui/test_ui_looks.py`, `decisions/D-105.md` with the older
+wording kept in `decision-details/D-105-details.md`.
+
+Reviewers: the first round found that an installation that never changed a setting and never opened a connection has no settings file at
+all, so the marker had to be widened and the first start had to write the look down; the owner approved both. The second round found two
+holes in the tests: nothing proved the window loads through `load_at_start` (reverting that one line failed no test, which would bring
+the fault straight back), and the start that cannot write was untested. Both are now tested and each fails when its fix is taken out.
+
+Open: after Clean Up Stored Data has removed both files, and nothing has written a settings file since, the next start counts as a new
+installation and follows the desktop, which is not written down anywhere as a decision. The light look has not been seen by a human on a real screen, and nothing of 0.0.34 onwards has
+been used by hand on the owner's desktop.

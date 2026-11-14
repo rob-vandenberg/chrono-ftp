@@ -24,9 +24,11 @@ from tests.fakeservers import PASSWORD, USER, ftp_server, ssh_server
 from tests.test_connections import trusted_ssh
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_looks.py 0.0.49"
+__version__ = "test_looks.py 0.0.52"
 
 # --- Version history ----------------------------------------------------
+# v0.0.52: An installation that already existed, which has a settings file or window places, keeps the dark look; only a brand new
+#          one follows the desktop, and the look it starts with is written down at its first start (D-105)
 # v0.0.49: The look is kept and read back; a damaged one and a file from before the look follow the desktop (FQ-04)
 # v0.0.39: Initial: block FQ without a screen (FQ-01 to FQ-03)
 
@@ -199,14 +201,56 @@ def test_the_looks_are_kept_and_read_back() -> None:
     assert saved_settings.load() == chosen
 
 
-def test_the_look_is_kept_and_read_back_and_a_damaged_one_follows_the_desktop() -> None:
+def test_the_look_is_kept_and_read_back_and_an_installation_that_was_there_keeps_dark() -> None:
     for chosen in (colours.DARK, colours.LIGHT, colours.FOLLOW_DESKTOP):
         saved_settings.save(saved_settings.Settings(look=chosen))
         assert saved_settings.load().look == chosen  # the choice is still there after a restart (FQ-04)
     write_settings({"look": "aubergine"})
-    assert saved_settings.load().look == colours.FOLLOW_DESKTOP  # a damaged value gives its standard (OR-15)
+    assert saved_settings.load().look == colours.DARK  # a damaged value gives the look of a settings file that names none (OR-15)
     write_settings({"show_hidden": False})
-    assert saved_settings.load().look == colours.FOLLOW_DESKTOP  # a settings file from before the look follows the desktop
+    assert saved_settings.load().look == colours.DARK  # a settings file from before the look: the installation was there, so dark (D-105)
+
+
+def test_only_a_brand_new_installation_follows_the_desktop() -> None:
+    assert not any((config_folder() / name).exists() for name in (saved_settings.FILE_NAME, saved_settings.WINDOW_FILE_NAME))
+    assert saved_settings.load().look == colours.FOLLOW_DESKTOP  # which is the only one that follows the desktop (D-105)
+    write_settings({})
+    assert saved_settings.load().look == colours.DARK  # an empty file is still a file: that installation was already there
+
+
+def test_an_installation_that_only_left_its_window_places_keeps_dark() -> None:
+    """An installation from before the look wrote a settings file only once a setting changed or a connection was opened, but it wrote
+    its window places when the window closed: that is enough to know it was already there, so it keeps dark (D-105)."""
+    saved_settings.save_window({"queue_height": "230"})
+    assert not saved_settings.settings_path().exists()  # the one file the look used to be read from is not there
+    assert saved_settings.load().look == colours.DARK
+
+
+def test_the_look_of_a_brand_new_installation_is_written_down_at_its_first_start() -> None:
+    """Without that write the second start would find the window places of the first and take the installation for an old one, so a
+    program that followed the desktop would turn dark by itself (D-105)."""
+    assert saved_settings.load_at_start().look == colours.FOLLOW_DESKTOP
+    assert saved_settings.settings_path().exists()  # the look it started with is on the disk now
+    saved_settings.save_window({"queue_height": "230"})  # the first window closes and leaves its places behind
+    assert saved_settings.load_at_start().look == colours.FOLLOW_DESKTOP  # the second start follows the desktop as the first one did
+
+
+def test_a_first_start_that_cannot_write_goes_on_and_follows_the_desktop(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A write the disk refuses is a normal event, never a crash at the start (OR-15). The look is worked out again at the next start,
+    which gives the desktop again while neither file is there; once a window has left its places behind it gives dark instead, which is a
+    known limit in STATUS.md."""
+    def refused(_settings: saved_settings.Settings) -> None:
+        raise OSError(13, "Permission denied")
+
+    monkeypatch.setattr(saved_settings, "save", refused)
+    assert saved_settings.load_at_start().look == colours.FOLLOW_DESKTOP
+    assert not saved_settings.settings_path().exists()
+
+
+def test_a_start_of_an_installation_that_was_there_writes_nothing() -> None:
+    saved_settings.save_window({"queue_height": "230"})
+    assert saved_settings.load_at_start().look == colours.DARK
+    assert not saved_settings.settings_path().exists()  # nothing of the person's is written by a start on its own (FP-04)
 
 
 def test_an_older_settings_file_gives_the_standard_looks() -> None:
