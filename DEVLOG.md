@@ -417,3 +417,18 @@ because the README needs them.
 
 Open: the light look has not been seen by a human on a real screen, and nothing of 0.0.34 onwards has been used by hand on the owner's
 desktop.
+
+## 0.0.51 (2026-11-14): a tick box can be seen on the dark look
+
+An empty tick box, an empty radio button and an unticked row of a list were all but invisible on the dark look. The cause was measured,
+not guessed: the style works the line round them out from the window colour alone — every other colour of the palette was set to a loud
+value in turn and not one of them changed that pixel — and it darkens the window, which on a light window gives a grey line and on a
+dark window gives back the window itself. It was also the last place where a colour came from the platform instead of from
+`core/colours.py` (OR-9). Both looks now carry a `tick_box_edge` of their own, and `OwnTickBoxes` in `ui/theme.py`, a proxy style,
+draws that line over what Fusion drew, for `PE_IndicatorCheckBox` and `PE_IndicatorRadioButton`, so it reaches every tick box, every
+radio button and the row ticks of a list in one place. Contrast with the window, read off the drawn pixels: 1.11 to 2.62 on the dark look, 1.65 to 2.30
+on the light one. The test renders a tick box, a ticked one, a radio button and a list row in both looks and counts the pixels of that look's
+own colour; it fails on 0.0.50. The pictures of the README were taken again.
+
+Open: the light look has not been seen by a human on a real screen, and nothing of 0.0.34 onwards has been used by hand on the owner's
+desktop.

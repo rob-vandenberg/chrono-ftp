@@ -7,9 +7,11 @@ rest of the program reads one colour and never learns that looks exist. Whether 
 from dataclasses import dataclass
 
 # --- Version ------------------------------------------------------------
-__version__ = "colours.py 0.0.49"
+__version__ = "colours.py 0.0.51"
 
 # --- Version history ----------------------------------------------------
+# v0.0.51: The line round a tick box and a radio button is a colour of ours: the style draws it as the window darkened, which cannot be
+#          seen on a dark window (OR-9, OR-22)
 # v0.0.49: Two looks, dark and light, and use() to put one in use (FQ-04)
 # v0.0.45: The border round the tab that will take the files being dragged over it (FI-01)
 # v0.0.39: The colours a new rule of file colours offers first (FQ-01); the colours of a rule are the person's own, kept in the settings
@@ -55,6 +57,7 @@ class Look:
     first_file_text: str  # what a new rule of file colours offers first for the text (FQ-01)
     first_file_background: str  # and for the background of the row
     no_colour_tab: str  # the tab of a live connection without a colour of its own
+    tick_box_edge: str  # the line round a tick box and a radio button; the style's own would be the window darkened, which no dark window shows
 
 
 DARK_LOOK: Look = Look(  # the look Chrono FTP always had
@@ -81,6 +84,7 @@ DARK_LOOK: Look = Look(  # the look Chrono FTP always had
     first_file_text="#e8b04a",
     first_file_background="#3b3320",
     no_colour_tab="#3a4146",
+    tick_box_edge="#5f686d",
 )
 LIGHT_LOOK: Look = Look(  # the same window on a light desktop: the same meanings, lighter values
     window="#eceff1",
@@ -106,6 +110,7 @@ LIGHT_LOOK: Look = Look(  # the same window on a light desktop: the same meaning
     first_file_text="#8a5000",
     first_file_background="#fcd98a",
     no_colour_tab="#bcc7d0",  # a tab must look like a tab against the window, as it does in the dark look
+    tick_box_edge="#98a0a6",
 )
 LOOKS_BY_NAME: dict[str, Look] = {DARK: DARK_LOOK, LIGHT: LIGHT_LOOK}
 
@@ -140,6 +145,7 @@ ON_PATH_UNFOCUSED: str = DARK_LOOK.muted_text
 FIRST_FILE_TEXT: str = DARK_LOOK.first_file_text
 FIRST_FILE_BACKGROUND: str = DARK_LOOK.first_file_background
 NO_COLOUR_TAB: str = DARK_LOOK.no_colour_tab
+TICK_BOX_EDGE: str = DARK_LOOK.tick_box_edge
 
 FIRST_CONNECTION: str = "#2e7d4f"  # what the colour button offers first; a colour of the person's own, the same on both looks
 TAB_TAKES_FILES: str = "#ffd24a"  # the border round the tab that will take the files being dragged over it; it stands out on every connection colour (FI-01)
@@ -162,7 +168,7 @@ def use(look: str) -> None:
     global _in_use, WINDOW, PANEL, PANEL_ALTERNATIVE, BUTTON, MENU_BACKGROUND, MENU_BORDER, TEXT, MUTED_TEXT, SELECTION, ON_SELECTION
     global DISABLED_TEXT, LINK, LINK_VISITED, BEVEL_LIGHT, BEVEL_MIDLIGHT, BEVEL_MID, BEVEL_DARK, BEVEL_SHADOW
     global NOT_CONNECTED, ON_NOT_CONNECTED, NOT_CONNECTED_TAB, PATH_FOCUSED, ON_PATH_FOCUSED, PATH_UNFOCUSED, ON_PATH_UNFOCUSED
-    global FIRST_FILE_TEXT, FIRST_FILE_BACKGROUND, NO_COLOUR_TAB
+    global FIRST_FILE_TEXT, FIRST_FILE_BACKGROUND, NO_COLOUR_TAB, TICK_BOX_EDGE
     chosen = LOOKS_BY_NAME.get(look, DARK_LOOK)
     _in_use = look if look in LOOKS else DARK
     WINDOW = chosen.window
@@ -193,6 +199,7 @@ def use(look: str) -> None:
     FIRST_FILE_TEXT = chosen.first_file_text
     FIRST_FILE_BACKGROUND = chosen.first_file_background
     NO_COLOUR_TAB = chosen.no_colour_tab
+    TICK_BOX_EDGE = chosen.tick_box_edge
 
 
 def _channels(colour: str) -> tuple[int, int, int]:

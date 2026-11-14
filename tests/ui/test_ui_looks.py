@@ -11,7 +11,7 @@ import pytest
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPoint, QSize, Qt
 from PySide6.QtGui import QAction, QColor, QIcon, QImage, QImageWriter, QPalette, QStyleHints
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QColorDialog, QLabel, QMenu, QToolButton, QWidget
+from PySide6.QtWidgets import QApplication, QCheckBox, QColorDialog, QLabel, QMenu, QRadioButton, QTableWidget, QTableWidgetItem, QToolButton, QVBoxLayout, QWidget
 from pytestqt.qtbot import QtBot
 
 from chrono_ftp.config import settings as saved_settings
@@ -41,9 +41,10 @@ from tests.fakeservers import ssh_server
 from tests.ui.test_ui_sessions import connected, ssh_settings, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_looks.py 0.0.49"
+__version__ = "test_ui_looks.py 0.0.51"
 
 # --- Version history ----------------------------------------------------
+# v0.0.51: Every look draws its own line round a tick box, a ticked box, a radio button and the tick of a row in a list
 # v0.0.49: The look (FQ-04): light chosen in the settings shows at once in the window, the menus and the icons; the desktop is
 #          followed while the program runs; a desktop that says nothing gives dark; a change of look leaves the person's own colours
 # v0.0.39: Review: a picture refused for now comes later, a lasting refusal is not asked again; a lost connection greys the tab of
@@ -687,3 +688,46 @@ def test_the_connection_list_window_follows_the_look_while_it_stands_open(
     assert block_of("Plain") == colours.DARK_LOOK.no_colour_tab
     chose_in_settings(window, monkeypatch, saved_settings.Settings(look=colours.LIGHT))
     assert block_of("Plain") == colours.LIGHT_LOOK.no_colour_tab
+
+
+def test_an_empty_tick_box_can_be_seen_on_both_looks(qtbot: QtBot, qapp: QApplication, the_dark_look_again: None) -> None:
+    """The style works the line round a tick box out from the window colour alone and darkens it, so on the dark look an empty box was
+    all but the window itself. The line is a colour of ours now, on tick boxes, radio buttons and the row ticks of a list (OR-9, OR-22)."""
+
+    def ticked_box() -> QCheckBox:
+        box = QCheckBox("Ticked")
+        box.setChecked(True)
+        return box
+
+    def row_of_a_list() -> QTableWidget:
+        rows = QTableWidget(1, 1)
+        item = QTableWidgetItem("a file")
+        item.setCheckState(Qt.CheckState.Unchecked)
+        rows.setItem(0, 0, item)
+        return rows
+
+    def lines_on_screen(look: str, widget: QWidget, nearly: int = 0) -> int:
+        """The pixels of this look's own line colour. The straight sides of a box are that colour exactly; a round line is drawn
+        smooth, so its pixels are blends of the colour with what is behind it and a radio button is counted with room to spare."""
+        theme.apply(qapp, look)
+        holder = QWidget()
+        layout = QVBoxLayout(holder)
+        layout.addWidget(widget)
+        holder.resize(320, 120)
+        qtbot.addWidget(holder)
+        holder.show()
+        qapp.processEvents()
+        image = holder.grab().toImage()
+        wanted = QColor(colours.LOOKS_BY_NAME[look].tick_box_edge)
+        found = 0
+        for y in range(image.height()):
+            for x in range(image.width()):
+                pixel = image.pixelColor(x, y)
+                if max(abs(pixel.red() - wanted.red()), abs(pixel.green() - wanted.green()), abs(pixel.blue() - wanted.blue())) <= nearly:
+                    found += 1
+        return found
+
+    for look in colours.LOOKS:
+        for name, make, nearly in (("an empty tick box", lambda: QCheckBox("Not ticked"), 0), ("a ticked box", ticked_box, 0),
+                                   ("the tick of a row", row_of_a_list, 0), ("a radio button", lambda: QRadioButton("A radio button"), 10)):
+            assert lines_on_screen(look, make(), nearly) > 0, f"the {look} look draws no line of its own round {name}"
