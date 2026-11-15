@@ -6,11 +6,15 @@ from pathlib import Path
 from typing import cast
 
 from chrono_ftp.core.connection import DEFAULT_PORTS, HIGHEST_PORT, LONGEST_NOTE, LOWEST_PORT, PROTOCOLS, SFTP, Connection
+from chrono_ftp.core import sshoptions
+from chrono_ftp.core.sshoptions import STANDARD, SshOptions
 
 # --- Version ------------------------------------------------------------
-__version__ = "connections.py 0.0.47"
+__version__ = "connections.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The SSH options of a connection are kept and read back; a file written before this version holds none and loads exactly as
+#          it did, and only an option a person really changed is written down (FK, OR-15)
 # v0.0.47: The mark of a connection that is in no list is never written to the file (FJ-11)
 # v0.0.47: can_write: whether a settings file can be written, asked before a connection is renamed; it writes as many bytes as the
 #          file holds and flushes them to the disk, so a disk with no room left is caught before anything is renamed (FJ-02)
@@ -45,6 +49,117 @@ def list_path() -> Path:
     return config_folder() / FILE_NAME
 
 
+_SSH_TEXTS: dict[str, int] = {  # each option that is free text, with the longest the file may hold of it: a settings file is input (OR-15)
+    "server_command": sshoptions.LONGEST_COMMAND,
+    "bind_address": sshoptions.LONGEST_NAME,
+    "proxy_host": sshoptions.LONGEST_NAME,
+    "proxy_user": sshoptions.LONGEST_NAME,
+    "proxy_command": sshoptions.LONGEST_COMMAND,
+    "jump_host": sshoptions.LONGEST_NAME,
+    "jump_user": sshoptions.LONGEST_NAME,
+    "jump_key_file": sshoptions.LONGEST_PATH,
+    "certificate_file": sshoptions.LONGEST_PATH,
+    "key_exchange": sshoptions.LONGEST_LIST,
+    "ciphers": sshoptions.LONGEST_LIST,
+    "macs": sshoptions.LONGEST_LIST,
+    "host_key_types": sshoptions.LONGEST_LIST,
+    "pinned_host_key": sshoptions.LONGEST_KEY_LINE,
+}
+_SSH_CHOICES: dict[str, tuple[tuple[str, ...], str]] = {  # each option that is one of a few words, with those words and its standard
+    "addresses": (sshoptions.ADDRESS_CHOICES, sshoptions.ANY_ADDRESS),
+    "proxy_kind": (sshoptions.PROXY_CHOICES, sshoptions.NO_PROXY),
+}
+_SSH_NUMBERS: dict[str, tuple[int, int, int | None, int]] = {  # the lowest, the highest, the one value that means "left to the SSH library", and the standard
+    "sftp_version": (sshoptions.LOWEST_SFTP_VERSION, sshoptions.HIGHEST_SFTP_VERSION, None, sshoptions.LOWEST_SFTP_VERSION),
+    "packet_bytes": (sshoptions.SMALLEST_PACKET, sshoptions.LARGEST_PACKET, sshoptions.LIBRARY_CHOICE, sshoptions.LIBRARY_CHOICE),
+    "queue_bytes": (sshoptions.SMALLEST_QUEUE, sshoptions.LARGEST_QUEUE, sshoptions.LIBRARY_CHOICE, sshoptions.LIBRARY_CHOICE),
+    "timeout_seconds": (1, sshoptions.LONGEST_TIMEOUT, sshoptions.OWN_TIMEOUT, sshoptions.OWN_TIMEOUT),
+    "proxy_port": (LOWEST_PORT, HIGHEST_PORT, 0, 0),
+    "jump_port": (LOWEST_PORT, HIGHEST_PORT, None, DEFAULT_PORTS[SFTP]),
+    "rekey_megabytes": (1, sshoptions.MOST_REKEY_MEGABYTES, sshoptions.NO_REKEY_SETTING, sshoptions.NO_REKEY_SETTING),
+    "rekey_minutes": (1, sshoptions.MOST_REKEY_MINUTES, sshoptions.NO_REKEY_SETTING, sshoptions.NO_REKEY_SETTING),
+}
+_SSH_MARKS: dict[str, bool] = {  # each option that is on or off, with its standard
+    "compression": False,
+    "proxy_looks_up_names": False,
+    "use_agent": True,
+    "forward_agent": False,
+    "keyboard_interactive": True,
+    "change_expired_password": False,
+}
+
+
+def _ssh_from(entry: object) -> SshOptions | None:
+    """The SSH options of one connection of the file. None when the file holds something that is no such option, which refuses that
+    connection as a bad port does: the file is then kept aside whole, so nothing of it is lost (OR-15). A file written before 0.0.53
+    holds nothing of this, and every option then stands at the standard that logs in as Chrono FTP always did.
+
+    The standards stand here as well as in SshOptions itself, because this reader may never fall back on something the file decides;
+    tests/test_ssh_options.py holds the two sides to each other, so an option added to one and not the other is caught."""
+    if entry is None:
+        return STANDARD  # a connection from before these options existed
+    if not isinstance(entry, dict):
+        return None
+    values = cast(dict[str, object], entry)
+    texts: dict[str, str] = {}
+    for field, longest in _SSH_TEXTS.items():
+        text = values.get(field, "")
+        if not isinstance(text, str) or len(text) > longest:
+            return None
+        texts[field] = text
+    for field, (choices, standard_word) in _SSH_CHOICES.items():
+        word = values.get(field, standard_word)
+        if not isinstance(word, str) or word not in choices:
+            return None
+        texts[field] = word
+    numbers: dict[str, int] = {}
+    for field, (lowest, highest, spare, standard_number) in _SSH_NUMBERS.items():
+        number = values.get(field, standard_number)
+        if not isinstance(number, int) or isinstance(number, bool):
+            return None
+        if not (lowest <= number <= highest or (spare is not None and number == spare)):
+            return None
+        numbers[field] = number
+    marks: dict[str, bool] = {}
+    for field, standard_mark in _SSH_MARKS.items():
+        mark = values.get(field, standard_mark)
+        if not isinstance(mark, bool):
+            return None
+        marks[field] = mark
+    return SshOptions(
+        server_command=texts["server_command"],
+        sftp_version=numbers["sftp_version"],
+        packet_bytes=numbers["packet_bytes"],
+        queue_bytes=numbers["queue_bytes"],
+        timeout_seconds=numbers["timeout_seconds"],
+        addresses=texts["addresses"],
+        compression=marks["compression"],
+        bind_address=texts["bind_address"],
+        proxy_kind=texts["proxy_kind"],
+        proxy_host=texts["proxy_host"],
+        proxy_port=numbers["proxy_port"],
+        proxy_user=texts["proxy_user"],
+        proxy_command=texts["proxy_command"],
+        proxy_looks_up_names=marks["proxy_looks_up_names"],
+        jump_host=texts["jump_host"],
+        jump_port=numbers["jump_port"],
+        jump_user=texts["jump_user"],
+        jump_key_file=texts["jump_key_file"],
+        use_agent=marks["use_agent"],
+        forward_agent=marks["forward_agent"],
+        keyboard_interactive=marks["keyboard_interactive"],
+        certificate_file=texts["certificate_file"],
+        change_expired_password=marks["change_expired_password"],
+        key_exchange=texts["key_exchange"],
+        ciphers=texts["ciphers"],
+        macs=texts["macs"],
+        host_key_types=texts["host_key_types"],
+        rekey_megabytes=numbers["rekey_megabytes"],
+        rekey_minutes=numbers["rekey_minutes"],
+        pinned_host_key=texts["pinned_host_key"],
+    )
+
+
 def _connection_from(entry: object) -> Connection | None:
     """A connection from one entry of the file; None when it can't be used. The file is input, so nothing in it is trusted (OR-15)."""
     if not isinstance(entry, dict):
@@ -66,6 +181,9 @@ def _connection_from(entry: object) -> Connection | None:
     remember = values.get("remember_folders", False)  # not in a file of before 0.0.34: off
     if not isinstance(remember, bool):
         return None
+    ssh = _ssh_from(values.get("ssh"))  # not in a file of before 0.0.53: every option at its standard
+    if ssh is None:
+        return None
     return Connection(
         name=name,
         host=host,
@@ -79,6 +197,7 @@ def _connection_from(entry: object) -> Connection | None:
         remember_folders=remember,
         tab_name=texts["tab_name"],
         note=texts["note"][:LONGEST_NOTE],  # the file is input (OR-15): a note longer than a person writes is kept to its length
+        ssh=ssh,
     )
 
 
@@ -220,5 +339,9 @@ def save(connections: Sequence[Connection]) -> None:
     for connection in connections:
         values: dict[str, object] = dict(asdict(connection))
         values.pop("not_saved", None)  # everything in this file is saved, so the mark of a connection that is in no list has no place here
+        options = cast(dict[str, object], values.pop("ssh", {}))
+        changed = {field: value for field, value in options.items() if value != getattr(STANDARD, field)}
+        if changed:
+            values["ssh"] = changed  # only what the person really changed, so a connection with no SSH options of its own writes none
         kept.append(values)
     write_whole(list_path(), {"connections": kept})

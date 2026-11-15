@@ -17,15 +17,16 @@ from typing import BinaryIO, cast, override
 from cryptography import x509
 
 from chrono_ftp.connections import sessionlog, trust
-from chrono_ftp.connections.base import NO_CHECKSUM_TEXT, KeepGoing, checksum_from, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, HALF_COPY_LEFT_TEXT, NO_COPY_TEXT, GONE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, Capabilities, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_pauses, parent_of, safe_name
+from chrono_ftp.connections.base import CERTIFICATE_KIND, CONNECTION_KIND, NO_CHECKSUM_TEXT, KeepGoing, checksum_from, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, HALF_COPY_LEFT_TEXT, NO_COPY_TEXT, GONE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, Capabilities, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_pauses, parent_of, safe_name
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.logrules import DEBUG
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LoginRefused, NameTaken, NoMoreLogins, RefusedForNow, RemoteActionFailed, TransferInterrupted
 
 # --- Version ------------------------------------------------------------
-__version__ = "ftp.py 0.0.47"
+__version__ = "ftp.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The kinds of identity a server can show are named from connections/base.py (FK-08)
 # v0.0.47: A connection that is in no list logs under a name of its own, so a tab from a pasted address never writes into the log of a
 #          connection that carries the name that tab was given (FJ-11)
 # v0.0.42: The checksum of a file computed by the server: HASH with the algorithms FEAT names, chosen with OPTS HASH, or XMD5, MD5,
@@ -341,7 +342,7 @@ class FtpConnection(RemoteConnection):
         session.close()
         if any(not known.endswith(PLAIN) for known in trust.lines_for(self._prefix())):
             raise ConnectionFailed(CHANGED_TEXT)
-        raise UnknownServer("certificate", line.split()[-1], line)
+        raise UnknownServer(CERTIFICATE_KIND, line.split()[-1], line)
 
     def _without_tls(self) -> ftplib.FTP:
         """Never on its own: the password would travel readable, so the person decides, once per server (OR-19)."""
@@ -350,7 +351,7 @@ class FtpConnection(RemoteConnection):
             raise ConnectionFailed(NO_LONGER_ENCRYPTED_TEXT)
         line = self._prefix() + PLAIN
         if line not in known:
-            raise UnknownServer("connection", "not encrypted", line, NOT_ENCRYPTED_TEXT)
+            raise UnknownServer(CONNECTION_KIND, "not encrypted", line, NOT_ENCRYPTED_TEXT)
         self.encrypted = False
         return self._new_session(_LoggedFtp(timeout=SECONDS))
 

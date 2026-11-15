@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QSplitter,
     QStyle,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -35,6 +36,7 @@ from chrono_ftp.core import colours, credentials, sshsettings
 from chrono_ftp.core.addresses import Address, address_text, free_name, read_address
 from chrono_ftp.core.connection import DEFAULT_PORTS, FOLDER_SEPARATOR, FTP, HIGHEST_PORT, LONGEST_NOTE, LOWEST_PORT, SFTP, Connection, folder_of, moved_into, own_name, tidy_name
 from chrono_ftp.core.errors import CredentialError
+from chrono_ftp.core.sshoptions import STANDARD
 from chrono_ftp.engine.browsing import local_start_folder
 from chrono_ftp.ui.addressdialog import OpenAddressDialog, show_address
 from chrono_ftp.ui.connectiontree import ConnectionTree
@@ -42,11 +44,15 @@ from chrono_ftp.ui.menus import as_drop_down, open_menu
 from chrono_ftp.ui.passwordeye import PasswordEye
 from chrono_ftp.ui.plaintext import box_text, counted, plain_label, told, was
 from chrono_ftp.ui.sshimportdialog import SshImportDialog
+from chrono_ftp.ui.sshoptionspages import SshOptionsPages
 
 # --- Version ------------------------------------------------------------
-__version__ = "connectionlist.py 0.0.49"
+__version__ = "connectionlist.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The SSH options of a connection, on pages of their own beside its own fields, every one of them greyed with its reason on an
+#          FTP connection; a password for the proxy and one for the jump host, which follow the connection's name as its own does
+#          (FK-01 to FK-08, OR-7, OR-20)
 # v0.0.49: The colour blocks drawn again after a change of look (FQ-04)
 # v0.0.47: Block FJ: the list is a tree with folders, a connection dragged into a folder or out of one keeps its password, bookmarks and
 #          location profiles, and the open folders are kept for next time (FJ-01 to FJ-03); Open Every Connection in This Folder
@@ -115,6 +121,7 @@ REMEMBER_TIP: str = "On: when its tab or Chrono FTP closes, the folders open on 
 LOCAL_START_TIP: str = "The folder on this computer that the left side opens with this connection. Empty: the left side stays where it is."
 REMOTE_START_TIP: str = "The folder on the server that opens first. Empty: the home folder of the login."
 PROTOCOL_LABELS: dict[str, str] = {SFTP: "SFTP", FTP: "FTP"}
+CONNECTION_PAGE: str = "Connection"  # the page of the fields every connection has, beside the pages of the SSH options (FK)
 NOTE_LABEL: str = "Note"
 NOTE_TIP: str = "Anything you want to remember about this connection. It shows when you rest the mouse on it in the list."
 NAME_TIP: str = "A name with a slash in it puts the connection in a folder of the list: Work/Mail server stands in the folder Work."
@@ -301,11 +308,18 @@ class ConnectionList(QDialog):
             buttons.addWidget(button)
         buttons.addStretch(1)
         buttons.addWidget(self.connect_button)
+        own_page = QWidget()
+        own_fields = QVBoxLayout(own_page)
+        own_fields.setContentsMargins(0, 0, 0, 0)
+        own_fields.addLayout(form)
+        own_fields.addStretch(1)
+        self.pages = QTabWidget()
+        self.pages.addTab(own_page, CONNECTION_PAGE)
+        self.ssh_pages = SshOptionsPages(self.pages, self._options_changed, self._ask_for_a_file)
         right = QVBoxLayout()
         margin = self.style().pixelMetric(QStyle.PixelMetric.PM_LayoutLeftMargin)
         right.setContentsMargins(margin, 0, 0, 0)  # room from the splitter; no top or bottom, as the list side: both start and end at one height
-        right.addLayout(form)
-        right.addStretch(1)
+        right.addWidget(self.pages)
         right.addLayout(buttons)
         fields = QWidget()
         fields.setLayout(right)
@@ -375,6 +389,13 @@ class ConnectionList(QDialog):
         if self.name.text().strip() == name:
             self.user.setText(user)
 
+    def key_pinned(self, name: str, line: str) -> None:
+        """A key was kept with this connection from the window that asks about a server; the list and the pages follow, so a Save here
+        cannot put the old, empty key back and quietly give up the pin (FK-08, review round 14)."""
+        self.connections = [replace(other, ssh=replace(other.ssh, pinned_host_key=line)) if other.name == name else other for other in self.connections]
+        if self.name.text().strip() == name:
+            self.ssh_pages.pin_shown(line)  # that one field, so edits and typed passwords standing in this window are not thrown away
+
     def _fill_list(self) -> None:
         """The tree afresh: every connection in the folder its name names, the folders that stood open open again (FJ-01, FJ-03)."""
         self.tree.fill(self.connections, self.open_folders, colour_block)
@@ -423,12 +444,33 @@ class ConnectionList(QDialog):
         except CredentialError:
             pass  # the field stays empty; nothing is lost
         self._set_colour(connection.colour)
+        self.ssh_pages.show_options(connection.ssh, *self._stored_extras(connection.name))
+        self.ssh_pages.set_usable(connection.protocol == SFTP)
         self._update_buttons()
+
+    def _stored_extras(self, name: str) -> tuple[bool, bool]:
+        """Whether a password for the proxy and one for the jump host are stored, so each field can say so without ever showing one."""
+        held: list[bool] = []
+        for what in credentials.EXTRAS:
+            try:
+                held.append(bool(credentials.store.read(credentials.extra_key(name, what))))
+            except CredentialError:
+                held.append(False)  # the field stays empty and says nothing; nothing is lost
+        return (held[0], held[1])
+
+    def _options_changed(self) -> None:
+        """An SSH option was changed: Save lights up as it does for every other field."""
+        self._update_buttons()
+
+    def _ask_for_a_file(self, what: str, standing: str) -> str:
+        path, _filter = QFileDialog.getOpenFileName(self, what, standing)
+        return path
 
     def _protocol_changed(self) -> None:
         protocol = str(self.protocol.currentData())
         if self.port.value() in DEFAULT_PORTS.values():
             self.port.setValue(DEFAULT_PORTS[protocol])
+        self.ssh_pages.set_usable(protocol == SFTP)  # what an FTP connection can't use is greyed with its reason (OR-7, OR-20)
 
     def _set_colour(self, colour: str) -> None:
         """Empty: no colour. The button then shows the first colour, so ticking the box offers one straight away."""
@@ -503,6 +545,8 @@ class ConnectionList(QDialog):
         self.protocol.setCurrentIndex(self.protocol.findData(SFTP))
         self.port.setValue(DEFAULT_PORTS[SFTP])
         self._set_colour("")
+        self.ssh_pages.show_options(STANDARD)  # a new connection starts with no SSH options of its own, as every other field is empty
+        self.ssh_pages.set_usable(True)
         if start is not None:
             self.protocol.setCurrentIndex(self.protocol.findData(start.protocol))
             self.host.setText(start.host)
@@ -514,6 +558,9 @@ class ConnectionList(QDialog):
             self.remember_folders.setChecked(start.remember_folders)
             self.note.setPlainText(start.note)
             self._set_colour(start.colour)
+            # the SSH options are settings of that connection as much as its host and user are (FJ-06); its passwords are not copied
+            self.ssh_pages.show_options(start.ssh)
+            self.ssh_pages.set_usable(start.protocol == SFTP)
         self._update_buttons()
 
     def _browse(self) -> None:
@@ -546,12 +593,16 @@ class ConnectionList(QDialog):
             local_start_folder=local_start_folder(self.local_start_folder.text()),  # kept absolute: a relative one starts at the home folder
             remember_folders=self.remember_folders.isChecked(),
             note=self.note.toPlainText()[:LONGEST_NOTE],  # a note longer than a person writes is kept to its length (FJ-05)
+            ssh=self.ssh_pages.chosen(),
         )
 
-    def _keep(self, edited: Connection | None, connection: Connection, password: str = "") -> bool:
+    def _keep(self, edited: Connection | None, connection: Connection, password: str = "", extras: tuple[str, str] | None = None) -> bool:
         """The one place a connection is written: a new name takes its password along first, then everything that is kept by that name
         follows it, and the connection list itself is written last of all (FJ-02). False when nothing was written: the connection then
-        stays exactly as it was, password and all, and the person is told in one sentence what is true."""
+        stays exactly as it was, password and all, and the person is told in one sentence what is true.
+
+        password and extras are what the person typed in the password fields, and only a save from those fields passes them: a drag in
+        the list is no save of the fields, so it must not store what stands in them (OR-24, review round 13)."""
         before = edited.name if edited is not None and edited.name != connection.name else ""  # the name it had, when it gets a new one
         if before:
             why = self._stores_why()  # everything that has to follow the new name is asked first: whole or not at all
@@ -560,11 +611,16 @@ class ConnectionList(QDialog):
                 return False
             if not self._password_copied(before, connection.name):
                 return False
+        stood_there: dict[str, str | None] = {}  # what each password was before this save, so a save that stops puts it back exactly
         try:
             if password:
-                credentials.store.write(connection.name, password)
+                self._write_password(connection.name, password, stood_there)
+            for what, typed in zip(credentials.EXTRAS, extras or ("", ""), strict=True):
+                if typed:  # an empty field leaves what is stored as it is, as the connection's own password field does (OR-24)
+                    self._write_password(credentials.extra_key(connection.name, what), typed, stood_there)
         except CredentialError:
             name = before or connection.name  # a password the person typed that is not kept would be asked for again: nothing is saved
+            self._passwords_put_back(stood_there)  # what this save had already written goes back to what it was: never lost (OR-24)
             told(self, WINDOW_TITLE, self._said_about_one(edited, name, StoreProblem(STORE_UNWRITTEN_WHY)))
             self._copy_dropped(before, connection.name)  # what happened first, the copy left behind after it
             return False
@@ -578,6 +634,9 @@ class ConnectionList(QDialog):
             saved.save(kept)  # the list last of all: a failure before this leaves the connection under the name it had
         except OSError as error:
             why = NOT_SAVED_WHY.format(path=saved.list_path(), reason=error.strerror or str(error))
+            # the list is what did not go through, so every password this save wrote goes back to what it was: the sentence the person
+            # reads says the connection is as it was, and that has to be true of its passwords too (OR-24, review round 19)
+            self._passwords_put_back(stood_there)
             if not before:
                 told(self, WINDOW_TITLE, self._said_about_one(edited, connection.name, StoreProblem(why)))
                 return False
@@ -622,18 +681,55 @@ class ConnectionList(QDialog):
         return "" if saved_places.load().writable else PLACES_UNREADABLE_WHY
 
     def _password_copied(self, old: str, new: str) -> bool:
-        """The stored password of the old name copied to the new one, before anything else is written. False where it could not be: then
-        nothing is written at all, because a connection without its password is not the connection the person had (OR-24)."""
+        """Every stored password of the old name copied to the new one, before anything else is written: its own, the one of its proxy
+        and the one of its jump host. False where one could not be: then nothing is written at all, because a connection without its
+        passwords is not the connection the person had (OR-24, FK-03, FK-04)."""
         why = STORE_UNREAD_WHY  # reading and writing are asked apart, so the sentence says the cause there is
+        written: list[str] = []
         try:
-            stored = credentials.store.read(old)
-            why = STORE_UNWRITTEN_WHY
-            if stored:
-                credentials.store.write(new, stored)
+            for was, becomes in zip(credentials.keys_of(old), credentials.keys_of(new), strict=True):  # its own, its proxy's and its jump host's
+                why = STORE_UNREAD_WHY
+                stored = credentials.store.read(was)
+                why = STORE_UNWRITTEN_WHY
+                if stored:
+                    credentials.store.write(becomes, stored)
+                    written.append(becomes)
         except CredentialError:
-            told(self, WINDOW_TITLE, NOTHING_CHANGED.format(name=old, why=why))
+            left = self._copies_dropped(written)  # a copy already made under the new name would otherwise wait there for a later connection of that name
+            said = NOTHING_CHANGED.format(name=old, why=why)
+            told(self, WINDOW_TITLE, both_said(said, COPY_LEFT.format(name=old, other=new)) if left else said)
             return False
         return True
+
+    def _write_password(self, key: str, password: str, stood_there: dict[str, str | None]) -> None:
+        """One password stored, with what stood under that name noted first, so a save that stops partway can put it back. Reading is
+        asked before writing, because a connection may never end up without a password it had (OR-24, review round 14)."""
+        if key not in stood_there:
+            stood_there[key] = credentials.store.read(key)
+        credentials.store.write(key, password)
+
+    def _passwords_put_back(self, stood_there: dict[str, str | None]) -> None:
+        """Exactly what stood under each name before this save: the old password back, or nothing where there was nothing. Called where
+        the save is not going through, so the person's connection is left as it was, passwords and all (OR-24)."""
+        for key, was in stood_there.items():
+            try:
+                if was is None:
+                    credentials.store.remove(key)
+                else:
+                    credentials.store.write(key, was)
+            except CredentialError:
+                pass  # the store is not answering at all; the sentence the person reads already says nothing was changed
+
+    def _copies_dropped(self, names: Sequence[str]) -> bool:
+        """The copies this one save already made, taken away again because the save is not going through. True where one could not be
+        taken away, which the person is told in the same sentence, with both names in full (FJ-02, OR-24)."""
+        left = False
+        for name in names:
+            try:
+                credentials.store.remove(name)
+            except CredentialError:
+                left = True
+        return left
 
     def _copy_dropped(self, kept_name: str, gone_name: str) -> None:
         """The copy of the password under the name that is not in use: after a save that went through, the copy under the old name;
@@ -642,7 +738,7 @@ class ConnectionList(QDialog):
         if not kept_name or not gone_name or gone_name == kept_name:
             return  # nothing to say where there is no second name: a sentence with an empty name in it would be untrue (OR-23)
         try:
-            credentials.store.remove(gone_name)
+            credentials.removed(gone_name)  # its own password and those of its proxy and its jump host
         except CredentialError:
             told(self, WINDOW_TITLE, COPY_LEFT.format(name=kept_name, other=gone_name))
 
@@ -655,7 +751,7 @@ class ConnectionList(QDialog):
         if any(other.name == connection.name and other is not edited for other in self.connections):
             told(self, WINDOW_TITLE, SAME_NAME_TEXT)
             return
-        self._keep(edited, connection, self.password.text())
+        self._keep(edited, connection, self.password.text(), self.ssh_pages.passwords())
 
     def move_into_folder(self, name: str, folder: str) -> None:
         """A connection dragged onto a folder, or out of every folder: that is a new name, and the rename takes its password, bookmarks
@@ -729,7 +825,7 @@ class ConnectionList(QDialog):
             self.new_from_kept.emit("")
         self.deleted.emit(connection.name)  # its own bookmarks, location profiles and place in the row of tabs go with it
         try:
-            credentials.store.remove(connection.name)
+            credentials.removed(connection.name)  # its own password and those of its proxy and its jump host
         except CredentialError:
             told(self, WINDOW_TITLE, PASSWORD_LEFT_AFTER_DELETE.format(name=connection.name))
         self._fill_list()
@@ -752,9 +848,7 @@ class ConnectionList(QDialog):
             return
         copy = replace(original, name=self.copy_name(original.name))
         try:
-            stored = credentials.store.read(original.name)
-            if stored:
-                credentials.store.write(copy.name, stored)
+            credentials.copied(original.name, copy.name)  # its own password and those of its proxy and its jump host
         except CredentialError as error:
             QMessageBox.information(self, WINDOW_TITLE, box_text(str(error)))
         kept = [*self.connections, copy]
@@ -885,9 +979,11 @@ class ConnectionList(QDialog):
         self.hide()
 
     def has_changes(self) -> bool:
-        """The fields differ from the selected connection as saved, or a password was typed."""
+        """The fields differ from the selected connection as saved, or a password was typed — its own, or the one of its proxy or its
+        jump host, which are fields of this window as much as the others are (FK-03, FK-04)."""
         connection = self.selected()
-        return connection is not None and (self.from_fields() != connection or bool(self.password.text()))
+        typed = bool(self.password.text()) or any(self.ssh_pages.passwords())
+        return connection is not None and (self.from_fields() != connection or typed)
 
     def _connect(self, *_ignored: object) -> None:
         connection = self.selected()

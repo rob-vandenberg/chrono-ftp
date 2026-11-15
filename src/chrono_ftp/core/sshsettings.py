@@ -10,11 +10,18 @@ from pathlib import Path
 
 from chrono_ftp.core.addresses import BAD_CHARACTER, EMPTY_PART, LEADING_DASH, NO_HOST, NO_NUMBER, TOO_LONG_NAME, control_in, named_character, server_name, shortened, unprintable_in
 from chrono_ftp.core.connection import DEFAULT_PORTS, FOLDER_SEPARATOR, HIGHEST_PORT, LOWEST_PORT, SFTP, Connection
+from chrono_ftp.core import sshoptions
+from chrono_ftp.core.sshoptions import SshOptions
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshsettings.py 0.0.47"
+__version__ = "sshsettings.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The settings Chrono FTP could not follow before come over now that a connection carries SSH options: the way in through
+#          another server, a proxy command, a certificate, compression, the timeout, IPv4 or IPv6, the address to go out from, the
+#          order of the algorithms, when keys are made again, the agent and the server's own questions. What is still refused says so:
+#          a key on a smart card, a way in through more than one server in a row, and a list of algorithms that only changes the list
+#          the person's own SSH program already has (FJ-04, FK)
 # v0.0.47: Review round 8: a name that is no server name says it in the person's words, short, with no keyword of the file in it (FJ-08)
 # v0.0.47: Review round 7: a name after Host that is no server name says that, and no refusal promises a version (FJ-08, FJ-09)
 # v0.0.47: Review round 6: a network address with the name of a network card after it is no short-hand; square brackets here say to
@@ -47,12 +54,53 @@ HOST_NAME: str = "hostname"
 PORT: str = "port"
 USER: str = "user"
 KEY_FILE: str = "identityfile"
+PROXY_JUMP: str = "proxyjump"
+PROXY_COMMAND: str = "proxycommand"
+CERTIFICATE_FILE: str = "certificatefile"
+COMPRESSION: str = "compression"
+ADDRESS_FAMILY: str = "addressfamily"
+BIND_ADDRESS: str = "bindaddress"
+CONNECT_TIMEOUT: str = "connecttimeout"
+CIPHERS: str = "ciphers"
+KEY_EXCHANGE: str = "kexalgorithms"
+MACS: str = "macs"
+HOST_KEY_TYPES: str = "hostkeyalgorithms"
+REKEY_LIMIT: str = "rekeylimit"
+FORWARD_AGENT: str = "forwardagent"
+IDENTITY_AGENT: str = "identityagent"
+QUESTIONS: str = "kbdinteractiveauthentication"
+ALGORITHM_KEYWORDS: tuple[str, ...] = (CIPHERS, KEY_EXCHANGE, MACS, HOST_KEY_TYPES)  # the four lists of algorithm names a connection may carry (FK-07)
+READ_KEYWORDS: frozenset[str] = frozenset(
+    {PORT, HOST_NAME, USER, KEY_FILE, PROXY_JUMP, PROXY_COMMAND, CERTIFICATE_FILE, COMPRESSION, ADDRESS_FAMILY, BIND_ADDRESS, CONNECT_TIMEOUT, REKEY_LIMIT, FORWARD_AGENT, IDENTITY_AGENT, QUESTIONS, *ALGORITHM_KEYWORDS}
+)  # every keyword Chrono FTP takes over; the others of the file are not its own and are left alone (FJ-04)
+MANY_WORDS_ALLOWED: frozenset[str] = frozenset({PROXY_COMMAND, REKEY_LIMIT})  # the two settings that are really more than one word
+KEYWORD_WORDS: dict[str, str] = {  # for a setting whose value is one of a few words, in the person's own words
+    COMPRESSION: "Whether it compresses",
+    FORWARD_AGENT: "Whether it passes your agent on",
+    QUESTIONS: "Whether it answers the server's own questions",
+    ADDRESS_FAMILY: "Whether it uses IPv4 or IPv6",
+}
+CHANGING_MARKS: str = "+-^"  # a list of algorithms that starts with one of these only changes the list the person's SSH program has
+YES: str = "yes"
+NO: str = "no"
+FAMILIES: dict[str, str] = {"any": sshoptions.ANY_ADDRESS, "inet": sshoptions.IPV4, "inet6": sshoptions.IPV6}
+SIZE_STEPS: dict[str, int] = {"": 1, "k": 1024, "m": 1024 * 1024, "g": 1024 * 1024 * 1024}  # a rekey size in bytes, as OpenSSH counts it
+TIME_STEPS: dict[str, int] = {"": 1, "s": 1, "m": 60, "h": 3600}  # a rekey time in seconds
+A_MINUTE_OF_SECONDS: int = 60
+A_MEGABYTE: int = 1024 * 1024
+HELD_BACK: tuple[str, str] = ("\x01", "\x02")  # what %h and %p are held back as while the rest of a proxy command is worked out
 WILDCARDS: str = "*?"
 MOST_SERVERS: int = 500  # a file is input (OR-15): more servers than a person could ever have are left out
 LONGEST_VALUE: int = 4096
 BY_HAND: str = "You can make this connection by hand, with Name, Host, Port, User and Key file."  # what a person can do about a refusal
-THROUGH_ANOTHER: str = "Your settings reach this server through another server first, which Chrono FTP can't do."
-CERTIFICATE: str = "Your settings log in to this server with a certificate file, which Chrono FTP can't use."
+THROUGH_SEVERAL: str = "Your settings reach this server through more than one server in a row, and Chrono FTP goes through one."
+JUMP_BEHIND_MORE: str = "Your settings reach this server through a server that is itself reached another way, and Chrono FTP goes through one, straight out."
+NOT_YES_OR_NO: str = "{what} is {said}, and that setting is either yes or no. " + BY_HAND
+NOT_A_FAMILY: str = "Whether it uses IPv4 or IPv6 is {said}, and that setting is any, IPv4 or IPv6. " + BY_HAND
+NOT_A_TIMEOUT: str = f"The timeout is {{said}}, and a timeout is a number of seconds from 1 to {sshoptions.LONGEST_TIMEOUT}. {BY_HAND}"
+NOT_A_REKEY: str = "When the keys are made again is {said}, which is no amount of data and no length of time. " + BY_HAND
+ANOTHER_AGENT: str = "Your settings take this server's keys from an agent of their own, and Chrono FTP asks the agent of your desktop."
+CHANGING_LIST: str = "{what} only changes the list your SSH program already has (it starts with {said}), and Chrono FTP has no such list of its own to change."
 ON_A_CARD: str = "Your settings take this server's key from a smart card, which Chrono FTP can't read."
 A_MARK: str = "{what} holds {said}, which your SSH program fills in itself and Chrono FTP doesn't know. " + BY_HAND
 ANOTHER_HOME: str = "{what} starts in another person's home folder ({said}), which Chrono FTP can't work out. " + BY_HAND
@@ -68,12 +116,29 @@ BAD_PORT: str = f"Its port is {{said}}, and a port is a number from {LOWEST_PORT
 SHORT_HAND: re.Pattern[str] = re.compile(r"%.|\$\{?[A-Za-z_][A-Za-z_0-9]*\}?")  # what a settings file writes for what it fills in itself
 PERCENT_KEPT: str = "\x00"  # what two percent signs stand for while the others are worked out; it goes back to one percent at the end
 OFF: str = "none"  # the value that says a setting is not in use, as OpenSSH reads it
+JUMP_ADDRESS_START: str = "ssh://"  # the address form of a jump host, which OpenSSH takes: ssh://user@server:port
+STANDS_AT_DEFAULT: frozenset[str] = frozenset({"default", OFF})  # the two words that leave a rekey setting to the SSH software
 NO_FILE: str = "no file"  # there is no settings file at all
 UNREADABLE: str = "unreadable"  # there is one, and it could not be read
 READ: str = "read"  # it was read
 IN_A_CASE: str = "Your settings change in certain cases only, and Chrono FTP can't tell when, so nothing from this file is taken over."
 FROM_ANOTHER_FILE: str = "Your settings pull in another file, which Chrono FTP doesn't read, so nothing from this file is taken over."
-WHAT: dict[str, str] = {HOST_NAME: "The server it reaches", USER: "The user name", KEY_FILE: "The key file", PORT: "Its port"}  # in the person's own words
+WHAT: dict[str, str] = {  # in the person's own words
+    HOST_NAME: "The server it reaches",
+    USER: "The user name",
+    KEY_FILE: "The key file",
+    PORT: "Its port",
+    PROXY_JUMP: "The server it goes through",
+    PROXY_COMMAND: "The proxy command",
+    CERTIFICATE_FILE: "The certificate file",
+    BIND_ADDRESS: "The address it goes out from",
+    CONNECT_TIMEOUT: "The timeout",
+    CIPHERS: "The list of ciphers",
+    KEY_EXCHANGE: "The list of key exchanges",
+    MACS: "The list of MACs",
+    HOST_KEY_TYPES: "The list of host key types",
+    REKEY_LIMIT: "When keys are made again",
+}
 WHY: dict[str, str] = {  # why a name is no server name, in the person's own words, as core/addresses.py tells the causes apart
     NO_HOST: "it is empty",
     BAD_CHARACTER: "a name holds letters, digits, dots, hyphens and underscores, and this holds {which}",
@@ -82,10 +147,7 @@ WHY: dict[str, str] = {  # why a name is no server name, in the person's own wor
     TOO_LONG_NAME: "it is longer than a name can be",
     NO_NUMBER: "it is no network address either",
 }
-REFUSING: dict[str, str] = {  # a keyword that changes what a login does, in a way Chrono FTP can't follow yet (FJ-09)
-    "proxyjump": THROUGH_ANOTHER,
-    "proxycommand": THROUGH_ANOTHER,
-    "certificatefile": CERTIFICATE,
+REFUSING: dict[str, str] = {  # a keyword that changes what a login does, in a way Chrono FTP can't follow (FJ-09)
     "pkcs11provider": ON_A_CARD,
 }
 
@@ -257,7 +319,134 @@ def directives_in(text: str) -> list[Directive]:
     return found
 
 
-def _settings_for(alias: str, directives: list[Directive], home: Path, user: str) -> FoundServer:
+def _mark(value: str) -> bool | None:
+    """A setting that is on or off, as OpenSSH writes it; None where it is neither word."""
+    said = value.strip().casefold()
+    return True if said == YES else False if said == NO else None
+
+
+def _number(value: str) -> int | None:
+    """A plain count, in ASCII digits only: a digit of another language is no number int can read (OR-15)."""
+    typed = value.strip()
+    return int(typed) if typed.isascii() and typed.isdigit() else None
+
+
+def _rekey(value: str) -> tuple[int, int] | None:
+    """When the keys are made again, as megabytes and minutes: OpenSSH writes a size and then a time, each with its own letter, and
+    "default" or "none" for either of them left to the SSH software. None where it can't be read, which refuses the server (FJ-09)."""
+    words = value.split()
+    if not words or len(words) > 2:
+        return None
+    megabytes = sshoptions.NO_REKEY_SETTING
+    if words[0].casefold() not in STANDS_AT_DEFAULT:
+        counted = _amount(words[0], SIZE_STEPS)
+        if counted is None:
+            return None
+        megabytes = min(sshoptions.MOST_REKEY_MEGABYTES, max(1, counted // A_MEGABYTE)) if counted else sshoptions.NO_REKEY_SETTING
+    if len(words) == 1 or words[1].casefold() in STANDS_AT_DEFAULT:
+        return (megabytes, sshoptions.NO_REKEY_SETTING)
+    seconds = _amount(words[1], TIME_STEPS)
+    if seconds is None:
+        return None
+    minutes = min(sshoptions.MOST_REKEY_MINUTES, max(1, seconds // A_MINUTE_OF_SECONDS)) if seconds else sshoptions.NO_REKEY_SETTING
+    return (megabytes, minutes)
+
+
+def _amount(word: str, steps: dict[str, int]) -> int | None:
+    """One amount of a rekey setting, in the smallest unit it counts in: bytes for a size, seconds for a time. A letter at the end
+    names the step; without one the number is already in that smallest unit, as OpenSSH reads it."""
+    letter = word[-1:].casefold()
+    digits, step = (word[:-1], steps[letter]) if letter in steps else (word, steps[""])
+    count = _number(digits)
+    return None if count is None else count * step
+
+
+def _jump(value: str, home: Path, user: str, alias: str, directives: list[Directive] | None = None) -> tuple[str, int, str, str] | str:
+    """The one server a connection goes through, as [user@]server[:port], and its key file; the reason it can't come over where it
+    can't. More than one server in a row is refused, because Chrono FTP goes through one (FK-04).
+
+    The name may be a name of the settings file's own, standing for a Host section with its own server, port, user and key file — that
+    is how most people write a jump host. It is looked up there first, or the connection would go out to whatever a name like "bastion"
+    happens to stand for on the network (review round 5)."""
+    if "," in value:
+        return THROUGH_SEVERAL
+    named = value.strip()
+    if named.casefold().startswith(JUMP_ADDRESS_START):
+        named = named[len(JUMP_ADDRESS_START):]  # ssh://bob@gate:2200 is a form OpenSSH takes; what follows it is read as the rest is
+    person, _at, place = named.rpartition("@")
+    if directives is not None and ":" not in place and _names_a_section(place, directives):
+        found = _settings_for(place, directives, home, user, follow_a_jump=False)  # its own Host section says what it really is
+        if found.refusals:
+            return found.refusals[0]
+        if _reached_another_way(found.connection.ssh):
+            return JUMP_BEHIND_MORE  # the jump host is itself reached another way, and Chrono FTP goes through one
+        return (found.connection.host, found.connection.port, person or found.connection.user, found.connection.key_file)
+    worked = worked_out(named, home, user, alias)  # named, so an address form has already had its ssh:// taken off (review round 13)
+    if worked is None:
+        return _cant_work_out(WHAT[PROXY_JUMP], named)
+    person, _at, place = worked.rpartition("@")
+    if place.startswith("[") and "]" in place:  # an IPv6 address stands between brackets, and holds colons of its own
+        host, _bracket, after = place[1:].partition("]")
+        port_said = after[1:] if after.startswith(":") else ""
+        if after and not after.startswith(":"):
+            return NO_NAME.format(what=WHAT[PROXY_JUMP], said=shortened(place), why=WHY[BAD_CHARACTER].format(which=named_character(after)))
+    else:
+        host, _colon, port_said = place.rpartition(":")
+        if not host:  # no colon at all: the whole of it is the server
+            host, port_said = place, ""
+    port = DEFAULT_PORTS[SFTP]
+    if port_said:
+        found = _port(port_said)
+        if found is None:
+            return BAD_PORT.format(said=shortened(port_said))
+        port = found
+    name, cause = server_name(host, False, bare_number=True)
+    if cause:
+        why = WHY[cause].format(which=named_character(host)) if cause == BAD_CHARACTER else WHY[cause]
+        return NO_NAME.format(what=WHAT[PROXY_JUMP], said=shortened(host), why=why)
+    if control_in(person):
+        return BAD_CHARACTERS.format(what=WHAT[PROXY_JUMP], which=named_character(person))
+    return (name, port, person, "")
+
+
+def _reached_another_way(options: SshOptions) -> bool:
+    """Whether this server of the file is itself reached through something other than a straight connection from this computer: another
+    server, a proxy, an address to go out from, one kind of address only, or a certificate of its own. Chrono FTP goes through one jump
+    host, reached straight out, so such a jump host is refused rather than dialled directly — nothing may leave this computer outside
+    the way the person's own settings say (FK-04, OR-19, review round 6)."""
+    return bool(
+        options.jump_host
+        or options.proxy_kind != sshoptions.NO_PROXY
+        or options.bind_address
+        or options.addresses != sshoptions.ANY_ADDRESS
+        or options.certificate_file
+    )
+
+
+def _names_a_section(name: str, directives: list[Directive]) -> bool:
+    """Whether the settings file has a Host section of exactly this name. A pattern with * or ? in it is no server of its own, as
+    OpenSSH reads it, so it is no jump host either (FJ-08)."""
+    if not name or any(character in name for character in WILDCARDS):
+        return False
+    return any(directive.keyword == HOST and name in directive.words for directive in directives)
+
+
+def _proxy_command(value: str, home: Path, user: str, alias: str) -> str | None:
+    """A proxy command of the person's own, kept as they wrote it apart from the home folder: %h and %p are exactly what Chrono FTP
+    fills in itself, so they stay. None where something else in it can't be worked out (FK-03)."""
+    text = value.strip()
+    if text.casefold() == OFF:
+        return ""
+    if any(mark in text for mark in HELD_BACK):
+        return None  # no command a person writes holds these, and they are the marks %h and %p are held back as
+    kept = text.replace("%h", HELD_BACK[0]).replace("%p", HELD_BACK[1])  # held back, so worked_out does not call them short-hand
+    worked = worked_out(kept, home, user, alias)
+    if worked is None:
+        return None
+    return worked.replace(HELD_BACK[0], "%h").replace(HELD_BACK[1], "%p")
+
+
+def _settings_for(alias: str, directives: list[Directive], home: Path, user: str, follow_a_jump: bool = True) -> FoundServer:
     """What the file says about this one server: the first value of each keyword wins, as OpenSSH reads it, and only the Host sections
     that cover this server are read. The name of the connection holds no slash, so an imported server is never a folder of the list
     (FJ-08). The server it reaches is worked out first, because %u and %d of the other settings may stand beside %h, which is that
@@ -281,15 +470,15 @@ def _settings_for(alias: str, directives: list[Directive], home: Path, user: str
             if words and words[0].casefold() != OFF:
                 refusals.append(REFUSING[keyword])  # "none" says this setting is not in use: then there is nothing in the way
             continue
-        if keyword not in (PORT, HOST_NAME, USER, KEY_FILE):
+        if keyword not in READ_KEYWORDS:
             continue
         used.add(keyword)
         if len(value) > LONGEST_VALUE:  # input (OR-15): too long to read, so this server comes over whole or not at all
             refusals.append(TOO_LONG.format(what=WHAT[keyword]))
-        elif len(words) > 1:  # "HostName my server": which of the words is meant can't be told, so nothing of this server comes over
+        elif len(words) > 1 and keyword not in MANY_WORDS_ALLOWED:  # "HostName my server": which word is meant can't be told, so nothing of this server comes over
             refusals.append(MORE_WORDS.format(what=WHAT[keyword], said=shortened(value.strip())))
         elif words:
-            said[keyword] = words[0]
+            said[keyword] = value.strip() if keyword in MANY_WORDS_ALLOWED else words[0]
     host, host_refusal = _host_of(alias, said.get(HOST_NAME), home, user)
     connection = Connection(name=alias.replace(FOLDER_SEPARATOR, " "), host=host, port=DEFAULT_PORTS[SFTP], protocol=SFTP)
     refusals.extend(host_refusal)
@@ -312,7 +501,113 @@ def _settings_for(alias: str, directives: list[Directive], home: Path, user: str
             connection = replace(connection, user=found)
         else:
             connection = replace(connection, key_file=found)
+    options, more = _ssh_options_of(said, home, user, connection.host, directives if follow_a_jump else None)
+    refusals.extend(more)
+    connection = replace(connection, ssh=options)
     return FoundServer(connection, tuple(dict.fromkeys(refusals)))  # one line per cause, however often the file says it
+
+
+def _ssh_options_of(said: dict[str, str], home: Path, user: str, host: str, directives: list[Directive] | None = None) -> tuple[SshOptions, list[str]]:
+    """The SSH options of one server of the file, and every reason it can't come over whole. What the file does not say stays at the
+    standard, which is how Chrono FTP logs in without these options at all (FJ-04, FK)."""
+    options = SshOptions()
+    refusals: list[str] = []
+    if PROXY_JUMP in said and said[PROXY_JUMP].casefold() != OFF:
+        found = _jump(said[PROXY_JUMP], home, user, host, directives)
+        if isinstance(found, str):
+            refusals.append(found)
+        elif len(found[0]) > sshoptions.LONGEST_NAME or len(found[2]) > sshoptions.LONGEST_NAME or len(found[3]) > sshoptions.LONGEST_PATH:
+            refusals.append(TOO_LONG.format(what=WHAT[PROXY_JUMP]))
+        else:
+            options = replace(options, jump_host=found[0], jump_port=found[1], jump_user=found[2], jump_key_file=found[3])
+    if PROXY_COMMAND in said:
+        command = _proxy_command(said[PROXY_COMMAND], home, user, host)
+        if command is None:
+            refusals.append(_cant_work_out(WHAT[PROXY_COMMAND], said[PROXY_COMMAND], True))  # a command holds spaces, as a path may
+        elif len(command) > sshoptions.LONGEST_COMMAND:
+            refusals.append(TOO_LONG.format(what=WHAT[PROXY_COMMAND]))
+        elif command and unprintable_in(command):
+            refusals.append(BAD_IN_PATH.format(what=WHAT[PROXY_COMMAND], which=named_character(command, True)))
+        elif command:
+            options = replace(options, proxy_kind=sshoptions.PROXY_COMMAND, proxy_command=command)
+    if CERTIFICATE_FILE in said and said[CERTIFICATE_FILE].casefold() != OFF:
+        path = worked_out(said[CERTIFICATE_FILE], home, user, host)
+        if path is None:
+            refusals.append(_cant_work_out(WHAT[CERTIFICATE_FILE], said[CERTIFICATE_FILE], True))
+        elif len(path) > sshoptions.LONGEST_PATH:
+            refusals.append(TOO_LONG.format(what=WHAT[CERTIFICATE_FILE]))
+        elif unprintable_in(path):
+            refusals.append(BAD_IN_PATH.format(what=WHAT[CERTIFICATE_FILE], which=named_character(path, True)))
+        else:
+            options = replace(options, certificate_file=path)
+    marks: dict[str, bool] = {}
+    for keyword in (COMPRESSION, FORWARD_AGENT, QUESTIONS):
+        if keyword not in said:
+            continue
+        on = _mark(said[keyword])
+        if on is None:
+            refusals.append(NOT_YES_OR_NO.format(what=KEYWORD_WORDS[keyword], said=shortened(said[keyword].strip())))
+        else:
+            marks[keyword] = on
+    options = replace(
+        options,
+        compression=marks.get(COMPRESSION, options.compression),
+        forward_agent=marks.get(FORWARD_AGENT, options.forward_agent),
+        keyboard_interactive=marks.get(QUESTIONS, options.keyboard_interactive),
+    )
+    if IDENTITY_AGENT in said:
+        if said[IDENTITY_AGENT].casefold() == OFF:
+            options = replace(options, use_agent=False)  # "none" says this login uses no agent
+        else:
+            refusals.append(ANOTHER_AGENT)  # it names an agent of its own, and Chrono FTP asks the one of the desktop
+    if ADDRESS_FAMILY in said:
+        family = FAMILIES.get(said[ADDRESS_FAMILY].strip().casefold())
+        if family is None:
+            refusals.append(NOT_A_FAMILY.format(said=shortened(said[ADDRESS_FAMILY].strip())))
+        else:
+            options = replace(options, addresses=family)
+    if BIND_ADDRESS in said:
+        name, cause = server_name(said[BIND_ADDRESS].strip(), False, bare_number=True)
+        if cause:
+            why = WHY[cause].format(which=named_character(said[BIND_ADDRESS].strip())) if cause == BAD_CHARACTER else WHY[cause]
+            refusals.append(NO_NAME.format(what=WHAT[BIND_ADDRESS], said=shortened(said[BIND_ADDRESS].strip()), why=why))
+        elif len(name) > sshoptions.LONGEST_NAME:
+            refusals.append(TOO_LONG.format(what=WHAT[BIND_ADDRESS]))
+        else:
+            options = replace(options, bind_address=name)
+    if CONNECT_TIMEOUT in said:
+        seconds = _number(said[CONNECT_TIMEOUT])
+        if seconds is None or not 1 <= seconds <= sshoptions.LONGEST_TIMEOUT:
+            refusals.append(NOT_A_TIMEOUT.format(said=shortened(said[CONNECT_TIMEOUT])))
+        else:
+            options = replace(options, timeout_seconds=seconds)
+    if REKEY_LIMIT in said:
+        when = _rekey(said[REKEY_LIMIT])
+        if when is None:
+            refusals.append(NOT_A_REKEY.format(said=shortened(said[REKEY_LIMIT])))
+        else:
+            options = replace(options, rekey_megabytes=when[0], rekey_minutes=when[1])
+    lists: dict[str, str] = {}
+    for keyword in ALGORITHM_KEYWORDS:
+        if keyword not in said:
+            continue
+        listed = said[keyword].strip()
+        if listed[:1] in CHANGING_MARKS:
+            refusals.append(CHANGING_LIST.format(what=WHAT[keyword], said=listed[:1]))
+        elif len(listed) > sshoptions.LONGEST_LIST:
+            refusals.append(TOO_LONG.format(what=WHAT[keyword]))
+        elif control_in(listed):
+            refusals.append(BAD_CHARACTERS.format(what=WHAT[keyword], which=named_character(listed)))
+        else:
+            lists[keyword] = listed
+    options = replace(
+        options,
+        ciphers=lists.get(CIPHERS, options.ciphers),
+        key_exchange=lists.get(KEY_EXCHANGE, options.key_exchange),
+        macs=lists.get(MACS, options.macs),
+        host_key_types=lists.get(HOST_KEY_TYPES, options.host_key_types),
+    )
+    return options, refusals
 
 
 def _cant_work_out(what: str, value: str, in_a_path: bool = False) -> str:

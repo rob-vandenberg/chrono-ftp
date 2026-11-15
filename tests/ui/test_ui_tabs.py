@@ -1,26 +1,31 @@
 """Block FI on the screen: the tabs (FI-01). Dragging a tab to another place, the middle mouse button, files dropped on a tab, the
 tab keys, renaming, duplicating, the list of all tabs, the menu of a tab and the folder a tab names."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QByteArray, QItemSelectionModel, QMimeData, QPoint, QPointF, Qt
 from PySide6.QtGui import QAction, QDragEnterEvent, QDragMoveEvent, QDropEvent, QKeySequence
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QInputDialog, QMenu
+from PySide6.QtWidgets import QInputDialog, QMenu, QMessageBox, QWidget
 from pytestqt.qtbot import QtBot
 
 from chrono_ftp.config import connections as saved_connections
 from chrono_ftp.config import settings as saved_settings
 from chrono_ftp.core import colours
-from chrono_ftp.core.connection import LONGEST_TAB_NAME
+from chrono_ftp.core.sshoptions import SshOptions
+from chrono_ftp.core.connection import LONGEST_TAB_NAME, Connection
 from chrono_ftp.transfers.queue import ENDED
+from chrono_ftp.ui import windowtabs
 from chrono_ftp.ui.filelist import DRAG_MARK, LOCAL_FILES
+from chrono_ftp.ui.hostkeydialog import Answer, HostKeyDialog
 from chrono_ftp.ui.mainwindow import NO_TAB_OPEN_TEXT, MainWindow
 from chrono_ftp.ui.tabbar import NO_TAB
 from chrono_ftp.ui.transferdialog import TransferDialog
 from chrono_ftp.ui.windowtabs import CLOSE_TEXT, DISCONNECT_TEXT, DUPLICATE_TEXT, FOLDER_SEPARATOR, RECONNECT_TEXT, RENAME_TEXT, TAB_NOT_LIVE_TEXT
-from tests.fakeservers import ssh_server
+from tests.conftest import MemoryStore
+from tests.fakeservers import PASSWORD, USER, ssh_server
 from tests.ui.test_ui_sessions import GREEN, MAGENTA, connected, settled_tab, ssh_settings, transfer_window_accepted, trust_server, window
 
 # --- Version ------------------------------------------------------------
@@ -439,3 +444,60 @@ def test_a_tab_that_cannot_take_dropped_files_says_why_while_they_hang_over_it(q
         drop_on_tab(window, 0, local_drag())
         assert window.status.currentMessage() == TAB_NOT_LIVE_TEXT.format(name="Shop")  # letting go says it too
         assert window.queue.jobs == []
+
+
+def test_a_live_tab_keeps_the_ssh_options_it_logged_in_with(qtbot: QtBot, window: MainWindow, tmp_path: Path) -> None:
+    """A tab takes a saved connection's name and colour at once, but what the login used stays as it logged in, so Connect sees a
+    changed login and logs in again. The SSH options are part of what the login used: left out, the tab stayed on the old way in while
+    the person believed the new one was in use (FK, review round 14)."""
+    folder = tmp_path / "one"
+    folder.mkdir()
+    with ssh_server(folder) as one:
+        trust_server(one)
+        connected(qtbot, window, ssh_settings(one, "Shop", GREEN))
+        session = window.sessions[0]
+        saved_now = replace(session.connection, colour=MAGENTA, ssh=SshOptions(jump_host="gate.example.com"))
+        window._connection_saved("Shop", saved_now)
+        assert session.connection.colour == MAGENTA  # what needs no new login follows at once
+        assert session.connection.ssh.jump_host == ""  # and the way in stays exactly as this tab logged in
+        assert saved_now != session.connection  # so Connect sees a changed login and really logs in again
+
+
+@pytest.mark.parametrize("how", ["unwritable", "address", "gone"])
+def test_reconnect_is_usable_after_a_key_could_not_be_kept_with_a_connection(qtbot: QtBot, window: MainWindow, memory_store: MemoryStore, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, how: str) -> None:
+    """Keeping a host key with one connection can fail three ways, and each tells the person to trust the key just this once instead.
+    Reconnect is how they do that: left greyed, they cannot follow the advice they were just given (OR-20, review round 20)."""
+    told: list[str] = []
+
+    def note(_parent: QWidget, _title: str, text: str, detail: str = "") -> None:
+        told.append(text)
+
+    def say_nothing(*_args: object) -> QMessageBox.StandardButton:
+        return QMessageBox.StandardButton.Ok
+
+    def only_this_connection(dialog: HostKeyDialog) -> int:
+        dialog.answer = Answer.ONLY_THIS_CONNECTION
+        return 0
+
+    monkeypatch.setattr(windowtabs, "told", note)
+    monkeypatch.setattr(QMessageBox, "information", say_nothing)
+    monkeypatch.setattr(HostKeyDialog, "exec", only_this_connection)
+    with ssh_server(tmp_path) as server:  # its key is not trusted, so the question really comes up
+        memory_store.passwords["Shop"] = PASSWORD
+        settings = Connection(name="Shop", host="127.0.0.1", port=server.port, user=USER, start_folder="/")
+        if how == "address":
+            settings = replace(settings, not_saved=True)  # a tab from a pasted address keeps nothing
+        else:
+            saved_connections.save([settings] if how == "unwritable" else [])  # "gone": not in the list at all
+
+        def refuse(_connections: object) -> None:
+            raise OSError(28, "No space left on device")
+
+        if how == "unwritable":
+            monkeypatch.setattr(saved_connections, "save", refuse)
+        window.open_connection(settings)
+        session = window.sessions[-1]
+        qtbot.waitUntil(lambda: bool(told))
+        qtbot.waitUntil(lambda: not session.connecting)
+        assert not session.alive
+        assert window.actions_by_name["reconnect"].isEnabled()

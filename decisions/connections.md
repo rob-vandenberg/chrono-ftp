@@ -15,3 +15,4 @@
 13. [[D-088]] Checksums without a shell
 14. [[D-102]] Reading the SSH settings of this computer
 15. [[D-103]] Addresses
+16. [[D-106]] The SSH options of a connection

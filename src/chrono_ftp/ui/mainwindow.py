@@ -11,8 +11,9 @@ from chrono_ftp.config import settings as saved_settings
 from chrono_ftp.config.bookmarks import LOCAL
 from chrono_ftp.connections.base import Capabilities
 from chrono_ftp.core.appinfo import program_version
-from chrono_ftp.core.connection import FTP
+from chrono_ftp.core.connection import FTP, SFTP
 from chrono_ftp.engine import commands, localfiles
+from chrono_ftp.core import sshoptions
 from chrono_ftp.engine.terminal import terminal_available
 from chrono_ftp.transfers.queue import LINE, State, TransferQueue
 from chrono_ftp.ui import icons
@@ -46,9 +47,11 @@ from chrono_ftp.ui.windowtransfers import TransfersPart
 from chrono_ftp.ui.plaintext import asked, box_text
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 0.0.52"
+__version__ = "mainwindow.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The terminal is greyed with its reason for a connection whose way in the SSH program of this computer cannot be told
+#          (FK-03, FK-04, OR-7, OR-20)
 # v0.0.52: The settings are loaded through load_at_start, which writes down the look a brand new installation starts with (D-105)
 # v0.0.49: The lock in the status bar is drawn by name, and again after a change of look (FQ-04)
 # v0.0.47: Add Bookmark on the server side is greyed with its reason on a tab opened from an address, which keeps nothing on this
@@ -99,6 +102,9 @@ PREVIOUS_TAB_KEY: str = "Ctrl+Shift+Tab"
 TAB_KEYS: int = 9  # Alt+1 to Alt+9 go to the tab at that place in the row (FI-01)
 LIMIT_TIP: str = "The highest speed of all transfers together: the running items share it. An item with a speed limit of its own keeps that one."
 UNFINISHED_TEXTS: tuple[str, str] = ("1 transfer is not finished.", "{count} transfers are not finished.")
+
+
+TERMINAL_NOT_THIS_WAY: str = "The terminal opens with the SSH program of this computer, which can't be told the way in this connection uses (its proxy, its jump host, the address it goes out from, or the host key it trusts). Open a terminal yourself, or clear those on the SSH pages of this connection."
 
 
 class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, QueuePart, LocalPart, ServerPart, SynchronizePart, PropertiesPart, TransfersPart, NavigationPart, ProgramPart, LooksPart, SelectionPart, SizesPart, PastePart):
@@ -395,7 +401,9 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         why_no_link = commands.why_no_link(capabilities, on_ftp) if alive else ""
         file_manager = localfiles.file_manager_available()
         may_be_kept = may_keep(session)  # a tab opened from an address keeps nothing on this computer, so a bookmark of it is refused (FJ-11)
+        own_login = session is not None and session.connection.protocol == SFTP and sshoptions.needs_its_own_login(session.connection.ssh)
         reasons = {
+            "terminal": TERMINAL_NOT_THIS_WAY if own_login and alive and capabilities.shell and terminal_available() else "",
             "duplicate": why_no_copy,
             "copy_to": why_no_copy,
             "link": why_no_link,
@@ -426,7 +434,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             "move": alive and selected,
             "delete": alive and selected,
             "search": alive and commands.can_search(capabilities),
-            "terminal": alive and capabilities.shell and terminal_available(),
+            "terminal": alive and capabilities.shell and terminal_available() and not own_login,
             "refresh": alive,
             "reconnect": session is not None and not session.alive and not session.connecting,
             "settings": True,

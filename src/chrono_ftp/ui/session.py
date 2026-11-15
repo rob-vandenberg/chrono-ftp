@@ -9,9 +9,11 @@ from chrono_ftp.transfers.queue import Job
 from chrono_ftp.ui.sidebar import FolderHistory
 
 # --- Version ------------------------------------------------------------
-__version__ = "session.py 0.0.47"
+__version__ = "session.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: A tab holds every host key the person trusted for this run only, and a new password for a server that says the old one has
+#          expired (FK-06, FK-08)
 # v0.0.47: A tab of a pasted address knows it is in no list, so nothing of it is ever written (FJ-11)
 # v0.0.47: Review round 6: the mark of a tab that is in no list sits on its connection, so every copy of that tab carries it (FJ-11)
 # v0.0.47: Review round 1: one place answers whether anything of a tab may be kept on this computer, and every writer asks it (FJ-03)
@@ -98,6 +100,9 @@ class Session:
     refresh_problem: str = ""  # what the last automatic refresh could not do: said once, not at every refresh
     refresh_paused: bool = False  # Pause Automatic Refresh, from the menu of the tab (FG-15)
     wanted_start: str = ""  # the folder on the server this tab is to open in, from the workspace it came from (FI-02)
+    trusted_keys: tuple[str, ...] = ()  # every host key the person trusted for this run only; written nowhere. A connection through a
+    # jump host meets two servers, and the person may trust both for this run (FK-04, FK-08)
+    new_password: str = ""  # a new password for a server that says the old one has expired; used at the next login only (FK-06)
 
     @property
     def capabilities(self) -> Capabilities:

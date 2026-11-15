@@ -9,9 +9,10 @@ from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.rightseditor import RightsEditor
 
 # --- Version ------------------------------------------------------------
-__version__ = "actiondialogs.py 0.0.37"
+__version__ = "actiondialogs.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The new-password window takes a sentence of its own, for a server that says the password has expired at the login (FK-06)
 # v0.0.37: Initial: the link window, Copy to, the new folder with its optional rights, and the new password (D-060, D-061, D-062);
 #          the new folder's OK waits while its octal field holds no complete number; as root the current password is not asked
 
@@ -26,6 +27,7 @@ PASSWORD_TITLE: str = "Change password"
 PASSWORD_HELP: str = "The server's own passwd changes the password of {login}. Chrono FTP keeps the new one in your password store, where it kept the old one."
 PASSWORDS_DIFFER_TEXT: str = "The new password and its repetition differ."
 ROOT_TIP: str = "Not needed: as root, passwd asks for no current password."
+ALREADY_GIVEN_TIP: str = "Not needed: the server was already given this password at the login."
 SAME_PASSWORD_TEXT: str = "The new password is the same as the old one."
 
 
@@ -146,9 +148,11 @@ class NewFolderDialog(QDialog):
 
 
 class PasswordDialog(QDialog):
-    """The old password, the new one and the new one again. Nothing typed here is ever kept, but the new one in the password store."""
+    """The old password, the new one and the new one again. Nothing typed here is ever kept, but the new one in the password store.
+    as_root: the current password is not asked, because passwd does not ask root for it and a server that says the password has expired
+    was already given it at the login (FM-10, FK-06). said: the sentence above the fields, where the caller has its own."""
 
-    def __init__(self, login: str, as_root: bool = False, parent: QWidget | None = None) -> None:
+    def __init__(self, login: str, as_root: bool = False, parent: QWidget | None = None, said: str = "") -> None:
         super().__init__(parent)
         self.setWindowTitle(PASSWORD_TITLE)
         self.as_root: bool = as_root
@@ -157,14 +161,14 @@ class PasswordDialog(QDialog):
         self.again = QLineEdit()
         for field in (self.old, self.new, self.again):
             PasswordEye(field)
-        self.old.setEnabled(not as_root)  # passwd asks root for no current password
+        self.old.setEnabled(not as_root)  # the current password is not asked where it is not needed or already known
         if as_root:
-            self.old.setToolTip(ROOT_TIP)
+            self.old.setToolTip(ROOT_TIP if not said else ALREADY_GIVEN_TIP)  # greyed with its reason (OR-20)
         form = QFormLayout()
         form.addRow("Current password", self.old)
         form.addRow("New password", self.new)
         form.addRow("New password again", self.again)
-        help_text = QLabel(PASSWORD_HELP.format(login=shown_name(login)))
+        help_text = QLabel(said or PASSWORD_HELP.format(login=shown_name(login)))
         help_text.setWordWrap(True)
         self.problem = QLabel()
         self.buttons = _ok_cancel(self)

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import override
 
 import pytest
+from dataclasses import replace
 
 from chrono_ftp.connections.base import OLD_SUFFIX, Capabilities, RemoteConnection, RemoteEntry
 from chrono_ftp.connections.ftp import FtpConnection
@@ -22,6 +23,7 @@ from chrono_ftp.config.parts import PartRecord
 from chrono_ftp.transfers.queue import LEFTOVER_SECONDS, PART_SUFFIX, Job, Owned, State, TransferQueue, tidy
 from chrono_ftp.transfers import rsyncway
 from chrono_ftp.transfers.job import Meter
+from chrono_ftp.core.sshoptions import SshOptions
 from chrono_ftp.transfers.rsyncway import progress_in, rsync_arguments, rsync_possible
 from tests.fakeservers import PASSWORD, USER, ftp_server
 from tests.test_connections import trusted_ssh
@@ -30,9 +32,11 @@ from tests.test_engine import Scripted
 from chrono_ftp.connections.base import CommandResult
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfers.py 0.0.12"
+__version__ = "test_transfers.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: rsync is not used where the system's own ssh would go another way, and still is for an option that changes neither the
+#          way in nor the trust (FK, OR-19)
 # v0.0.12: The ways moved out of queue.py; tests that replace a file say so in their options, as nothing is replaced without asking;
 #          tidying only what has our note, of the size noted; a file moved aside under a further name; no process rsync started
 #          outlives it; rsync's group is ended before rsync is reaped, and a group that is gone already is no error; a job stopped while
@@ -248,6 +252,40 @@ def test_rsync_is_not_used_with_a_password_or_without_rsync_on_the_server() -> N
     assert not rsync_possible(job(scripted(), has_password=True))
     assert not rsync_possible(job(scripted(rsync=False)))
     assert not rsync_possible(job(scripted(), connection=Connection(name="T", host="h", protocol=FTP)))
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        SshOptions(proxy_kind="socks5", proxy_host="p.example.com", proxy_port=1080),
+        SshOptions(proxy_kind="command", proxy_command="reach %h %p"),
+        SshOptions(jump_host="gate.example.com"),
+        SshOptions(bind_address="192.0.2.5"),
+        SshOptions(addresses="ipv6"),
+        SshOptions(pinned_host_key="[h]:22 ssh-ed25519 AAAA"),
+        SshOptions(certificate_file="/keys/id-cert.pub"),
+        SshOptions(host_key_types="ssh-ed25519"),
+        SshOptions(key_exchange="curve25519-sha256"),
+        SshOptions(ciphers="aes256-ctr"),
+        SshOptions(macs="hmac-sha2-256"),
+        SshOptions(server_command="sudo /usr/lib/openssh/sftp-server"),
+    ],
+)
+def test_rsync_is_not_used_where_the_systems_own_ssh_would_go_another_way(options: SshOptions) -> None:
+    """rsync runs the SSH program of this computer, which knows nothing of this connection's proxy, jump host, address to go out from,
+    host key, or the server command that says which user the work is done as. Such a transfer goes file by file over the connection
+    Chrono FTP made itself, or the bulk of the person's files would leave this computer outside the way they chose, or be written by
+    the wrong user (FK, OR-19, review rounds 5 and 8)."""
+    assert not rsync_possible(job(scripted(), connection=replace(SETTINGS, ssh=options)))
+
+
+@pytest.mark.parametrize(
+    "options",
+    [SshOptions(compression=True), SshOptions(timeout_seconds=45), SshOptions(rekey_megabytes=512), SshOptions(use_agent=False), SshOptions(sftp_version=4), SshOptions(packet_bytes=16384)],
+)
+def test_rsync_is_still_used_for_an_option_that_changes_neither_the_way_in_nor_the_trust(options: SshOptions) -> None:
+    """Being over-careful would make every such connection transfer file by file for no reason, which is far slower (G-2)."""
+    assert rsync_possible(job(scripted(), connection=replace(SETTINGS, ssh=options)))
 
 
 def fake_rsync(tmp_path: Path, script: str) -> str:

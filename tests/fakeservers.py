@@ -24,9 +24,11 @@ from pyftpdlib.handlers import DTPHandler, FTPHandler, TLS_FTPHandler
 from pyftpdlib.servers import FTPServer
 
 # --- Version ------------------------------------------------------------
-__version__ = "fakeservers.py 0.0.42"
+__version__ = "fakeservers.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: An SSH server that speaks SFTP over a command of the client's own, one that carries a connection on as a jump host does,
+#          one with a second host key of another kind, and a SOCKS5 proxy that really carries connections on (FK-01, FK-03, FK-04, FK-07)
 # v0.0.42: An SFTP server that names check-file in its hello and computes checksums with it, or answers with another algorithm than
 #          the one asked for; an FTP server that offers HASH and the older checksum commands, or answers them with no checksum (FE-01);
 #          review round 1: both can take long over a checksum, as with a large file; review round 2: the path of a checksum command as
@@ -49,6 +51,7 @@ __version__ = "fakeservers.py 0.0.42"
 
 USER: str = "anna"
 PASSWORD: str = "not-a-real-password"
+SFTP_SERVER_MARK: str = "sftp-server"  # what a command that starts a file transfer server holds, for the fake server to tell it apart (FK-01)
 
 
 class _Server(asyncssh.SSHServer):
@@ -79,9 +82,12 @@ async def _no_shell(process: asyncssh.SSHServerProcess[str]) -> None:
 
 
 class SshServer:
-    def __init__(self, port: int, key: asyncssh.SSHKey) -> None:
+    def __init__(self, port: int, key: asyncssh.SSHKey, other_key: asyncssh.SSHKey | None = None) -> None:
         self.port: int = port
         self.key: asyncssh.SSHKey = key
+        self.other_key: asyncssh.SSHKey | None = other_key  # a second host key of another kind, as a real server usually has (FK-07)
+        self.commands_heard: list[str] = []  # every command a client asked to run in place of the sftp subsystem (FK-01)
+        self.carried: list[tuple[str, int]] = []  # every place a client asked this server to carry a connection to (FK-04)
 
 
 CLOSE_SECONDS: float = 5.0  # the end of a fake server never waits longer than this
@@ -157,36 +163,62 @@ def _offering_check_file(answer: str) -> Generator[None]:
 
 
 @contextmanager
-def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None, check_file: bool | str = False) -> Generator[SshServer]:
+def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None, check_file: bool | str = False, sftp_over_command: bool = False, carries: bool = False, sftp_version: int = 3, two_keys: bool = False) -> Generator[SshServer]:
     """Real SSH and SFTP on a free local port; every SFTP path is inside root. commands: the test answers every command itself, and
     nothing runs on this computer (the plain shell runs its commands here, on real paths). check_file: it names check-file in its hello
     and computes checksums with it; "other": it answers with md5 whatever was asked. At the end of its block it takes no new connection; once
     none is open any more (else at the end of the test, end_the_servers) it closes its event loop and its thread: nothing stays behind."""
     if check_file:
-        with _offering_check_file(str(check_file)), ssh_server(root, shell, commands) as server:
+        with _offering_check_file(str(check_file)), ssh_server(root, shell, commands, sftp_over_command=sftp_over_command, carries=carries, sftp_version=sftp_version, two_keys=two_keys) as server:
             yield server
         return
     loop = asyncio.new_event_loop()
     thread = threading.Thread(target=loop.run_forever, daemon=True)
     thread.start()
     key = asyncssh.generate_private_key("ssh-ed25519")
+    other_key = asyncssh.generate_private_key("ecdsa-sha2-nistp256") if two_keys else None
+    host_keys = [key] if other_key is None else [key, other_key]
     connections: list[asyncssh.SSHServerConnection] = []
+
+    told = SshServer(0, key, other_key)  # what the server heard; its port is filled in once it listens
 
     class Server(_Server):
         @override
         def connection_made(self, conn: asyncssh.SSHServerConnection) -> None:
             connections.append(conn)
 
+        @override
+        def connection_requested(self, dest_host: str, dest_port: int, orig_host: str, orig_port: int) -> bool:
+            """A jump host carries a connection on; every other server refuses, as a real one does (FK-04)."""
+            if not carries:
+                return False
+            told.carried.append((dest_host, dest_port))
+            return True
+
     class Sftp(asyncssh.SFTPServer):
         def __init__(self, channel: asyncssh.SSHServerChannel[bytes]) -> None:
             super().__init__(channel, chroot=str(root).encode())
 
+    async def over_command(process: asyncssh.SSHServerProcess[bytes]) -> None:
+        """SFTP over a command, as a server does that is asked to run an SFTP server itself (FK-01). Every other command is refused, as
+        a server set up this way does: what runs there is a file transfer and nothing else."""
+        asked = process.command or ""
+        told.commands_heard.append(asked)
+        if SFTP_SERVER_MARK not in asked:
+            process.stderr.write(b"This service allows file transfers only.\n")
+            process.exit(1)
+            return
+        await asyncssh.sftp.run_sftp_server(Sftp(cast(asyncssh.SSHServerChannel[bytes], process.channel)), process.stdin, process.stdout, sftp_version)
+
     async def start() -> asyncssh.SSHAcceptor:
-        return await asyncssh.listen("127.0.0.1", 0, server_host_keys=[key], server_factory=Server, sftp_factory=Sftp, process_factory=commands or (_shell if shell else _no_shell), encoding="utf-8")
+        if sftp_over_command:
+            return await asyncssh.listen("127.0.0.1", 0, server_host_keys=host_keys, server_factory=Server, sftp_factory=Sftp, process_factory=over_command, encoding=None)
+        return await asyncssh.listen("127.0.0.1", 0, server_host_keys=host_keys, server_factory=Server, sftp_factory=Sftp, process_factory=commands or (_shell if shell else _no_shell), encoding="utf-8")
 
     acceptor = asyncio.run_coroutine_threadsafe(start(), loop).result(10)
+    told.port = acceptor.get_port()
     try:
-        yield SshServer(acceptor.get_port(), key)
+        yield told
     finally:
 
         async def stop_listening() -> int:
@@ -278,6 +310,97 @@ class Passwd:
             process.stdout.write_eof()
             await asyncio.sleep(CLOSE_SECONDS * 6)  # ended by the end of the server
         process.exit(0)
+
+
+class ForwardingProxy:
+    """A SOCKS5 proxy of the test that really carries the connection on to the server it is asked for, so a whole login can be seen to
+    go through it and nothing else. It notes every place it was asked to reach (FK-03)."""
+
+    def __init__(self) -> None:
+        self.asked: list[tuple[str, int]] = []
+        self.port: int = 0
+        self.server: asyncio.Server | None = None
+        self.loop: asyncio.AbstractEventLoop | None = None
+        self.thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        self.loop = asyncio.new_event_loop()
+        self.thread = threading.Thread(target=self.loop.run_forever, daemon=True)
+        self.thread.start()
+
+        async def listening() -> asyncio.Server:
+            return await asyncio.start_server(self._carry, "127.0.0.1", 0)
+
+        self.server = asyncio.run_coroutine_threadsafe(listening(), self.loop).result(CLOSE_SECONDS)
+        self.port = self.server.sockets[0].getsockname()[1]
+
+    def stop(self) -> None:
+        if self.loop is None or self.thread is None:
+            return
+
+        async def finish() -> None:
+            if self.server is not None:
+                self.server.close()
+                await self.server.wait_closed()
+            pending = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+
+        asyncio.run_coroutine_threadsafe(finish(), self.loop).result(CLOSE_SECONDS * 2)
+        self.loop.call_soon_threadsafe(self.loop.stop)
+        self.thread.join(CLOSE_SECONDS)
+        self.loop.close()
+
+    async def _carry(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            hello = await reader.readexactly(2)
+            await reader.readexactly(hello[1])
+            writer.write(bytes([5, 0]))
+            await writer.drain()
+            request = await reader.readexactly(4)
+            kind = request[3]
+            if kind == 1:
+                where = socket.inet_ntoa(await reader.readexactly(4))
+            elif kind == 4:
+                where = socket.inet_ntop(socket.AF_INET6, await reader.readexactly(16))
+            else:
+                where = (await reader.readexactly((await reader.readexactly(1))[0])).decode()
+            port = int.from_bytes(await reader.readexactly(2), "big")
+            self.asked.append((where, port))
+            there_reader, there_writer = await asyncio.open_connection(where, port)
+            writer.write(bytes([5, 0, 0, 1]) + b"\x00\x00\x00\x00" + b"\x00\x00")
+            await writer.drain()
+            await asyncio.gather(_pump(reader, there_writer), _pump(there_reader, writer), return_exceptions=True)
+        except (asyncio.IncompleteReadError, ConnectionResetError, BrokenPipeError, OSError):
+            pass
+        finally:
+            writer.close()
+
+
+async def _pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    try:
+        while True:
+            block = await reader.read(65536)
+            if not block:
+                break
+            writer.write(block)
+            await writer.drain()
+    except (ConnectionResetError, BrokenPipeError, OSError):
+        pass
+    finally:
+        writer.close()
+
+
+@contextmanager
+def forwarding_proxy() -> Generator[ForwardingProxy]:
+    """A SOCKS5 proxy that carries connections on, for the length of one block; nothing of it outlives its test (AGENTS.md 4.4.4)."""
+    proxy = ForwardingProxy()
+    proxy.start()
+    try:
+        yield proxy
+    finally:
+        proxy.stop()
 
 
 def end_the_servers() -> None:

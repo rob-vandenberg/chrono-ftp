@@ -7,13 +7,16 @@ from pathlib import Path
 import pytest
 
 from chrono_ftp.core import sshsettings
+from chrono_ftp.core.sshoptions import SshOptions
 from chrono_ftp.core.sshsettings import FoundServer
 from chrono_ftp.core.sshsettings import FROM_ANOTHER_FILE, IN_A_CASE, NO_FILE, READ, UNREADABLE, config_path, directive_of, known_hosts_path, read_settings, servers_in, ssh_folder, tokens_of, without_comment, worked_out
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_core_sshsettings.py 0.0.47"
+__version__ = "test_core_sshsettings.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The settings the import now takes over, and the three it still refuses; a named agent and anything longer than the
+#          connection file takes refuse their server (FJ-04, FK)
 # v0.0.47: Initial: the servers found, what they take over, what they refuse, and that the settings are only read (FJ-08 to FJ-10)
 
 SERVERS_MEASURED: int = 500  # a settings file far bigger than a person's own, read while they wait
@@ -83,16 +86,24 @@ def test_a_server_that_a_rule_rules_out_keeps_its_own_settings(tmp_path: Path) -
     assert found[0].connection.user == ""
 
 
-def test_a_server_reached_through_another_one_is_not_ticked_and_says_why(tmp_path: Path) -> None:
-    found = servers_of(folder_with(tmp_path, "Host inside\n  HostName inside.example.com\n  ProxyJump jump.example.com\n"))
+def test_a_server_reached_through_another_one_comes_over_with_that_server(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host inside\n  HostName inside.example.com\n  ProxyJump anna@jump.example.com:2222\n"))
+    assert found[0].can_come_over
+    assert found[0].connection.ssh.jump_host == "jump.example.com" and found[0].connection.ssh.jump_port == 2222
+    assert found[0].connection.ssh.jump_user == "anna"
+
+
+def test_a_server_reached_through_more_than_one_server_in_a_row_is_not_ticked_and_says_why(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host inside\n  HostName inside.example.com\n  ProxyJump one.example.com,two.example.com\n"))
     assert not found[0].can_come_over
-    assert found[0].refusals[0] == "Your settings reach this server through another server first, which Chrono FTP can't do."
+    assert found[0].refusals[0] == "Your settings reach this server through more than one server in a row, and Chrono FTP goes through one."
 
 
-def test_a_server_with_a_signed_certificate_or_a_key_on_a_card_is_not_ticked(tmp_path: Path) -> None:
+def test_a_certificate_comes_over_and_a_key_on_a_card_is_still_not_ticked(tmp_path: Path) -> None:
     found = servers_of(folder_with(tmp_path, "Host one\n  CertificateFile ~/.ssh/id-cert.pub\nHost two\n  PKCS11Provider /usr/lib/x.so\n"))
-    assert [server.can_come_over for server in found] == [False, False]
-    assert "certificate" in found[0].refusals[0] and "card" in found[1].refusals[0]
+    assert [server.can_come_over for server in found] == [True, False]
+    assert found[0].connection.ssh.certificate_file == str(tmp_path / ".ssh" / "id-cert.pub")
+    assert "card" in found[1].refusals[0]
 
 
 def test_settings_that_change_in_a_certain_case_take_over_nothing(tmp_path: Path) -> None:
@@ -291,11 +302,11 @@ def test_a_backslash_keeps_the_hash_that_follows_it(tmp_path: Path) -> None:
 
 
 def test_every_refusal_is_said_in_words_a_person_uses(tmp_path: Path) -> None:
-    text = "Host one\n  ProxyJump j.example.com\nHost two\n  CertificateFile /a\nHost three\n  PKCS11Provider /a\nHost four\n  IdentityFile ~/.ssh/%r\nMatch host *\n  User x\n"
+    text = "Host one\n  ProxyJump a.example.com,b.example.com\nHost two\n  Ciphers +aes128-ctr\nHost three\n  PKCS11Provider /a\nHost four\n  IdentityFile ~/.ssh/%r\nMatch host *\n  User x\n"
     said = " ".join(refusal for server in servers_of(folder_with(tmp_path, text)) for refusal in server.refusals)
-    for keyword in ("ProxyJump", "CertificateFile", "PKCS11Provider", "IdentityFile", "Include", "Match"):
+    for keyword in ("ProxyJump", "Ciphers", "PKCS11Provider", "IdentityFile", "Include", "Match"):
         assert keyword not in said, keyword
-    assert "another server" in said and "certificate" in said and "smart card" in said and "key file" in said
+    assert "more than one server in a row" in said and "list of ciphers" in said and "smart card" in said and "key file" in said
     assert "by hand" in said  # every refusal says what the person can do
 
 
@@ -332,7 +343,10 @@ def test_a_value_with_a_control_character_refuses_its_server(tmp_path: Path) -> 
 
 
 def test_the_same_refusal_stands_once(tmp_path: Path) -> None:
-    found = servers_of(folder_with(tmp_path, "Host j\n  ProxyJump a.example.com\n  ProxyCommand nc %h %p\n"))
+    found = servers_of(folder_with(tmp_path, "Host j\n  Ciphers +a\n  MACs ^b\n  KexAlgorithms -c\n  HostKeyAlgorithms +d\n"))
+    said = found[0].refusals
+    assert len(said) == 4 and len(set(said)) == 4  # four lists, four causes, each named once
+    found = servers_of(folder_with(tmp_path, "Host k\n  PKCS11Provider /a\n  PKCS11Provider /b\n"))
     assert len(found[0].refusals) == 1  # one line per cause, however often the file says it
 
 
@@ -343,14 +357,14 @@ def test_the_refusal_of_a_bad_server_name_says_the_cause_and_keeps_what_it_echoe
     assert "longer than a name can be" in found[2].refusals[0] and len(found[2].refusals[0]) < 250
 
 
-def test_the_three_refusals_that_no_connection_by_hand_can_mend_say_what_is_true(tmp_path: Path) -> None:
-    text = "Host one\n  ProxyJump j.example.com\nHost two\n  CertificateFile /a\nHost three\n  PKCS11Provider /a\n"
+def test_the_refusals_that_no_connection_by_hand_can_mend_say_what_is_true(tmp_path: Path) -> None:
+    text = "Host one\n  ProxyJump a.example.com,b.example.com\nHost two\n  PKCS11Provider /a\n"
     found = servers_of(folder_with(tmp_path, text))
     for server in found:
-        assert "by hand" not in server.refusals[0], server.refusals[0]  # a connection by hand has no field for any of these
+        assert "by hand" not in server.refusals[0], server.refusals[0]  # a connection by hand has no field for either of these
         assert "terminal" not in server.refusals[0] and "version" not in server.refusals[0]  # no terminal (OR-25), no promise
         assert len(server.refusals[0].split()) <= 20, server.refusals[0]
-    assert "through another server first" in found[0].refusals[0] and "certificate file" in found[1].refusals[0] and "smart card" in found[2].refusals[0]
+    assert "more than one server in a row" in found[0].refusals[0] and "smart card" in found[1].refusals[0]
 
 
 def test_the_port_refusal_is_a_sentence_like_the_others(tmp_path: Path) -> None:
@@ -389,9 +403,14 @@ def test_a_setting_above_the_first_host_line_counts_for_every_server(tmp_path: P
 
 
 def test_a_refusing_setting_above_the_first_host_line_refuses_every_server(tmp_path: Path) -> None:
-    found = servers_of(folder_with(tmp_path, "ProxyJump bastion\nHost a\n  HostName a.example.com\nHost b\n"))
+    found = servers_of(folder_with(tmp_path, "PKCS11Provider /a\nHost a\n  HostName a.example.com\nHost b\n"))
     assert [server.can_come_over for server in found] == [False, False]
-    assert all("through another server first" in server.refusals[0] for server in found)
+    assert all("smart card" in server.refusals[0] for server in found)
+
+
+def test_a_setting_above_the_first_host_line_reaches_every_server(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Compression yes\nHost a\n  HostName a.example.com\nHost b\n"))
+    assert [server.connection.ssh.compression for server in found] == [True, True]
 
 
 def test_the_port_refusal_says_the_port_can_be_given_by_hand(tmp_path: Path) -> None:
@@ -407,11 +426,11 @@ def test_the_refusal_names_the_character_that_makes_a_name_no_name(tmp_path: Pat
 
 
 def test_no_refusal_uses_a_word_a_person_would_not_use(tmp_path: Path) -> None:
-    text = "Host one\n  ProxyJump j.example.com\nHost two\n  CertificateFile /a\nHost three\n  PKCS11Provider /a\nHost four\n  IdentityFile ~/id_%r\nHost five\n  IdentityFile /a\x00b\n"
+    text = "Host one\n  ProxyJump a.example.com,b.example.com\nHost two\n  Ciphers +a\nHost three\n  PKCS11Provider /a\nHost four\n  IdentityFile ~/id_%r\nHost five\n  IdentityFile /a\x00b\n"
     said = " ".join(refusal for server in servers_of(folder_with(tmp_path, text)) for refusal in server.refusals)
-    for word in ("a token", "jump host", "OpenSSH", "a path", "signs your key", "ProxyJump", "CertificateFile", "PKCS11Provider", "terminal"):
+    for word in ("a token", "jump host", "OpenSSH", "a path", "signs your key", "ProxyJump", "Ciphers", "PKCS11Provider", "terminal"):
         assert word not in said, word
-    assert "smart card" in said and "certificate file" in said
+    assert "smart card" in said and "more than one server in a row" in said
 
 
 def test_the_persons_own_home_folder_is_a_key_file_and_two_percent_signs_are_one(tmp_path: Path) -> None:
@@ -433,8 +452,233 @@ def test_a_name_after_host_that_is_no_server_name_says_that(tmp_path: Path) -> N
 
 
 def test_no_refusal_promises_a_version(tmp_path: Path) -> None:
-    text = ("Include a\nMatch host x\n  User y\nHost one\n  ProxyJump j\nHost two\n  CertificateFile /a\nHost three\n  PKCS11Provider /a\n"
+    text = ("Include a\nMatch host x\n  User y\nHost one\n  ProxyJump a.example.com,b.example.com\nHost two\n  Ciphers +a\nHost three\n  PKCS11Provider /a\n"
             "Host four\n  IdentityFile ~/id_%r\n")
     said = " ".join(refusal for server in servers_of(folder_with(tmp_path, text)) for refusal in server.refusals)
     for promise in (" yet", "later version", "a version", "come over"):
         assert promise not in said, promise
+
+
+# --- the SSH options the settings file names (FJ-04, FK) ----------------------------------
+
+
+def test_the_settings_of_the_network_come_over(tmp_path: Path) -> None:
+    text = "Host a\n  Compression yes\n  AddressFamily inet6\n  BindAddress 192.0.2.5\n  ConnectTimeout 45\n"
+    found = servers_of(folder_with(tmp_path, text))[0]
+    assert found.can_come_over
+    assert found.connection.ssh.compression and found.connection.ssh.addresses == "ipv6"
+    assert found.connection.ssh.bind_address == "192.0.2.5" and found.connection.ssh.timeout_seconds == 45
+
+
+def test_a_proxy_command_comes_over_with_its_own_marks_for_the_server_and_the_port(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host a\n  HostName a.example.com\n  ProxyCommand nc -X 5 -x 127.0.0.1:1080 %h %p\n"))[0]
+    assert found.can_come_over
+    assert found.connection.ssh.proxy_kind == "command"
+    assert found.connection.ssh.proxy_command == "nc -X 5 -x 127.0.0.1:1080 %h %p"  # %h and %p stay: Chrono FTP fills them in itself
+
+
+def test_a_proxy_command_in_the_persons_own_home_folder_comes_over_with_that_folder(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host a\n  ProxyCommand ~/bin/reach %h %p\n"))[0]
+    assert found.connection.ssh.proxy_command == f"{tmp_path}/bin/reach %h %p"
+
+
+def test_a_proxy_command_with_a_short_hand_chrono_ftp_does_not_know_refuses_its_server(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host a\n  ProxyCommand reach %r %h\n"))[0]
+    assert not found.can_come_over and "%r" in found.refusals[0]
+
+
+def test_the_lists_of_algorithms_come_over_as_they_stand(tmp_path: Path) -> None:
+    text = "Host a\n  Ciphers aes256-gcm@openssh.com,aes128-ctr\n  KexAlgorithms curve25519-sha256\n  MACs hmac-sha2-256\n  HostKeyAlgorithms ssh-ed25519\n"
+    found = servers_of(folder_with(tmp_path, text))[0]
+    assert found.can_come_over
+    assert found.connection.ssh.ciphers == "aes256-gcm@openssh.com,aes128-ctr"
+    assert found.connection.ssh.key_exchange == "curve25519-sha256"
+    assert found.connection.ssh.macs == "hmac-sha2-256" and found.connection.ssh.host_key_types == "ssh-ed25519"
+
+
+def test_a_list_that_only_changes_the_one_the_ssh_program_has_refuses_its_server(tmp_path: Path) -> None:
+    for mark in ("+", "-", "^"):
+        found = servers_of(folder_with(tmp_path, f"Host a\n  Ciphers {mark}aes128-ctr\n"))[0]
+        assert not found.can_come_over, mark
+        assert "only changes the list your SSH program already has" in found.refusals[0]
+
+
+def test_when_the_keys_are_made_again_comes_over_as_megabytes_and_minutes(tmp_path: Path) -> None:
+    for said, wanted in (("1G", (1024, 0)), ("512M 1h", (512, 60)), ("4096K", (4, 0)), ("1048576", (1, 0)), ("default none", (0, 0)), ("none", (0, 0))):
+        found = servers_of(folder_with(tmp_path, f"Host a\n  RekeyLimit {said}\n"))[0]
+        assert found.can_come_over, said
+        assert (found.connection.ssh.rekey_megabytes, found.connection.ssh.rekey_minutes) == wanted, said
+
+
+def test_a_rekey_limit_that_is_no_number_refuses_its_server(tmp_path: Path) -> None:
+    for said in ("soon", "1G 1h extra", "²M"):
+        found = servers_of(folder_with(tmp_path, f"Host a\n  RekeyLimit {said}\n"))[0]
+        assert not found.can_come_over, said
+
+
+def test_the_agent_and_the_servers_own_questions_come_over(tmp_path: Path) -> None:
+    text = "Host a\n  ForwardAgent yes\n  IdentityAgent none\n  KbdInteractiveAuthentication no\n"
+    found = servers_of(folder_with(tmp_path, text))[0]
+    assert found.can_come_over
+    assert found.connection.ssh.forward_agent and not found.connection.ssh.use_agent and not found.connection.ssh.keyboard_interactive
+
+
+def test_a_setting_that_is_on_or_off_and_says_neither_refuses_its_server(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host a\n  Compression maybe\n"))[0]
+    assert not found.can_come_over and "maybe" in found.refusals[0]
+
+
+def test_an_address_family_chrono_ftp_does_not_know_refuses_its_server(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host a\n  AddressFamily bluetooth\n"))[0]
+    assert not found.can_come_over and "bluetooth" in found.refusals[0]
+
+
+def test_a_timeout_or_a_bind_address_that_is_no_such_thing_refuses_its_server(tmp_path: Path) -> None:
+    assert not servers_of(folder_with(tmp_path, "Host a\n  ConnectTimeout soon\n"))[0].can_come_over
+    assert not servers_of(folder_with(tmp_path, "Host a\n  ConnectTimeout 999999\n"))[0].can_come_over
+    assert not servers_of(folder_with(tmp_path, "Host a\n  BindAddress -x\n"))[0].can_come_over
+
+
+def test_a_jump_host_that_is_no_server_name_or_has_no_port_refuses_its_server(tmp_path: Path) -> None:
+    assert not servers_of(folder_with(tmp_path, "Host a\n  ProxyJump -x\n"))[0].can_come_over
+    assert not servers_of(folder_with(tmp_path, "Host a\n  ProxyJump j.example.com:0\n"))[0].can_come_over
+
+
+def test_a_server_the_file_says_nothing_of_keeps_every_option_at_its_standard(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host a\n  HostName a.example.com\n"))[0]
+    assert found.connection.ssh == SshOptions()  # nothing of FK changes a connection the file says nothing about
+
+
+# --- review round 2 (FJ-04, FK) ------------------------------------------
+
+
+def test_an_agent_of_its_own_refuses_its_server_instead_of_being_dropped(tmp_path: Path) -> None:
+    """Silently asking the desktop's agent instead would log in with the wrong keys and say nothing."""
+    found = servers_of(folder_with(tmp_path, "Host a\n  IdentityAgent ~/.agent.sock\n"))[0]
+    assert not found.can_come_over and "agent of their own" in found.refusals[0]
+    off = servers_of(folder_with(tmp_path, "Host b\n  IdentityAgent none\n"))[0]
+    assert off.can_come_over and not off.connection.ssh.use_agent  # "none" is a setting Chrono FTP can follow
+
+
+def test_a_setting_longer_than_the_connection_file_takes_refuses_its_server(tmp_path: Path) -> None:
+    """Otherwise it would be written and then refuse its connection at the next start, which sets the whole list aside (OR-15)."""
+    for line in (
+        f"  ProxyJump {'a' * 300}.example.com",
+        f"  ProxyJump {'u' * 300}@j.example.com",
+        f"  ProxyCommand nc {'x' * 5000}",
+        f"  CertificateFile /{'c' * 5000}",
+        f"  BindAddress {'b' * 300}",
+    ):
+        found = servers_of(folder_with(tmp_path, f"Host a\n{line}\n"))[0]
+        assert not found.can_come_over, line
+
+
+def test_a_jump_host_named_by_the_files_own_name_comes_over_with_everything_that_name_stands_for(tmp_path: Path) -> None:
+    """ProxyJump almost always names a server of the file's own, with its own server, port, user and key. Taken as a plain name it
+    would send the connection out to whatever "bastion" happens to be on the network (review round 5)."""
+    text = (
+        "Host bastion\n  HostName 203.0.113.9\n  Port 2222\n  User ops\n  IdentityFile ~/.ssh/bastion\n"
+        "Host target\n  HostName 192.0.2.5\n  ProxyJump bastion\n"
+    )
+    found = {server.connection.name: server for server in servers_of(folder_with(tmp_path, text))}
+    target = found["target"]
+    assert target.can_come_over
+    assert target.connection.ssh.jump_host == "203.0.113.9" and target.connection.ssh.jump_port == 2222
+    assert target.connection.ssh.jump_user == "ops"
+    assert target.connection.ssh.jump_key_file == str(tmp_path / ".ssh" / "bastion")
+
+
+def test_a_user_written_before_the_files_own_name_wins_over_the_one_that_name_holds(tmp_path: Path) -> None:
+    text = "Host bastion\n  HostName 203.0.113.9\n  User ops\nHost target\n  ProxyJump anna@bastion\n"
+    found = {server.connection.name: server for server in servers_of(folder_with(tmp_path, text))}
+    assert found["target"].connection.ssh.jump_user == "anna"
+    assert found["target"].connection.ssh.jump_host == "203.0.113.9"
+
+
+def test_a_jump_host_that_is_no_name_of_the_file_is_read_as_a_server_name(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host target\n  ProxyJump gate.example.com:2222\n"))[0]
+    assert found.can_come_over
+    assert found.connection.ssh.jump_host == "gate.example.com" and found.connection.ssh.jump_port == 2222
+    assert found.connection.ssh.jump_key_file == ""
+
+
+def test_a_jump_host_whose_own_section_cannot_come_over_refuses_the_connection_that_uses_it(tmp_path: Path) -> None:
+    """Otherwise the connection would be offered ticked while the server it goes through is not the one the file names."""
+    text = "Host bastion\n  HostName -not-a-name\nHost target\n  ProxyJump bastion\n"
+    found = {server.connection.name: server for server in servers_of(folder_with(tmp_path, text))}
+    assert not found["target"].can_come_over and "no server name" in found["target"].refusals[0]
+
+
+def test_a_jump_host_that_names_a_rule_and_not_a_server_is_read_as_a_server_name(tmp_path: Path) -> None:
+    """A Host line with * or ? in it is a rule for other servers, not a server of its own, so it is no jump host either (FJ-08)."""
+    found = servers_of(folder_with(tmp_path, "Host *.example.com\n  User anna\nHost target\n  ProxyJump gate.example.com\n"))
+    target = next(server for server in found if server.connection.name == "target")
+    assert target.can_come_over and target.connection.ssh.jump_host == "gate.example.com"
+
+
+def test_a_jump_host_that_is_itself_reached_another_way_refuses_the_connection(tmp_path: Path) -> None:
+    """Taking only the jump host's name, port, user and key would drop its own proxy or its own jump host, and Chrono FTP would dial it
+    straight out — past the very proxy the person's settings say it is behind (FK-04, OR-19, review round 6)."""
+    shapes = (
+        "Host target\n  HostName t.example.com\n  ProxyJump bastion\nHost bastion\n  HostName b.example.com\n  ProxyCommand nc -X 5 -x corp:1080 %h %p\n",
+        "Host target\n  HostName t.example.com\n  ProxyJump bastion\nHost bastion\n  HostName b.example.com\n  ProxyJump outer.example.com\n",
+        "Host target\n  HostName t.example.com\n  ProxyJump bastion\nHost bastion\n  HostName b.example.com\n  BindAddress 192.0.2.5\n",
+        "Host target\n  HostName t.example.com\n  ProxyJump bastion\nHost bastion\n  HostName b.example.com\n  AddressFamily inet6\n",
+        "Host target\n  HostName t.example.com\n  ProxyJump bastion\nHost bastion\n  HostName b.example.com\n  CertificateFile /keys/b-cert.pub\n",
+    )
+    for text in shapes:
+        found = next(server for server in servers_of(folder_with(tmp_path, text)) if server.connection.name == "target")
+        assert not found.can_come_over, text
+        assert "itself reached another way" in found.refusals[0]
+        assert found.connection.ssh.jump_host == ""  # and nothing of that jump host is taken over half
+
+
+def test_a_jump_host_that_is_reached_straight_out_still_comes_over(tmp_path: Path) -> None:
+    """Being over-careful here would refuse the ordinary shape, which is the one almost everybody has."""
+    text = "Host target\n  HostName t.example.com\n  ProxyJump bastion\nHost bastion\n  HostName b.example.com\n  User ops\n  Compression yes\n"
+    found = next(server for server in servers_of(folder_with(tmp_path, text)) if server.connection.name == "target")
+    assert found.can_come_over and found.connection.ssh.jump_host == "b.example.com" and found.connection.ssh.jump_user == "ops"
+
+
+def test_a_jump_host_written_as_an_address_comes_over_right(tmp_path: Path) -> None:
+    """ssh://bob@gate.example.com:2200 is a form OpenSSH takes. Read as a plain name it gave the user "ssh://bob", which no server
+    knows, and nothing told the person (review round 13)."""
+    found = servers_of(folder_with(tmp_path, "Host target\n  ProxyJump ssh://bob@gate.example.com:2200\n"))[0]
+    assert found.can_come_over
+    assert found.connection.ssh.jump_host == "gate.example.com" and found.connection.ssh.jump_port == 2200
+    assert found.connection.ssh.jump_user == "bob"
+
+
+def test_a_setting_that_is_yes_or_no_says_what_it_should_be_and_not_that_it_is_several_words(tmp_path: Path) -> None:
+    """The sentence used to say the value held more than one word, about a value of one word, which is simply untrue (OR-23)."""
+    for line, said in (
+        ("  Compression maybe", "either yes or no"),
+        ("  ForwardAgent $SSH_AUTH_SOCK", "either yes or no"),
+        ("  KbdInteractiveAuthentication perhaps", "either yes or no"),
+        ("  AddressFamily inet7", "any, IPv4 or IPv6"),
+    ):
+        found = servers_of(folder_with(tmp_path, f"Host a\n{line}\n"))[0]
+        assert not found.can_come_over, line
+        assert said in found.refusals[0], line
+        assert "more than one word" not in found.refusals[0], line
+
+
+def test_a_setting_that_really_holds_several_words_still_says_so(tmp_path: Path) -> None:
+    found = servers_of(folder_with(tmp_path, "Host a\n  HostName my server\n"))[0]
+    assert not found.can_come_over and "more than one word" in found.refusals[0]
+
+
+def test_a_jump_host_given_as_an_ipv6_address_comes_over(tmp_path: Path) -> None:
+    """An IPv6 address stands between square brackets and holds colons of its own. Read as a plain name it was refused with "it is no
+    network address either", about an address (review round 19)."""
+    for line, host, port, person in (
+        ("ProxyJump u@[::1]:2222", "::1", 2222, "u"),
+        ("ProxyJump [::1]", "::1", 22, ""),
+        ("ProxyJump [2001:db8::5]:2200", "2001:db8::5", 2200, ""),
+    ):
+        found = servers_of(folder_with(tmp_path, f"Host a\n  {line}\n"))[0]
+        assert found.can_come_over, line
+        assert found.connection.ssh.jump_host == host and found.connection.ssh.jump_port == port, line
+        assert found.connection.ssh.jump_user == person, line
+    odd = servers_of(folder_with(tmp_path, "Host a\n  ProxyJump u@[::1]x\n"))[0]
+    assert not odd.can_come_over and "no server name" in odd.refusals[0]  # anything after the brackets is no port

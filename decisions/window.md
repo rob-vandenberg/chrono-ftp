@@ -57,3 +57,4 @@
 55. [[D-102]] Reading the SSH settings of this computer
 56. [[D-103]] Addresses
 57. [[D-105]] The look: dark, light or the desktop's
+58. [[D-106]] The SSH options of a connection

@@ -10,34 +10,39 @@ from typing import override
 
 from PySide6.QtCore import QByteArray, QDir, QPoint
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QInputDialog, QLineEdit, QMenu, QMessageBox
+from PySide6.QtWidgets import QDialog, QInputDialog, QLineEdit, QMenu, QMessageBox
 
 from chrono_ftp.config import bookmarks as saved_places
 from chrono_ftp.config import connections as saved_connections
 from chrono_ftp.config import settings as saved_settings
 from chrono_ftp.config import workspaces as saved_workspaces
 from chrono_ftp.connections import trust
-from chrono_ftp.connections.base import RemoteConnection, UnknownServer, shown_name
+from chrono_ftp.connections.base import HOST_KEY_KIND, HOST_KEY_KINDS, JUMP_HOST_KIND, RemoteConnection, UnknownServer, shown_name
 from chrono_ftp.connections.factory import remote_connection
 from chrono_ftp.core import credentials
 from chrono_ftp.core.addresses import free_name
-from chrono_ftp.core.connection import FTP, LONGEST_TAB_NAME, Connection, own_name
-from chrono_ftp.core.errors import ConnectionLost, CredentialError, LoginRefused, RemoteActionFailed
+from chrono_ftp.core.connection import DEFAULT_PORTS, FTP, LONGEST_TAB_NAME, SFTP, Connection, own_name
+from chrono_ftp.core.errors import ConnectionLost, CredentialError, LoginRefused, PasswordExpired, RemoteActionFailed
 from chrono_ftp.engine.browsing import local_start_folder
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.transfers.queue import LINE, State
 from chrono_ftp.ui import icons
 from chrono_ftp.ui.connectionlist import BOOKMARKS_LEFT, NOT_SAVED_WHY, SETTINGS_LEFT, WORKSPACES_LEFT, ConnectionList, StoreProblem, StoresFollowed, both_said
+from chrono_ftp.ui.actiondialogs import PasswordDialog
+from chrono_ftp.ui.hostkeydialog import Answer, HostKeyDialog
 from chrono_ftp.ui.logindialog import LoginDialog
 from chrono_ftp.ui.menus import open_menu
 from chrono_ftp.ui.session import MAY_NOT_KEEP_TEXT, Session, may_keep, may_keep_connection
 from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, CONNECTION_LIST_SIZE, WINDOW_TITLE, WindowBase
-from chrono_ftp.ui.plaintext import asked, box_text
+from chrono_ftp.ui.plaintext import asked, box_text, told
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtabs.py 0.0.47"
+__version__ = "windowtabs.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: A server Chrono FTP has not seen before is asked about in a window of its own, with every form of its fingerprint and three
+#          ways of saying yes (FK-08); a server that says the password has expired is answered with a new one the person types, and the
+#          next login is where the server takes it (FK-06); the passwords of a connection's proxy and jump host come along (FK-03, FK-04)
 # v0.0.47: Review round 7: why a move stopped is said beside what is left behind, and every file that could not be saved is named; a
 #          deleted connection also leaves no connection the window starts on (FJ-02)
 # v0.0.47: Review round 6: the facts of what followed a new name and the way to put it back, in place of the paired sentences; a
@@ -128,6 +133,25 @@ TAB_NO_FOLDER_TEXT: str = "{name} has no folder open on the server yet."
 DROP_HERE_TEXT: str = "Drop them on {name} to send them to {folder}."
 SETTINGS_NOT_KEPT_TEXT: str = "Your settings apply now, but could not be kept for next time ({reason})."
 ORDER_NOT_KEPT_TEXT: str = "The tabs are in this order now, but that could not be kept for next time."
+
+
+KEY_NOT_REMEMBERED: str = "Chrono FTP could not write this server's key down ({reason}), so it is trusted for this run of the program only. The next start will ask you again."
+NOT_REMEMBERED_AT_ALL: str = "Chrono FTP could not write this server down ({reason}), so it did not connect. An FTP connection uses only what is remembered, so there is nothing it can fall back on: the settings folder may be full or read-only."
+PIN_NOT_THIS_KEY: str = "A connection keeps the host key of its own server only, and this is not one. Trust it just this once, or remember it."
+PIN_NOT_FOR_AN_ADDRESS: str = "This tab was opened from an address, so it is in no list and nothing of it can be kept. Trust the key just this once instead, or make a connection for this server."
+PIN_NOT_IN_THE_LIST: str = "This connection is no longer in the list, so a key can't be kept with it. Trust the key just this once instead."
+PIN_NOT_KEPT: str = "Chrono FTP could not keep this key with the connection ({reason}), so nothing was changed. Trust the key just this once instead."
+EXPIRED_HELP: str = "This server will not let you in until the password is changed. Type a new one; the server takes it at the login itself, and Chrono FTP keeps it in your password store."
+
+
+def remembering(kind: str) -> Callable[[str], None]:
+    """Where a server's identity is written down to be trusted from now on: the one file the code that checks it reads back.
+
+    Every kind of host key goes to the known hosts, the key of a jump host among them (FK-04). What an FTP connection asks about — a
+    certificate, and a connection that carries no encryption at all — goes to the trusted certificates, because that is the file
+    connections/ftp.py reads. Written to the other one it would never be found again and that server would be asked about at every
+    login (OR-19, review round 3)."""
+    return trust.remember_host_key if kind in HOST_KEY_KINDS else trust.remember_certificate
 
 
 class TabsPart(WindowBase):
@@ -666,7 +690,14 @@ class TabsPart(WindowBase):
                     session.password = credentials.store.read(session.connection.name)
                 except CredentialError:
                     session.password = None
-            remote = remote_connection(session.connection, session.password)
+            remote = remote_connection(
+                session.connection,
+                session.password,
+                session.trusted_keys,
+                self._extra_password(session, credentials.PROXY),
+                self._extra_password(session, credentials.JUMP),
+                (lambda _prompt: session.new_password) if session.new_password else None,
+            )
             made.append(remote)
             remote.connect()
             session.home_folder = remote.home()
@@ -692,6 +723,8 @@ class TabsPart(WindowBase):
         def failed(error: Exception) -> None:
             session.connecting = False
             if made:
+                # the server may have taken a new password before whatever went wrong after it: it is kept before the login is let go
+                self._keep_a_new_password(session, made[0])
                 threading.Thread(target=made[0].close, daemon=True).start()
             self._not_connected(session, error)
 
@@ -710,6 +743,7 @@ class TabsPart(WindowBase):
             self.remote_side.home_folder = session.home_folder
         self.status.showMessage(f"Connected to {session.connection.host}")
         self._keep_as_last(session)
+        self._keep_a_new_password(session, remote)
         if session.typed_password and session.password and may_keep(session):
             self._store_password(session, session.password)
             session.typed_password = False
@@ -731,11 +765,13 @@ class TabsPart(WindowBase):
         if session not in self.sessions:
             return
         if isinstance(error, UnknownServer):
-            answer = QMessageBox.question(self, WINDOW_TITLE, box_text(f"{error}\n\nServer: {session.connection.host}\nFingerprint: {error.fingerprint}\n\nDo you trust this server?"))
-            if answer == QMessageBox.StandardButton.Yes:
-                (trust.remember_host_key if error.kind == "host key" else trust.remember_certificate)(error.to_remember)
+            self._ask_about_the_server(session, error)
+            return
+        if isinstance(error, PasswordExpired):
+            if self._ask_for_a_new_password(session):
                 self._connect(session)
             else:
+                self.status.showMessage(str(error))
                 self.update_actions()  # Reconnect is there again
             return
         if isinstance(error, LoginRefused) and (not session.connection.key_file or session.typed_user):
@@ -748,6 +784,116 @@ class TabsPart(WindowBase):
         self.status.showMessage(str(error))
         QMessageBox.information(self, WINDOW_TITLE, box_text(f"{session.connection.name}: {error}"))
         self.update_actions()
+
+    def _extra_password(self, session: Session, what: str) -> str | None:
+        """The stored password of this connection's proxy or of its jump host; None where there is none or the store can't be reached,
+        which is a login without it, never a failure (FK-03, FK-04, OR-15)."""
+        if not may_keep(session):
+            return None  # a tab from a pasted address keeps nothing in the store (FJ-11)
+        try:
+            return credentials.store.read(credentials.extra_key(session.connection.name, what))
+        except CredentialError:
+            return None
+
+    def _ask_about_the_server(self, session: Session, unknown: UnknownServer) -> None:
+        """The window that asks about a server Chrono FTP has not seen before, and what each answer does: remembered for every
+        connection, kept with this one connection alone, or used for this run and written nowhere (FK-08, OR-19).
+
+        The key may be the key of the server this connection is for, or of the server it goes through, or a certificate of an FTP
+        server. It is always remembered as the kind it is, and the window names the host it really belongs to: anything else would ask
+        the person to trust a key under the wrong name (FK-04)."""
+        own_port = session.connection.port != DEFAULT_PORTS[SFTP]
+        where = unknown.where or (f"{session.connection.host} port {session.connection.port}" if own_port else session.connection.host)
+        dialog = HostKeyDialog(unknown, where, self)
+        dialog.exec()
+        if dialog.answer == Answer.NO:
+            self.update_actions()  # Reconnect is there again
+            return
+        if dialog.answer == Answer.JUST_THIS_ONCE:
+            self._trust_for_this_run(session, unknown.to_remember)
+            self._connect(session)
+            return
+        if dialog.answer == Answer.ONLY_THIS_CONNECTION:
+            if unknown.kind != HOST_KEY_KIND:  # the window greys that answer for such a key; this says the same thing in one place more
+                told(self, WINDOW_TITLE, PIN_NOT_THIS_KEY)
+                self.update_actions()
+                return
+            if not self._pin_the_key(session, unknown.to_remember):
+                self.update_actions()  # Reconnect is there again, so the person can do what the sentence just told them (round 20)
+                return
+            self._connect(session)
+            return
+        try:
+            remembering(unknown.kind)(unknown.to_remember)
+        except OSError as error:
+            reason = error.strerror or str(error)
+            if unknown.kind not in HOST_KEY_KINDS:
+                # only an SSH login can be told a key for this run alone, so for what an FTP connection asks about there is nothing to
+                # fall back on: saying it is trusted for this run would be untrue and the question would come straight back (round 20)
+                told(self, WINDOW_TITLE, NOT_REMEMBERED_AT_ALL.format(reason=reason))
+                self.update_actions()
+                return
+            told(self, WINDOW_TITLE, KEY_NOT_REMEMBERED.format(reason=reason))
+            self._trust_for_this_run(session, unknown.to_remember)  # it could not be written: this run then, so the person is not stopped (G-2)
+        self._connect(session)
+
+    def _trust_for_this_run(self, session: Session, line: str) -> None:
+        """One more key this tab trusts for this run of the program, written nowhere. A connection through a jump host meets two
+        servers, so the second answer must not take the place of the first (FK-04, FK-08)."""
+        if line not in session.trusted_keys:
+            session.trusted_keys = (*session.trusted_keys, line)
+
+    def _pin_the_key(self, session: Session, line: str) -> bool:
+        """The key kept with this one connection, as the only key it takes. False where the connection list could not be written: then
+        nothing is kept and the person is told, because a connection whose key was not kept is not what they chose (FK-08, OR-15)."""
+        if not may_keep(session):
+            told(self, WINDOW_TITLE, PIN_NOT_FOR_AN_ADDRESS)
+            return False
+        listed = saved_connections.load().connections
+        found = next((other for other in listed if other.name == session.connection.name), None)
+        if found is None:
+            told(self, WINDOW_TITLE, PIN_NOT_IN_THE_LIST)
+            return False
+        # the key is set on the connection as the list holds it now, so whatever was changed there while this tab was open stays
+        pinned = replace(found, ssh=replace(found.ssh, pinned_host_key=line))
+        kept = [pinned if other.name == pinned.name else other for other in listed]
+        try:
+            saved_connections.save(kept)
+        except OSError as error:
+            told(self, WINDOW_TITLE, PIN_NOT_KEPT.format(reason=error.strerror or str(error)))
+            return False
+        session.connection = replace(session.connection, ssh=replace(session.connection.ssh, pinned_host_key=line))
+        if self.connection_list is not None:
+            self.connection_list.key_pinned(pinned.name, line)  # the window that may be open follows, pages and all (review round 14)
+        return True
+
+    def _ask_for_a_new_password(self, session: Session) -> bool:
+        """The server says this password has expired: the person types a new one, and the next login is where the server takes it
+        (FK-06). False where they said no, which leaves the connection exactly as it was."""
+        login = f"{session.connection.user}@{session.connection.host}" if session.connection.user else session.connection.host
+        dialog = PasswordDialog(login, True, self, EXPIRED_HELP)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return False
+        _old, new = dialog.chosen()
+        if not new:
+            return False
+        session.new_password = new
+        return True
+
+    def _keep_a_new_password(self, session: Session, remote: RemoteConnection) -> None:
+        """A password the server said had expired and then took at the login: the store holds the old one, which would be offered at
+        the next login and refused, and the person asked again (FK-06, OR-24). The typed one is used for that one login only.
+
+        Called after a login that went through and after one that did not, because the server may have taken the new password and then
+        something after it may have failed — a server command that is not there, say. The person's new password is theirs either way
+        (review round 3)."""
+        if not session.new_password:
+            return
+        if remote.password_changed_at_login:
+            session.password = session.new_password  # the server holds this one now, so the login that comes next must use it
+            if may_keep(session):
+                self._store_password(session, session.new_password)
+        session.new_password = ""  # whatever the server did with it: the window asks again where it is needed
 
     def _store_user(self, session: Session) -> None:
         try:

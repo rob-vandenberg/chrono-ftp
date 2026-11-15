@@ -28,9 +28,10 @@ from chrono_ftp.ui.windowbase import WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text
 
 # --- Version ------------------------------------------------------------
-__version__ = "windownavigation.py 0.0.47"
+__version__ = "windownavigation.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: A live tab keeps the SSH options it logged in with, so Connect sees a changed login and logs in again (FK)
 # v0.0.47: Review round 2: every action that would write something under a tab's name asks the one question of ui/session.py and is
 #          greyed with its reason on a tab opened from an address: Add Bookmark, Add the Current Folders…, Organize Bookmarks and
 #          Organize Location Profiles; the path typed in Open Folder… is not kept for such a tab either (FJ-11, OR-20)
@@ -261,7 +262,9 @@ class NavigationPart(WindowBase):
             if session.connection.name != old or not may_keep(session):
                 continue  # a tab opened from an address is no tab of this connection, whatever its made-up name is (FJ-11)
             login = session.connection
-            session.connection = replace(connection, host=login.host, port=login.port, user=login.user, protocol=login.protocol, key_file=login.key_file)
+            # the SSH options are part of what the login uses, so they stay as the tab logged in too, or Connect would see no change
+            # and leave the tab on the old way in while the person believed the new one was in use (FK, review round 14)
+            session.connection = replace(connection, host=login.host, port=login.port, user=login.user, protocol=login.protocol, key_file=login.key_file, ssh=login.ssh)
             self.tab_bar.setTabText(index, session.connection.name)  # as the tab was made
             self._set_tab(session)
         self._set_bookmark_keys()

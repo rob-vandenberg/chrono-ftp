@@ -16,9 +16,10 @@ from chrono_ftp.core.errors import CredentialError
 from chrono_ftp.engine import terminal
 
 # --- Version ------------------------------------------------------------
-__version__ = "cleanup.py 0.0.38"
+__version__ = "cleanup.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: Clean Up removes a connection's proxy and jump host passwords with its own (FK-03, FK-04)
 # v0.0.38: Initial: saved connections with their passwords, trusted servers, bookmarks, window places and settings, notes of unfinished
 #          transfers with leftover edit copies, session logs and the terminal's colour schemes; each with its size, removed only when
 #          ticked (FP-04, D-067)
@@ -139,7 +140,7 @@ def clean(kinds: Iterable[StoredKind]) -> list[str]:
         kept: list[str] = []
         for name in kind.passwords:  # first: once the list is gone, nothing would find these names again
             try:
-                credentials.store.remove(name)
+                credentials.removed(name)  # a connection's own password and those of its proxy and its jump host (FK-03, FK-04)
             except CredentialError:
                 kept.append(name)
         if kept:

@@ -19,9 +19,10 @@ from chrono_ftp.ui.plaintext import plain_of
 from chrono_ftp.ui.sshimportdialog import NONE_CAN_TEXTS, SshImportDialog
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sshimport.py 0.0.47"
+__version__ = "test_ui_sshimport.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The server that cannot come over is one with a key on a smart card: a way in through another server now does come over (FJ-04, FK-04)
 # v0.0.47: Review round 3: the three reasons nothing was added, and an import that can't be written (FJ-08, FJ-14)
 # v0.0.47: Review round 1: Add says the true reason where no server can come over, the three answers of the settings file are said
 #          apart, and an imported name with a slash in it is no folder of the list (FJ-08, FJ-13, FJ-14)
@@ -35,7 +36,7 @@ Host shop
 
 Host inside
     HostName inside.example.com
-    ProxyJump jump.example.com
+    PKCS11Provider /usr/lib/opensc-pkcs11.so
 """
 
 
@@ -123,7 +124,7 @@ def test_a_server_that_cannot_come_over_says_why_under_it_and_cannot_be_ticked(q
     refused = dialog.items[1]
     assert refused.childCount() == 1
     child = refused.child(0)
-    assert child is not None and "through another server" in child.text(0)
+    assert child is not None and "smart card" in child.text(0)
     assert not refused.flags() & Qt.ItemFlag.ItemIsUserCheckable
 
 

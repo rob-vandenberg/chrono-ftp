@@ -18,6 +18,7 @@ from pathlib import Path
 
 from chrono_ftp.config import parts
 from chrono_ftp.connections import trust
+from chrono_ftp.core import sshoptions
 from chrono_ftp.connections.base import Limit, RemoteConnection, joined, limit_now, parent_of
 from chrono_ftp.core.addresses import login_text
 from chrono_ftp.core.connection import SFTP
@@ -28,9 +29,11 @@ from chrono_ftp.transfers.job import Job, Meter, Stopped
 from chrono_ftp.transfers.options import Action
 
 # --- Version ------------------------------------------------------------
-__version__ = "rsyncway.py 0.0.47"
+__version__ = "rsyncway.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: A connection whose SSH options an ssh command of the system cannot be told transfers file by file instead, so the bulk of
+#          a person's files never leaves this computer outside the proxy or jump host they chose (FK, OR-19)
 # v0.0.47: A network address with colons in it goes between square brackets in the login, so a tab opened from such an address can
 #          send and fetch files too (FJ-11)
 # v0.0.13: A new speed limit takes effect at once: rsync ends and starts again with it, without the files it sent already (also in a
@@ -74,9 +77,15 @@ PARTIAL_FOLDER: str = ".chrono-ftp-partial"  # rsync keeps an unfinished file he
 
 def rsync_possible(job: Job) -> bool:
     """Not for an upload that sets rights: rsync would also change the rights of every folder that is there already, which the reference
-    program and the file by file way leave as they are; only a folder the upload makes gets the chosen rights."""
+    program and the file by file way leave as they are; only a folder the upload makes gets the chosen rights.
+
+    Nor for a connection whose SSH options an ssh command of the system cannot be told: rsync would then go straight to the server,
+    outside the proxy or jump host the person chose, or trust a key this connection does not. Such a transfer goes file by file over the
+    connection Chrono FTP made itself, which honours every one of them (FK, OR-19)."""
     if job.upload and job.options.set_rights:
         return False
+    if sshoptions.needs_its_own_login(job.connection.ssh):
+        return False  # rsync goes over the system's own ssh, which knows nothing of this connection's way in (FK-03, FK-04, OR-19)
     return job.connection.protocol == SFTP and job.remote.capabilities.has("rsync") and shutil.which("rsync") is not None and not job.has_password
 
 

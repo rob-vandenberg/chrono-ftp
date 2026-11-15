@@ -2,10 +2,11 @@ import asyncio
 import math
 import re
 import shlex
+import socket
 import struct
 import threading
-from collections.abc import Callable, Coroutine, Sequence
-from dataclasses import replace
+from collections.abc import Awaitable, Callable, Coroutine, Sequence
+from dataclasses import dataclass, replace
 from concurrent.futures import CancelledError
 from concurrent.futures import TimeoutError as FutureTimeout
 from pathlib import Path
@@ -16,18 +17,25 @@ import asyncssh.sftp
 from asyncssh.constants import FXP_EXTENDED_REPLY, FXP_STATUS
 from asyncssh.packet import SSHPacket, String, UInt32, UInt64
 
-from chrono_ftp.connections import sessionlog, trust
+from chrono_ftp.connections import proxy, sessionlog, sshlogin, trust
 from chrono_ftp.connections.passwordchange import PASSWD_COMMAND, AskedTooOften, PasswordAnswer, PasswordTalk, shown_answer
-from chrono_ftp.connections.base import FIND_PRINTF, CHECKSUM_ALGORITHMS, NO_CHECKSUM_TEXT, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, size_from, HALF_COPY_LEFT_TEXT, NO_ATOMIC_TEXT, NO_COPY_TEXT, NO_HARD_LINKS_TEXT, NO_PASSWORD_TEXT, LOCAL_READ_TEXT, LOCAL_WRITE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, SHORT_TEXT, Capabilities, CommandResult, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_now, limit_pauses, safe_name
+from chrono_ftp.connections.base import HOST_KEY_KIND, JUMP_HOST_KIND, FIND_PRINTF, CHECKSUM_ALGORITHMS, NO_CHECKSUM_TEXT, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, size_from, HALF_COPY_LEFT_TEXT, NO_ATOMIC_TEXT, NO_COPY_TEXT, NO_HARD_LINKS_TEXT, NO_PASSWORD_TEXT, LOCAL_READ_TEXT, LOCAL_WRITE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, SHORT_TEXT, Capabilities, CommandResult, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_now, limit_pauses, safe_name
+from chrono_ftp.core import sshoptions
+from chrono_ftp.core.sshoptions import SshOptions
+from chrono_ftp.core.addresses import shortened
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.hashes import CHECKSUM_HEX_LENGTHS
 from chrono_ftp.core.logrules import DEBUG, NORMAL
-from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LocalReadFailed, LocalWriteFailed, LoginRefused, NameTaken, RefusedForNow, RemoteActionFailed
+from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LocalReadFailed, LocalWriteFailed, LoginRefused, NameTaken, PasswordExpired, RefusedForNow, RemoteActionFailed
 
 # --- Version ------------------------------------------------------------
-__version__ = "ssh.py 0.0.47"
+__version__ = "ssh.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: Every SSH option of the connection is used: the login is built by connections/sshlogin.py, a proxy socket by
+#          connections/proxy.py, a jump host is a login of its own whose key is checked under its own name, the SFTP channel is opened
+#          by Chrono FTP itself where a server command or a size of the person's own asks for it, a password the server says has
+#          expired is changed at the login, and an unknown server is told with all three forms of its fingerprint (FK, D-106)
 # v0.0.47: A connection that is in no list logs under a name of its own, so a tab from a pasted address never writes into the log of a
 #          connection that carries the name that tab was given (FJ-11)
 # v0.0.42: The checksum of a file through SFTP's check-file extension, where the server names it in its hello; the checksum tools, awk
@@ -85,6 +93,32 @@ TOOLS: tuple[str, ...] = ("rsync", "find", "chown", "chmod", "cp", "mv", "rm", "
 PROBE_MARK: str = "chrono-ftp-probe"
 PROBE: str = f"echo {PROBE_MARK}; uname -s; id -u; for tool in " + " ".join(TOOLS) + f"; do command -v $tool >/dev/null 2>&1 && echo tool:$tool; done; find . -maxdepth 0 -printf '' >/dev/null 2>&1 && echo tool:{FIND_PRINTF}; exit 0"
 PROBE_SECONDS: float = 15.0
+FINGERPRINT_FORMS: tuple[str, ...] = ("sha256", "sha1", "md5")  # every form the window shows of a host key, newest first (FK-08)
+DEFAULT_SSH_PORT: int = 22  # the port a known_hosts line leaves out
+NO_PROXY_NAMED_TEXT: str = "This connection is set to go through a proxy, and no proxy is named. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. Name the proxy on the Proxy page of this connection."
+JUMP_KEY_WHAT: str = "the key file for the server this connection goes through"
+CERTIFICATE_WHAT: str = "the certificate file of this connection"
+FILE_NOT_READ: str = "Chrono FTP could not read {what} ({path}): {reason}. Put it right on the SSH pages of this connection, or clear it."
+CERTIFICATE_WITHOUT_KEY: str = "This connection names a certificate file and no key file. A certificate signs a key, so there is nothing for it to sign: name the key file it belongs to, or clear the certificate."
+CANNOT_GO_OUT_FROM: str = "Chrono FTP could not go out from the address {what} of this computer, so it did not connect. No network card of this computer has that address; change or clear it on the Network page of this connection."
+PROXY_COMMAND_FAILED: str = "The proxy command of this connection did not carry the connection: {said}. Put that command right on the Proxy page of this connection, or choose another way through."
+JUMP_NOT_REACHED: str = "Chrono FTP could not reach {where}, the server this connection goes through, so it did not reach the server behind it either. Check it on the Jump host page of this connection."
+SERVER_COMMAND_FAILED: str = "Chrono FTP logged in to this server, and the server command of this connection started no file transfer: {said}. Put that command right on the File transfer page of this connection, or clear it to use the server's own file transfer."
+JUMP_LOGIN_REFUSED: str = "The server this connection goes through, {where}, did not accept its login. Check the user, the key file and the password for it on the Jump host page of this connection."
+NO_PROXY_PORT_TEXT: str = "This connection is set to go through the proxy {where}, and no port is named for it. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. The usual port is 1080 for a SOCKS proxy and 3128 for an HTTP one; the people who run the proxy know which it uses."
+NO_PROXY_COMMAND_TEXT: str = "This connection is set to go through a command on this computer, and no command is named. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. Name the command on the Proxy page of this connection."
+PIN_FOR_ANOTHER_ADDRESS: str = "This connection trusts one host key of its own, and that key was kept for {said}, not for the server this connection now reaches. Use the remembered keys again on the Host key page of this connection, and Chrono FTP will ask you about this server once."
+NOT_THE_PINNED_KEY: str = "This connection trusts one host key of its own, and this server showed another one, so Chrono FTP did not connect. If you know why the server's key changed, use the remembered keys again on the Host key page of this connection."
+JUMP_NEW_TEXT: str = "The host key of the server this connection goes through is new to Chrono FTP."
+JUMP_CHANGED_TEXT: str = "The host key of the server this connection goes through has changed since you trusted it, so Chrono FTP did not connect. If you know why, remove its line from known_hosts."
+SFTP_SUBSYSTEM: str = "sftp"  # what an SSH server calls its own file transfer service
+NO_OWN_CHANNEL_TEXT: str = "Chrono FTP can't open the file transfer the way this connection asks for it with the SSH software on this computer. Clear its server command and its packet and queue sizes to connect as every other connection does."
+BAD_KNOWN_HOSTS: str = "Chrono FTP could not read the trusted host keys in {path} ({reason}), so it did not connect: without them it can't tell whether this server is the one you trusted. Put that file right, or remove the line that is wrong."
+NO_SHARED_ALGORITHM_OURS: str = "This server accepts none of the algorithms this connection names. Clear the lists on the Algorithms page of this connection, and Chrono FTP will use the order the SSH software picks."
+NO_SHARED_ALGORITHM: str = "This server and Chrono FTP have no way of encrypting in common, so they could not agree on one. The server is probably set to allow only algorithms the SSH software on this computer does not have."
+BAD_SETTING_TEXT: str = "One of the SSH options of this connection can't be used: {said}. Change it on the SSH pages of this connection, or clear it to connect as every other connection does."
+EXPIRED_TEXT: str = "This server will not let you in until the password is changed."
+NEW_PASSWORD_REFUSED_TEXT: str = "The server did not take the new password, so your old one still stands. It may be too short or too much like the old one."
 CHANGED_TEXT: str = "This server's host key has changed since you trusted it, so Chrono FTP did not connect. If you know why, remove its line from known_hosts."
 NOT_REACHED_TEXT: str = "The server could not be reached. Please check the host and the port."
 LOGIN_TEXT: str = "The server did not accept this login. Please check the user, password or key file."
@@ -268,12 +302,60 @@ async def _opened(sftp: asyncssh.SFTPClient, target: str, mode: str) -> asyncssh
 KEX: str = "key exchange"  # what asyncssh calls the choice of the key exchange
 
 
-class _KexWitness(asyncssh.SSHClient):
-    """Notes the key exchange the connection agrees on: asyncssh forgets it once the keys are made, and the server information shows it
-    (FP-03). A version of asyncssh that chooses another way leaves it unknown, and nothing else changes."""
+def _closed(carried: object) -> None:
+    """A socket a proxy opened that nothing took over, closed. Nothing is ever left hanging on a failure (OR-15)."""
+    if isinstance(carried, socket.socket):
+        carried.close()
 
-    def __init__(self) -> None:
+
+@dataclass
+class _Way:
+    """How one host is reached for a look at its key: exactly the path the login itself takes (FK-03, FK-04)."""
+
+    family: int | None = None
+    local_addr: tuple[str, int] | None = None
+    tunnel: asyncssh.SSHClientConnection | None = None
+    proxy_command: list[str] | None = None
+    sock: socket.socket | None = None
+
+
+class _OurClient(asyncssh.SSHClient):
+    """What the SSH library asks of Chrono FTP during a login. Two things:
+
+    It notes the key exchange the connection agrees on, because asyncssh forgets it once the keys are made and the server information
+    shows it (FP-03); a version of asyncssh that chooses another way leaves it unknown, and nothing else changes.
+
+    And where the connection says so, it answers a server that will not let the person in until the password is changed: the new one
+    comes from whoever opened the connection, never from this module, which has no window to ask in (FK-06, AGENTS.md 4.3)."""
+
+    def __init__(self, new_password: Callable[[str], str | None] | None = None) -> None:
         self.kex: str = ""
+        self.new_password: Callable[[str], str | None] | None = new_password
+        self.old_password: str = ""
+        self.change_was_asked: bool = False
+        self.password_was_changed: bool = False
+        self.password_change_was_refused: bool = False
+
+    @override
+    def password_change_requested(self, prompt: str, lang: str) -> tuple[str, str] | Awaitable[tuple[str, str]]:
+        """The server says this password has expired. With no way to ask the person, or with the person saying no, the login is refused
+        as it always was (FK-06). NotImplemented is what the SSH library's own documents ask for to refuse here, though its own
+        annotation of this method does not name it, which is why it is cast."""
+        self.change_was_asked = True
+        if self.new_password is None:
+            return cast(tuple[str, str], NotImplemented)
+        wanted = self.new_password(prompt)
+        if wanted is None:
+            return cast(tuple[str, str], NotImplemented)
+        return (self.old_password, wanted)
+
+    @override
+    def password_changed(self) -> None:
+        self.password_was_changed = True
+
+    @override
+    def password_change_failed(self) -> None:
+        self.password_change_was_refused = True
 
     @override
     def connection_made(self, conn: asyncssh.SSHClientConnection) -> None:
@@ -292,10 +374,23 @@ class _KexWitness(asyncssh.SSHClient):
 
 
 class SshConnection(RemoteConnection):
-    def __init__(self, connection: Connection, password: str | None = None, known_hosts: str | None = None) -> None:
+    def __init__(
+        self,
+        connection: Connection,
+        password: str | None = None,
+        known_hosts: str | None = None,
+        trusted_now: Sequence[str] = (),
+        proxy_password: str | None = None,
+        jump_password: str | None = None,
+        new_password: Callable[[str], str | None] | None = None,
+    ) -> None:
         self.connection: Connection = connection
         self.password: str | None = password
         self.known_hosts: str = known_hosts or str(trust.known_hosts_path())
+        self.trusted_now: tuple[str, ...] = tuple(trusted_now)  # every host key the person trusted for this run only; never written (FK-08)
+        self.proxy_password: str | None = proxy_password
+        self.jump_password: str | None = jump_password
+        self._jump: asyncssh.SSHClientConnection | None = None
         self.log = sessionlog.log_for(connection.name, connection.not_saved)
         self.log.hide(password)  # never written, whatever the level (OR-19)
         self.capabilities = Capabilities()
@@ -305,7 +400,8 @@ class SshConnection(RemoteConnection):
         self._closed: bool = False
         self._client: asyncssh.SSHClientConnection | None = None
         self._sftp: asyncssh.SFTPClient | None = None
-        self._witness: _KexWitness = _KexWitness()
+        self._witness: _OurClient = _OurClient(new_password)
+        self._witness.old_password = password or ""
         self._own_channel: bool = False  # an SFTP channel of its own for long requests (SftpChannel): a stop closes it
 
     def _await[T](self, work: Coroutine[object, object, T], seconds: float | None = ANSWER_SECONDS) -> T:
@@ -330,48 +426,325 @@ class SshConnection(RemoteConnection):
         users = Path.home() / ".ssh" / "known_hosts"
         return [name for name in [*files, str(users)] if Path(name).exists()]
 
-    async def _open(self) -> None:
-        options: dict[str, object] = {"host": self.connection.host, "port": self.connection.port, "known_hosts": self._host_key_files() or b"", "connect_timeout": CONNECT_SECONDS, "keepalive_interval": KEEPALIVE_SECONDS, "keepalive_count_max": KEEPALIVE_TRIES, "client_factory": lambda: self._witness}
-        if self.connection.user:
-            options["username"] = self.connection.user
-        if self.connection.key_file:
-            options["client_keys"] = [self.connection.key_file]
-        if self.password:
-            options["password"] = self.password
-        self._client = await asyncssh.connect(**options)
-        self._sftp = await self._client.start_sftp_client(path_errors="surrogateescape")  # a name that is not valid UTF-8 stays reachable (OR-15)
+    def _host_key_setting(self) -> object:
+        """What this login checks the server's key against: the key pinned to this connection, or the trusted files, plus a key the
+        person trusted for this run only (FK-08)."""
+        return sshlogin.host_key_setting(self.connection.ssh, self._host_key_files(), self.trusted_now)
 
-    def _known_keys(self) -> list[asyncssh.SSHKey]:
+    async def _open_jump(self) -> asyncssh.SSHClientConnection:
+        """The login to the jump host, which carries the login to the server itself. Its own key is checked against the trusted files
+        under its own name, and the server behind it under its own, so neither stands in for the other (FK-04)."""
+        ssh = self.connection.ssh
+        options = sshlogin.jump_options(self.connection, self.jump_password, self._jump_key_setting(), CONNECT_SECONDS, KEEPALIVE_SECONDS, KEEPALIVE_TRIES)
+        if sshoptions.reaches_a_proxy(ssh):  # whatever leaves this computer goes through the proxy, and with a jump host that is the jump host
+            options["sock"] = await proxy.connected_socket(ssh, ssh.jump_host, ssh.jump_port, self.proxy_password, sshlogin.wait_seconds(ssh, CONNECT_SECONDS))
+        await self._close_the_jump()  # a second look at a key must not leave the first login to the jump host open (review round 2)
+        self.log.asked(f"connect to the jump host {ssh.jump_host} port {ssh.jump_port} as {ssh.jump_user or '(no user)'}")
+        try:
+            self._jump = await asyncssh.connect(**options)
+        except asyncssh.PermissionDenied as error:
+            _closed(options.get("sock"))
+            self.log.failed("the jump host did not accept the login")
+            # a ConnectionFailed, never a LoginRefused: the window would otherwise ask for the login of the server behind it, which
+            # can never mend this, and the person would be sent to the wrong fields (review round 12)
+            raise ConnectionFailed(JUMP_LOGIN_REFUSED.format(where=ssh.jump_host)) from error
+        except asyncssh.HostKeyNotVerifiable as error:
+            _closed(options.get("sock"))
+            self.log.failed("the jump host's own host key is not trusted yet")
+            raise await self._asked_about_the_jump() from error  # its own key, under its own name (FK-04)
+        except (OSError, asyncssh.Error) as error:
+            _closed(options.get("sock"))
+            self.log.failed(f"the jump host could not be reached ({error})")
+            raise ConnectionFailed(JUMP_NOT_REACHED.format(where=ssh.jump_host)) from error
+        except BaseException:
+            _closed(options.get("sock"))  # the login never took the socket the proxy opened (OR-15)
+            raise
+        return self._jump
+
+    async def _asked_about_the_jump(self) -> ChronoFtpError:
+        """The same for the server this connection goes through, under its own name (FK-04)."""
+        ssh = self.connection.ssh
+        try:
+            return await self._unknown_server(ssh.jump_host, ssh.jump_port, JUMP_HOST_KIND)
+        except ChronoFtpError as error:
+            return error
+        except (OSError, asyncssh.Error, ValueError) as error:
+            self.log.failed(f"the jump host's key could not be read ({error})")
+            return ConnectionFailed(NOT_REACHED_TEXT)
+
+    def _no_file_transfer(self, ssh: SshOptions) -> ConnectionFailed:
+        """Why no file transfer started although the login went through. With a server command of the person's own that command is by
+        far the likeliest cause, and it is the one thing they can put right, so it is named (OR-23, review round 12)."""
+        if ssh.server_command:
+            self.log.failed(f"the server command started no file transfer: {ssh.server_command}")
+            return ConnectionFailed(SERVER_COMMAND_FAILED.format(said=shortened(ssh.server_command)))
+        self.log.failed("no file transfer started on this login")
+        return ConnectionFailed(NO_CHANNEL_TEXT)
+
+    async def _own_sftp(self, client: asyncssh.SSHClientConnection) -> asyncssh.SFTPClient:
+        """The SFTP channel opened by Chrono FTP itself, for a connection that names a server command of its own or a packet or queue
+        size of its own; every other connection goes the SSH library's own one way (FK-01).
+
+        The library has no call of its own for this, so the channel and the SFTP client are put together here out of the two parts it
+        does offer. tests/test_ssh_login.py holds the library to the shape this uses, so a version of it that changes that shape fails
+        a test here instead of a person's connection."""
+        ssh = self.connection.ssh
+        asked: dict[str, object] = {"encoding": None}
+        if ssh.server_command:
+            asked["command"] = ssh.server_command
+        else:
+            asked["subsystem"] = SFTP_SUBSYSTEM
+        if ssh.packet_bytes != sshoptions.LIBRARY_CHOICE:
+            asked["max_pktsize"] = ssh.packet_bytes
+        if ssh.queue_bytes != sshoptions.LIBRARY_CHOICE:
+            asked["window"] = ssh.queue_bytes
+        writer, reader, _ = await client.open_session(**asked)
+        try:
+            return await asyncssh.sftp.start_sftp_client(
+                client, asyncio.get_running_loop(), str(getattr(client, "_utf8_decode_errors", "strict")), reader, writer, "utf-8", "surrogateescape", ssh.sftp_version
+            )
+        except TypeError as error:  # a version of the SSH library that puts this together another way
+            raise ConnectionFailed(NO_OWN_CHANNEL_TEXT) from error
+
+    def _check_the_proxy(self) -> None:
+        """A connection that names a way through but not what to go through refuses to connect: nothing may ever go out beside the
+        proxy or the jump host the person asked for, so this fails closed (FK-03, OR-19)."""
+        ssh = self.connection.ssh
+        if ssh.proxy_kind in sshoptions.PROXY_SERVERS and not ssh.proxy_host:
+            raise ConnectionFailed(NO_PROXY_NAMED_TEXT)
+        if ssh.proxy_kind in sshoptions.PROXY_SERVERS and not ssh.proxy_port:
+            raise ConnectionFailed(NO_PROXY_PORT_TEXT.format(where=ssh.proxy_host))
+        if ssh.proxy_kind == sshoptions.PROXY_COMMAND and not ssh.proxy_command:
+            raise ConnectionFailed(NO_PROXY_COMMAND_TEXT)
+
+    def _check_the_pinned_key(self) -> None:
+        """A key pinned to this connection that was pinned for another address cannot say anything about this server, and is told as
+        what it is: the person moved their server, or changed its port (FK-08, OR-23, review round 8)."""
+        ssh = self.connection.ssh
+        if ssh.pinned_host_key and not sshlogin.pin_fits(ssh, self.connection.host, self.connection.port):
+            raise ConnectionFailed(PIN_FOR_ANOTHER_ADDRESS.format(said=sshlogin.pinned_for(ssh)))
+
+    def _check_the_files(self) -> None:
+        """The files this connection's own options name, read before the login. A file that can't be read fails inside the SSH library
+        with nothing but "the server could not be reached", which sends the person to the host and the port — the two things that are
+        right (OR-23, review round 17)."""
+        ssh = self.connection.ssh
+        if ssh.certificate_file and not self.connection.key_file:
+            raise ConnectionFailed(CERTIFICATE_WITHOUT_KEY)  # a certificate signs a key, and there is no key for it to sign
+        for path, said in ((ssh.jump_key_file, JUMP_KEY_WHAT), (ssh.certificate_file, CERTIFICATE_WHAT)):
+            if not path:
+                continue
+            try:
+                Path(path).read_bytes()
+            except OSError as error:
+                raise ConnectionFailed(FILE_NOT_READ.format(what=said, path=path, reason=error.strerror or str(error))) from error
+
+    def _check_the_bind_address(self) -> None:
+        """The address this connection goes out from, tried before the login: an address no card of this computer has fails inside the
+        SSH library as an unreachable server, which it is not (FK-02, OR-23, review round 17)."""
+        where = self.connection.ssh.bind_address
+        if not where:
+            return
+        for family in (socket.AF_INET, socket.AF_INET6):
+            try:
+                with socket.socket(family, socket.SOCK_STREAM) as trying:
+                    trying.bind((where, 0))
+                return
+            except OSError:
+                continue
+        raise ConnectionFailed(CANNOT_GO_OUT_FROM.format(what=where))
+
+    async def _open(self) -> None:
+        self._check_the_proxy()
+        self._check_the_pinned_key()
+        self._check_the_trusted_files()
+        self._check_the_files()
+        self._check_the_bind_address()
+        ssh = self.connection.ssh
+        options = sshlogin.asyncssh_options(self.connection, self.password, self._host_key_setting(), lambda: self._witness, CONNECT_SECONDS, KEEPALIVE_SECONDS, KEEPALIVE_TRIES)
+        if sshoptions.goes_through_a_jump_host(ssh):
+            options["tunnel"] = await self._open_jump()
+        elif sshoptions.reaches_a_proxy(ssh):
+            options["sock"] = await proxy.connected_socket(ssh, self.connection.host, self.connection.port, self.proxy_password, sshlogin.wait_seconds(ssh, CONNECT_SECONDS))
+        try:
+            self._client = await asyncssh.connect(**options)
+        except (OSError, asyncssh.Error) as error:
+            _closed(options.get("sock"))
+            if sshoptions.runs_a_proxy_command(ssh) and not isinstance(error, (asyncssh.PermissionDenied, asyncssh.HostKeyNotVerifiable)):
+                self.log.failed(f"the proxy command failed ({error})")  # the detail belongs in the log (review round 17)
+                raise ConnectionFailed(PROXY_COMMAND_FAILED.format(said=shortened(ssh.proxy_command))) from error
+            raise
+        except BaseException:
+            _closed(options.get("sock"))  # the login never took the socket the proxy opened: nothing is left hanging (OR-15)
+            raise
+        if self._witness.password_was_changed:  # the server took the new one: from here on it is this connection's password, so
+            self.password_changed_at_login = True  # another login of it uses that one, and the window keeps it even if what follows fails
+            if self._witness.new_password is not None:
+                wanted = self._witness.new_password("")
+                if wanted:
+                    self.password = wanted
+                    self.log.hide(wanted)  # never written, whatever the level (OR-19)
+        if sshoptions.needs_its_own_channel(ssh):
+            try:
+                self._sftp = await self._own_sftp(self._client)
+            except (OSError, asyncssh.Error) as error:  # the login went through and what it was told to run did not (review round 12)
+                raise self._no_file_transfer(ssh) from error
+        else:
+            # a name that is not valid UTF-8 stays reachable (OR-15); the version the connection asks for is asked for here too (FK-01)
+            self._sftp = await self._client.start_sftp_client(path_errors="surrogateescape", sftp_version=ssh.sftp_version)
+
+    async def _close_the_jump(self) -> None:
+        """The login to the jump host, closed and forgotten. Called before another is opened and after a look at a key, so there is
+        never more than one of them and none is left behind (FK-04)."""
+        carried = self._jump
+        self._jump = None
+        if carried is not None:
+            carried.close()
+            await carried.wait_closed()
+
+    def _jump_key_setting(self) -> object:
+        """What the login to the jump host checks its key against: the trusted files and a key trusted for this run, never the key
+        pinned to this connection, which is the key of the server behind it (FK-04, FK-08)."""
+        without_the_pin = replace(self.connection.ssh, pinned_host_key="")
+        return sshlogin.host_key_setting(without_the_pin, self._host_key_files(), self.trusted_now)
+
+    def _known_keys(self, host: str, port: int) -> list[asyncssh.SSHKey]:
         found: list[asyncssh.SSHKey] = []
         for name in self._host_key_files():
-            found.extend(asyncssh.read_known_hosts(name).match(self.connection.host, "", self.connection.port)[0])
+            found.extend(self._keys_in(name).match(host, "", port)[0])
         return found
 
-    async def _unknown_server(self) -> UnknownServer:
-        if self._known_keys():
-            raise ConnectionFailed(CHANGED_TEXT)
-        key = await asyncssh.get_server_host_key(self.connection.host, self.connection.port)
+    def _keys_in(self, name: str) -> asyncssh.SSHKnownHosts:
+        """One file of trusted host keys, read. A line in it that is no host key line says so, naming the file: these files decide
+        whether a server is trusted, so one that can't be read is never passed over in silence (OR-15, OR-19, review round 3)."""
+        try:
+            return asyncssh.read_known_hosts(name)
+        except (ValueError, UnicodeDecodeError) as error:
+            raise ConnectionFailed(BAD_KNOWN_HOSTS.format(path=name, reason=shortened(str(error) or type(error).__name__))) from error
+        except OSError as error:
+            raise ConnectionFailed(BAD_KNOWN_HOSTS.format(path=name, reason=error.strerror or str(error))) from error
+
+    def _check_the_trusted_files(self) -> None:
+        """Every file of trusted host keys read before the login, so a line that is no host key line is told as what it is and never as
+        a setting of this connection (review round 3)."""
+        for name in self._host_key_files():
+            self._keys_in(name)
+
+    async def _the_way_to(self, host: str, port: int, its_own: bool) -> "_Way":
+        """How to reach one host for a look at its key alone: the same way the login itself goes, so nothing leaves this computer
+        outside the proxy and nothing is asked about over a path the login will not use (FK-03, FK-04, OR-19). What it opens for that
+        is the caller's to close."""
+        ssh = self.connection.ssh
+        way = _Way()
+        if ssh.addresses in sshlogin.FAMILIES:
+            way.family = sshlogin.FAMILIES[ssh.addresses]
+        if ssh.bind_address:
+            way.local_addr = (ssh.bind_address, 0)
+        if its_own and sshoptions.goes_through_a_jump_host(ssh):
+            way.tunnel = await self._open_jump()  # the server behind a jump host is reached through it, and the proxy carried that
+            return way
+        if sshoptions.runs_a_proxy_command(ssh):
+            way.proxy_command = sshlogin.proxy_arguments(ssh.proxy_command, host, port)
+        elif sshoptions.reaches_a_proxy(ssh):
+            way.sock = await proxy.connected_socket(ssh, host, port, self.proxy_password, sshlogin.wait_seconds(ssh, CONNECT_SECONDS))
+        return way
+
+    def _key_changed(self, shown: asyncssh.SSHKey, host: str, port: int) -> bool:
+        """Whether this server's key really changed: a key of this very kind is trusted for it, and the key it showed is not that one.
+        A key of another kind than any that is trusted is no change at all — it is a server this connection has not been shown before,
+        which is what happens the first time it is held to one kind of host key, and saying "your key has changed" there would alarm
+        the person over something they did themselves and leave them no way on (FK-07, FK-08, OR-23, review round 15)."""
+        kind = shown.get_algorithm()
+        of_that_kind = [other for other in self._known_keys(host, port) if other.get_algorithm() == kind]
+        if not of_that_kind:
+            return False
+        return all(other.export_public_key("openssh") != shown.export_public_key("openssh") for other in of_that_kind)
+
+    async def _unknown_server(self, host: str = "", port: int = 0, kind: str = HOST_KEY_KIND) -> UnknownServer:
+        """The question to put to the person about one host whose key is not trusted: every form of its fingerprint, and the line that
+        would be remembered. A key that is not what this connection already trusts is no question at all: it says so and connects to
+        nothing (FK-08, OR-19)."""
+        host = host or self.connection.host
+        port = port or self.connection.port
+        own = kind == HOST_KEY_KIND and host == self.connection.host and port == self.connection.port
+        if own and self.connection.ssh.pinned_host_key:
+            raise ConnectionFailed(NOT_THE_PINNED_KEY)  # this connection trusts one key of its own and the server showed another
+        self._check_the_proxy()
+        way = await self._the_way_to(host, port, own)
+        try:
+            # the lists are this connection's own and reach its own server's login alone, so the look at a jump host's key uses none
+            # either: a key shown over other algorithms than the login uses is a key the login never sees (review rounds 4 and 11)
+            wanted_keys = sshoptions.names_in(self.connection.ssh.host_key_types) if own else []
+            wanted_kex = sshoptions.names_in(self.connection.ssh.key_exchange) if own else []
+            key = await asyncssh.get_server_host_key(
+                host,
+                port,
+                config=sshlogin.NO_CONFIG_FILE,  # this connection's own options decide, never a settings file of the person's own
+                tunnel=way.tunnel if way.tunnel is not None else (),
+                proxy_command=way.proxy_command if way.proxy_command is not None else (),
+                family=way.family if way.family is not None else (),
+                local_addr=way.local_addr if way.local_addr is not None else (),
+                sock=way.sock,
+                server_host_key_algs=wanted_keys if wanted_keys else (),
+                kex_algs=wanted_kex if wanted_kex else (),
+            )
+        except BaseException:
+            _closed(way.sock)  # the look never took the socket the proxy opened
+            raise
+        finally:
+            if way.tunnel is not None:  # the jump host was opened for this one look
+                await self._close_the_jump()
         if key is None:
             raise ConnectionFailed(NOT_REACHED_TEXT)
-        where = self.connection.host if self.connection.port == 22 else f"[{self.connection.host}]:{self.connection.port}"
+        if self._key_changed(key, host, port):
+            raise ConnectionFailed(CHANGED_TEXT if own else JUMP_CHANGED_TEXT)
+        where = host if port == DEFAULT_SSH_PORT else f"[{host}]:{port}"
         line = f"{where} {key.export_public_key('openssh').decode('ascii').strip()}"
-        return UnknownServer("host key", key.get_fingerprint(), line)
+        forms = tuple((name.upper().replace("SHA", "SHA-"), key.get_fingerprint(name)) for name in FINGERPRINT_FORMS)
+        said = "" if own else JUMP_NEW_TEXT
+        return UnknownServer(kind, key.get_fingerprint(), line, said, fingerprints=forms, where=where if port == DEFAULT_SSH_PORT else f"{host} port {port}")
+
+    async def _asked_about(self) -> ChronoFtpError:
+        """The question to put to the person, or the plain sentence that says why there is none. Whatever goes wrong while the key is
+        looked at is this computer's or the network's problem and reads as one sentence, never as a raw failure (OR-15, OR-23)."""
+        try:
+            return await self._unknown_server()
+        except ChronoFtpError as error:
+            return error
+        except (OSError, asyncssh.Error, ValueError) as error:
+            self.log.failed(f"the server's key could not be read ({error})")  # the detail belongs in the log, not in front of the person
+            return ConnectionFailed(NOT_REACHED_TEXT)
 
     @override
     def connect(self) -> None:
+        ssh = self.connection.ssh
         how = f"the key file {self.connection.key_file}" if self.connection.key_file else "a password" if self.password else "no password"
         self.log.asked(f"connect to {self.connection.host} port {self.connection.port} as {self.connection.user or '(no user)'} with {how}")
         try:
-            self._await(self._open(), CONNECT_SECONDS * 2)
+            self._await(self._open(), sshlogin.wait_seconds(self.connection.ssh, CONNECT_SECONDS) * 2)  # a timeout of the person's own is waited out (FK-02)
         except asyncssh.HostKeyNotVerifiable as error:
             self.log.failed("the server's host key is not trusted yet")
-            raise self._await(self._unknown_server()) from error
+            raise self._await(self._asked_about()) from error
         except ConnectionFailed as error:
             self.log.failed(str(error))
             raise
         except asyncssh.PermissionDenied as error:
+            if self._witness.password_change_was_refused:
+                self.log.failed("the server refused the new password")
+                raise LoginRefused(NEW_PASSWORD_REFUSED_TEXT) from error
+            if self._witness.change_was_asked and self._witness.new_password is None and self.connection.ssh.change_expired_password:
+                self.log.failed("the server wants the password changed")
+                raise PasswordExpired(EXPIRED_TEXT) from error  # only where this connection says so: with the box off it is refused as it always was (FK-06)
             self.log.failed(LOGIN_TEXT)
             raise LoginRefused(LOGIN_TEXT) from error
+        except ValueError as error:  # a setting of this connection the SSH software will not take: an algorithm name that is no algorithm (FK-07)
+            self.log.failed(f"a setting of this connection was refused: {error}")
+            raise ConnectionFailed(BAD_SETTING_TEXT.format(said=shortened(str(error) or type(error).__name__))) from error
+        except (asyncssh.KeyExchangeFailed, asyncssh.MACError, asyncssh.ProtocolNotSupported, asyncssh.CompressionError) as error:
+            # the server answered and the two could agree on nothing: with lists of this connection's own, those are the likely cause
+            self.log.failed(f"the server and Chrono FTP agreed on no algorithm ({error})")
+            named = any(sshoptions.names_in(said) for said in (ssh.key_exchange, ssh.ciphers, ssh.macs, ssh.host_key_types))
+            raise ConnectionFailed(NO_SHARED_ALGORITHM_OURS if named else NO_SHARED_ALGORITHM) from error
         except (OSError, asyncssh.Error, RemoteActionFailed) as error:
             self.log.failed(f"{NOT_REACHED_TEXT} ({error})")
             raise ConnectionFailed(NOT_REACHED_TEXT) from error
@@ -414,13 +787,18 @@ class SshConnection(RemoteConnection):
         client = self._client
         if client is not None:
             self.log.note("disconnect")
+        jump = self._jump
         self._client = None
         self._sftp = None
+        self._jump = None
 
         async def finish() -> None:
             if client is not None:
                 client.close()
                 await client.wait_closed()
+            if jump is not None:  # the login that carried this one goes with it (FK-04)
+                jump.close()
+                await jump.wait_closed()
             pending = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
             for task in pending:
                 task.cancel()
@@ -529,7 +907,7 @@ class SshConnection(RemoteConnection):
     def another_login(self) -> "SshConnection":
         """A login of its own (an SSH connection of its own, with what this one logged in with): one SSH connection shares one line, so
         a range over it would gain nothing."""
-        other = SshConnection(self.connection, self.password, self.known_hosts)
+        other = SshConnection(self.connection, self.password, self.known_hosts, self.trusted_now, self.proxy_password, self.jump_password)
         try:
             other.connect()
         except BaseException:
@@ -1157,14 +1535,16 @@ class SshConnection(RemoteConnection):
         client = self._client_now()
 
         async def opened() -> asyncssh.SFTPClient:
-            return await client.start_sftp_client(path_errors="surrogateescape")
+            if sshoptions.needs_its_own_channel(self.connection.ssh):
+                return await self._own_sftp(client)  # the server command, and the sizes, hold for every channel of this connection (FK-01)
+            return await client.start_sftp_client(path_errors="surrogateescape", sftp_version=self.connection.ssh.sftp_version)
 
         try:
             sftp = self._await(opened())
         except LOST_ERRORS as error:
             raise ConnectionLost(LOST_TEXT) from error
         except (asyncssh.Error, OSError) as error:
-            raise ConnectionFailed(NO_CHANNEL_TEXT) from error
+            raise self._no_file_transfer(self.connection.ssh) from error  # the same cause, named the same way (review round 12)
         return SftpChannel(self, sftp)
 
     @override

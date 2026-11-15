@@ -15,9 +15,11 @@ from chrono_ftp.ui.connectiontree import NAME
 from tests.conftest import MemoryStore
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_connectionlist.py 0.0.47"
+__version__ = "test_ui_connectionlist.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: The fields stand on a page of the fields side, with the SSH pages beside them, and the labels are measured against that
+#          side itself (FK)
 # v0.0.47: The list is a tree: a connection is chosen by name, and the right-click menu holds Copy the Address and the two items for a new connection; Open an Address… stands with the other buttons (FJ-01, FJ-06, FJ-11, FJ-12)
 # v0.0.32: Connect is the default button; Enter in the list, a field or on a focused button connects
 # v0.0.25: Connect with unsaved changes asks Save changes?: Save, Don't Save, Cancel; none without changes
@@ -299,8 +301,11 @@ def test_the_labels_of_the_fields_are_not_against_the_splitter(qtbot: QtBot) -> 
         window.show()
     fields = window.parts.widget(1)
     assert fields is not None
-    assert window.name.parentWidget() is fields
-    assert min(child.geometry().left() for child in fields.findChildren(QLabel)) >= 6
+    assert fields.isAncestorOf(window.name)  # the fields stand on a page of the fields side, with the SSH pages beside them (FK)
+    own_page = window.pages.widget(0)
+    assert own_page is not None
+    # measured against the fields side itself, so it holds however the fields are nested inside it (FK put them on a page)
+    assert min(child.mapTo(fields, QPoint(0, 0)).x() for child in own_page.findChildren(QLabel)) >= 6
 
 
 def answering(button: QMessageBox.StandardButton, asked: list[str]) -> Callable[..., QMessageBox.StandardButton]:

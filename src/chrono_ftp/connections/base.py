@@ -1,6 +1,6 @@
 import hashlib
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path, PurePosixPath
@@ -14,9 +14,11 @@ from chrono_ftp.core.logrules import DETAILED
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, LocalActionFailed, LocalReadFailed, LocalWriteFailed, NameTaken, RemoteActionFailed
 
 # --- Version ------------------------------------------------------------
-__version__ = "base.py 0.0.42"
+__version__ = "base.py 0.0.53"
 
 # --- Version history ----------------------------------------------------
+# v0.0.53: An unknown server carries every form of its fingerprint and the host it belongs to, and the kinds of identity a server can
+#          show stand here, so one place says what each is (FK-04, FK-08)
 # v0.0.42: The checksums a connection's protocol computes on the server without a shell, and the checksum of one file there (FE-01);
 #          a command that stops as soon as it is told to, for long counts and checksums on the server; review round 1: the checksum
 #          of one file stops when told to, and a connection that does one thing at a time gives long requests a login of their own
@@ -189,14 +191,23 @@ def size_from(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 2**63 else None
 
 
+HOST_KEY_KIND: str = "host key"  # the key of the server a connection is for
+JUMP_HOST_KIND: str = "jump host key"  # the key of the server it goes through (FK-04)
+CERTIFICATE_KIND: str = "certificate"  # the certificate of an FTP server over TLS
+CONNECTION_KIND: str = "connection"  # an FTP connection that is not encrypted at all
+HOST_KEY_KINDS: frozenset[str] = frozenset({HOST_KEY_KIND, JUMP_HOST_KIND})  # the kinds that are written among the known hosts (FK-04)
+
+
 class UnknownServer(ChronoFtpError):
     """The server's identity is not known yet: the person decides (OR-19). It holds what to show and what to remember."""
 
-    def __init__(self, kind: str, fingerprint: str, to_remember: str, text: str = "") -> None:
+    def __init__(self, kind: str, fingerprint: str, to_remember: str, text: str = "", fingerprints: Sequence[tuple[str, str]] = (), where: str = "") -> None:
         super().__init__(text or f"This server's {kind} is new to Chrono FTP.")
         self.kind: str = kind
+        self.where: str = where  # the host this key belongs to, as the person reads it: not always the server of the connection (FK-04)
         self.fingerprint: str = fingerprint
         self.to_remember: str = to_remember
+        self.fingerprints: tuple[tuple[str, str], ...] = tuple(fingerprints) or ((kind.title(), fingerprint),)  # every form of it, each with its name (FK-08)
 
 
 class LocalFile:
@@ -324,6 +335,7 @@ class RemoteConnection(ABC):
     capabilities: Capabilities = Capabilities()
     encrypted: bool = True  # False only for FTP without TLS, which the person chose (OR-19)
     log: SessionLog = QUIET  # what is asked and answered, where the person switched the log on (FP-02)
+    password_changed_at_login: bool = False  # the server said the password had expired and took the new one at the login (FK-06)
 
     @abstractmethod
     def connect(self) -> None: ...
