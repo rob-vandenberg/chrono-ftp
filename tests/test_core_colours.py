@@ -11,9 +11,10 @@ from chrono_ftp.engine.terminal import terminal_arguments
 from chrono_ftp.core.connection import Connection
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_core_colours.py 0.0.49"
+__version__ = "test_core_colours.py 0.0.50"
 
 # --- Version history ----------------------------------------------------
+# v0.0.50: The colour scheme of the terminal is read where the test's own data folder now stands, beside its folder
 # v0.0.49: The two looks: every colour has a value in both, the light one is light and the dark one dark, an unknown name gives the
 #          dark look, and the colours a person chooses are the same on both looks (FQ-04)
 # v0.0.9: The optional colour
@@ -129,11 +130,11 @@ def test_the_terminal_opens_on_the_right_port_with_the_key_in_the_folder() -> No
     assert "'/srv/my site'" in arguments[-1]
 
 
-def test_the_terminal_gets_the_colour_of_its_connection_with_readable_text(tmp_path: Path) -> None:
+def test_the_terminal_gets_the_colour_of_its_connection_with_readable_text(private_folders: Path) -> None:
     connection = Connection(name="T", host="host.example.com", colour="#102030")
     arguments = terminal_arguments(connection, "/srv")
     assert arguments[1:3] == ["-p", "ColorScheme=chrono-ftp-102030"]
-    scheme = (tmp_path / "data" / "konsole" / "chrono-ftp-102030.colorscheme").read_text(encoding="utf-8")
+    scheme = (private_folders / "data" / "konsole" / "chrono-ftp-102030.colorscheme").read_text(encoding="utf-8")
     assert "[Background]\nColor=16,32,48" in scheme
     assert "[Foreground]\nColor=255,255,255" in scheme
 

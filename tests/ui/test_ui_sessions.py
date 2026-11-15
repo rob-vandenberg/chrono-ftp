@@ -28,6 +28,8 @@ from chrono_ftp.ui.propertiesdialog import PropertiesDialog
 from chrono_ftp.ui.comparedialog import CompareDialog
 from chrono_ftp.ui.filelist import DRAG_MARK, LOCAL_FILES, REMOTE_FILES, FileList
 from chrono_ftp.engine.jobs import Worker
+from chrono_ftp.ui.hostkeydialog import Answer as HostKeyAnswer
+from chrono_ftp.ui.hostkeydialog import HostKeyDialog
 from chrono_ftp.ui.logindialog import LoginDialog
 from chrono_ftp.ui.mainwindow import MainWindow
 from chrono_ftp.ui.overwritedialog import OverwriteDialog
@@ -40,9 +42,12 @@ from tests.conftest import MemoryStore
 from tests.fakeservers import NOT_AS_ROOT, PASSWORD, USER, SshServer, ftp_server, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sessions.py 0.0.47"
+__version__ = "test_ui_sessions.py 0.0.55"
 
 # --- Version history ----------------------------------------------------
+# v0.0.55: The two tests about a server that is new answer the window that really asks (HostKeyDialog), not the message box it
+#          replaced, so nothing is left waiting for a click; No now proves nothing was trusted either, and Remember It proves this
+#          server's own key stands where every connection reads it (review round 24)
 # v0.0.47: A connection of the tree is chosen by name (FJ-01)
 # v0.0.44: settled_tab: a tab is ready only once its connection is up and the listing that connection started has answered, so a test
 #          never ends while its fake server is still being asked something (AGENTS.md 4.4.4)
@@ -199,24 +204,35 @@ def test_text_and_selection_stay_readable_on_the_colour(qtbot: QtBot, window: Ma
 def test_an_unknown_server_asks_and_no_means_no_connection(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     asked: list[str] = []
 
-    def no(*args: object) -> QMessageBox.StandardButton:
-        asked.append(str(args[2]))
-        return QMessageBox.StandardButton.No
+    def no(dialog: HostKeyDialog) -> int:
+        asked.append("\n".join(field.text() for field in dialog.fields.values()))
+        dialog.answer = HostKeyAnswer.NO
+        return 0
 
-    monkeypatch.setattr(QMessageBox, "question", no)
+    monkeypatch.setattr(HostKeyDialog, "exec", no)
     with ssh_server(tmp_path) as server:
         window.open_connection(ssh_settings(server))
         qtbot.waitUntil(lambda: bool(asked))
         assert "SHA256:" in asked[0]
-        assert not window.sessions[0].alive
+        session = window.sessions[0]
+        qtbot.waitUntil(lambda: not session.connecting)  # a login that went on anyway would be up by now, and the lines below see it
+        assert not session.alive
         assert window.tab_bar.background_of(0) == colours.NOT_CONNECTED_TAB
+        assert not trust.known_hosts_path().exists()  # No means no connection AND nothing trusted (OR-19)
+        assert session.trusted_keys == ()  # not even for this run
 
 
 def test_an_unknown_server_yes_connects_and_is_remembered(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(QMessageBox, "question", yes)
+    def remember(dialog: HostKeyDialog) -> int:
+        dialog.answer = HostKeyAnswer.REMEMBER
+        return 0
+
+    monkeypatch.setattr(HostKeyDialog, "exec", remember)
     with ssh_server(tmp_path) as server:
         connected(qtbot, window, ssh_settings(server))
-        assert trust.known_hosts_path().exists()
+        remembered = trust.known_hosts_path().read_text(encoding="utf-8")
+        assert f"[127.0.0.1]:{server.port}" in remembered  # this server's own key, where every connection reads it
+        assert window.sessions[0].trusted_keys == ()  # remembered, not taken for this run alone
 
 
 def test_a_tab_keeps_its_own_local_and_remote_folder(qtbot: QtBot, window: MainWindow, tmp_path: Path) -> None:

@@ -15,9 +15,11 @@ from chrono_ftp.core.logrules import LogRules
 from tests.fakeservers import POSIX_SHELL, end_the_servers
 
 # --- Version ------------------------------------------------------------
-__version__ = "conftest.py 0.0.54"
+__version__ = "conftest.py 0.0.55"
 
 # --- Version history ----------------------------------------------------
+# v0.0.55: The settings, data and state folders of a test stand beside the folder it works in, never inside it, so nothing the program
+#          keeps shows up in the file list the test looks at
 # v0.0.54: The home folder and the settings folders of a run are set under the names this computer reads, so no test on Windows
 #          looked at the person's own; a file that goes away while a folder is looked at no longer stops the run (FW-03, OR-15)
 # v0.0.38: The state folder (the session logs) of the run and of each test is a folder of its own, and the run fails when the real one
@@ -133,12 +135,20 @@ class MemoryStore:
         self.passwords.pop(name, None)
 
 
+@pytest.fixture
+def private_folders(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Where a test's own settings, data and state folders stand: beside the folder the test works in (tmp_path), never inside it. A
+    test hands that folder to the program to show, so a folder the program makes there would stand in the very file list the test
+    looks at, and the test would be reading the program's own settings folder as if the test had put it there (AGENTS.md 4.4.4)."""
+    return tmp_path_factory.mktemp("private")
+
+
 @pytest.fixture(autouse=True)
-def memory_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> MemoryStore:
+def memory_store(monkeypatch: pytest.MonkeyPatch, private_folders: Path) -> MemoryStore:
     store = MemoryStore()
     monkeypatch.setattr(credentials, "store", store)
     for name, under in FOLDER_NAMES:
-        monkeypatch.setenv(name, str(tmp_path / under))
+        monkeypatch.setenv(name, str(private_folders / under))
     return store
 
 

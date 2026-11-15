@@ -559,3 +559,33 @@ hashes, the bookmarks and most window files — none of it yet measured as a cau
 hangs there and so ends the whole run, because on Windows the twenty-second limit has no alarm to fire. And the terminal,
 which is `konsole` and so greyed on Windows until the owner decides what should open there instead. `STATUS.md` holds the
 count per file.
+
+## 0.0.55 (2026-11-15): the ten tests that were failing on Linux, and why they were
+
+The Linux suite is green: 2679 passed, 1 skipped, nothing failing. The ten window tests that had been failing since
+blocks FD and FG had two causes, both in the tests themselves and neither in the program.
+
+Eight of them were reading the program's own settings folder as if it were a file of their own. Every test is given
+settings, data and state folders of its own so none can reach the person's; those folders stood inside `tmp_path`, which
+is also the folder a window test hands the program to show on the left side. As soon as the program wrote anything, a
+folder named `config` stood in the file list the test was looking at, and a test that asks what the list holds, what a
+mask selected, or what went to the clipboard found one name too many. The folders now stand beside `tmp_path` and never
+inside it (`private_folders` in `tests/conftest.py`), so nothing the program keeps can show up in a list a test reads.
+`tests/test_core_colours.py` reads the terminal's colour scheme out of that data folder, and follows it there.
+
+The other two were answering a window that no longer asks. Block FK replaced the host-key question with a window of its
+own, and those two tests still answered `QMessageBox.question`: it is never called any more, so the real window came up,
+nothing answered it, and the test ran out of time waiting. They now answer `HostKeyDialog`, as the tests of blocks FK
+already did.
+
+Two reviewers read the fix. The first found nothing. The second showed that both host-key tests proved less than their
+names claim: No means no connection was checked, but not that nothing had been trusted, and a program that said No and
+then logged in anyway would have passed; and "is remembered" only checked that some file existed. No now proves the
+remembered file is absent and that not even this run trusts the key, and Remember It proves this server's own key stands
+where every connection reads it. Both were proved by answering wrongly on purpose and watching them fail.
+
+Still open: the suite on Windows. The settings-folder cause is not a Linux thing — there those folders stood inside
+`tmp_path` too — so some of the roughly 220 failures measured on 0.0.54 are gone with this version; how many is unknown
+until the suite is measured there again, which is the next step. `tests/test_transfers.py` still hangs there and ends the
+whole run, because on Windows the twenty-second limit has no alarm to fire. And the terminal is still `konsole`, so it
+stays greyed on Windows until the owner decides what should open there instead.
