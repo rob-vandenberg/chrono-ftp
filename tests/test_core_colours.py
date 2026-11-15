@@ -4,16 +4,17 @@ from dataclasses import fields
 
 import pytest
 
-from chrono_ftp.core import colours
+from chrono_ftp.core import colours, platforms
 from pathlib import Path
 
 from chrono_ftp.engine.terminal import terminal_arguments
 from chrono_ftp.core.connection import Connection
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_core_colours.py 0.0.50"
+__version__ = "test_core_colours.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: The two tests about konsole are of the computer that has konsole; what the other one opens is tested with it (D-108)
 # v0.0.50: The colour scheme of the terminal is read where the test's own data folder now stands, beside its folder
 # v0.0.49: The two looks: every colour has a value in both, the light one is light and the dark one dark, an unknown name gives the
 #          dark look, and the colours a person chooses are the same on both looks (FQ-04)
@@ -120,6 +121,7 @@ def test_a_dimmed_colour_steps_back_towards_the_window_of_the_look() -> None:
                     assert part <= before  # a dark window: stepping back is stepping down, as it always was
 
 
+@pytest.mark.skipif(platforms.WINDOWS, reason="konsole and its colour schemes are of the other computer (D-108)")
 def test_the_terminal_opens_on_the_right_port_with_the_key_in_the_folder() -> None:
     connection = Connection(name="T", host="host.example.com", user="anna", port=2022, key_file="/keys/id")
     arguments = terminal_arguments(connection, "/srv/my site")
@@ -130,6 +132,7 @@ def test_the_terminal_opens_on_the_right_port_with_the_key_in_the_folder() -> No
     assert "'/srv/my site'" in arguments[-1]
 
 
+@pytest.mark.skipif(platforms.WINDOWS, reason="konsole and its colour schemes are of the other computer (D-108)")
 def test_the_terminal_gets_the_colour_of_its_connection_with_readable_text(private_folders: Path) -> None:
     connection = Connection(name="T", host="host.example.com", colour="#102030")
     arguments = terminal_arguments(connection, "/srv")

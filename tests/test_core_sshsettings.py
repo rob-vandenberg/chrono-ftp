@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from chrono_ftp.core import sshsettings
+from chrono_ftp.core import platforms
 from chrono_ftp.core.sshoptions import SshOptions
 from chrono_ftp.core.sshsettings import FoundServer
 from chrono_ftp.core.sshsettings import FROM_ANOTHER_FILE, IN_A_CASE, NO_FILE, READ, UNREADABLE, config_path, directive_of, known_hosts_path, read_settings, servers_in, ssh_folder, tokens_of, without_comment, worked_out
@@ -201,11 +202,9 @@ def test_what_a_setting_writes_as_a_token_is_worked_out(tmp_path: Path) -> None:
 
 def test_the_home_folder_is_worked_out_however_a_setting_writes_it(tmp_path: Path) -> None:
     home = tmp_path
-    assert worked_out("~/x", home, "anna", "shop") == str(home / "x")
-    assert worked_out("${HOME}/x", home, "anna", "shop") == str(home / "x")
-    assert worked_out("$HOME/x", home, "anna", "shop") == str(home / "x")
-    assert worked_out("%d/x", home, "anna", "shop") == str(home / "x")
-    assert worked_out("/srv/%u/key", home, "anna", "shop") == "/srv/anna/key"
+    for writes_it in ("~/x", "${HOME}/x", "$HOME/x", "%d/x"):  # a setting that names a file comes out in this computer's form (D-107)
+        assert worked_out(writes_it, home, "anna", "shop", a_path=True) == str(home / "x")
+    assert worked_out("/srv/%u/key", home, "anna", "shop", a_path=True) == platforms.native_path("/srv/anna/key")
 
 
 def test_a_setting_with_something_that_cannot_be_worked_out_refuses_its_server(tmp_path: Path) -> None:
@@ -243,7 +242,7 @@ def test_a_comment_after_a_setting_is_no_part_of_it(tmp_path: Path) -> None:
 
 def test_a_hash_inside_quotes_belongs_to_the_value(tmp_path: Path) -> None:
     found = servers_of(folder_with(tmp_path, 'Host shop\n  IdentityFile "/home/anna/my#key"\n'))
-    assert found[0].connection.key_file == "/home/anna/my#key"
+    assert found[0].connection.key_file == platforms.native_path("/home/anna/my#key")
     assert without_comment('IdentityFile "my#key" # c') == 'IdentityFile "my#key" '
 
 
@@ -298,7 +297,7 @@ def test_a_server_name_that_is_no_server_name_refuses_its_server(tmp_path: Path)
 
 def test_a_backslash_keeps_the_hash_that_follows_it(tmp_path: Path) -> None:
     found = servers_of(folder_with(tmp_path, "Host shop\n  IdentityFile /home/anna/a\\#b\n"))
-    assert found[0].connection.key_file == "/home/anna/a#b"
+    assert found[0].connection.key_file == platforms.native_path("/home/anna/a#b")
     assert without_comment("IdentityFile /a\\#b # c") == "IdentityFile /a\\#b "
 
 

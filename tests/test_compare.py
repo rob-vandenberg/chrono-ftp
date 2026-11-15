@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from typing import override
+import pytest
 
 from chrono_ftp.connections.base import CommandResult, RemoteEntry
 from chrono_ftp.engine import localfiles
@@ -11,9 +12,10 @@ from tests.test_engine import Scripted
 import pytest
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_compare.py 0.0.6"
+__version__ = "test_compare.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: A folder nobody may read, and a file name that is not UTF-8, are of a POSIX computer and skip elsewhere (FW-07)
 # v0.0.6: Initial
 
 
@@ -96,6 +98,7 @@ def test_a_folder_that_can_not_be_read_is_told_and_the_rest_is_still_compared(tm
     assert found == {"closed": Difference.UNREADABLE, "mine.txt": Difference.ONLY_LOCAL}
 
 
+@pytest.mark.posix_rights  # a folder nobody may read is made with rights, which Windows has not
 def test_a_local_folder_that_can_not_be_read_is_never_taken_for_empty(tmp_path: Path) -> None:
     closed = tmp_path / "closed"
     closed.mkdir(mode=0o000)
@@ -111,6 +114,7 @@ def test_our_own_temporary_files_are_no_difference(tmp_path: Path) -> None:
     assert compare_folders(remote, str(tmp_path), "/srv") == []
 
 
+@pytest.mark.posix_rights  # a file name that is not UTF-8, and a symbolic link, are both of a POSIX computer
 def test_a_local_folder_is_read_with_its_real_names_also_a_name_that_is_not_utf8(tmp_path: Path) -> None:
     os.close(os.open(os.fsencode(tmp_path) + b"/b\xffd.txt", os.O_CREAT | os.O_WRONLY))
     (tmp_path / "link").symlink_to("b-target")
@@ -119,6 +123,7 @@ def test_a_local_folder_is_read_with_its_real_names_also_a_name_that_is_not_utf8
     assert entries["link"].is_link
 
 
+@pytest.mark.posix_rights  # a folder nobody may open is made with rights, which Windows has not
 def test_a_folder_that_can_not_be_opened_reads_as_none(tmp_path: Path) -> None:
     closed = tmp_path / "closed"
     closed.mkdir(mode=0o000)

@@ -9,9 +9,11 @@ import sys
 from pathlib import Path, PureWindowsPath
 
 # --- Version ------------------------------------------------------------
-__version__ = "platforms.py 0.0.54"
+__version__ = "platforms.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: Whether a process still runs is asked of this computer, because os.kill on Windows ends it instead of asking; and a
+#          file is flushed to the disk the way this computer flushes one (FW-10, FW-11)
 # v0.0.54: Initial: the platform, its folders for settings, state and data, a path in this computer's own form, and keeping a file to
 #          its owner (FW-01, FW-02, FW-03)
 
@@ -72,6 +74,44 @@ def protect_folder(path: Path) -> None:
     """The same for a folder the program makes for its own files."""
     if not WINDOWS:
         path.chmod(OWNER_ONLY_FOLDER)
+
+
+def process_runs(number: int) -> bool:
+    """Whether a process with this number is still running. Windows must be asked with care: `os.kill` there does not ask at all, it
+    ends the process, whatever signal it is given, so asking that way about a number read out of a file name would end whatever
+    process happens to carry that number now. A number that cannot be looked at counts as running, because ending something that is
+    still there, or throwing away what it is still using, is the worse of the two mistakes (OR-15)."""
+    if sys.platform == "win32":
+        import ctypes  # noqa: PLC0415 - of Windows alone, and this file is read on both computers
+
+        access_denied, has_ended = 5, 0  # ERROR_ACCESS_DENIED, WAIT_OBJECT_0
+        if not 0 < number < 2**32:
+            return False  # no number a process of this computer can have, so nothing of ours is still using it
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)  # its own last error, which no other call of ours can overwrite
+        kernel.OpenProcess.argtypes = (ctypes.c_uint32, ctypes.c_int32, ctypes.c_uint32)
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel.OpenProcess(0x00100000, 0, number)  # SYNCHRONIZE: enough to ask, never enough to end it
+        if not handle:
+            return ctypes.get_last_error() == access_denied  # there, and not ours to look at; any other answer means gone
+        try:
+            return kernel.WaitForSingleObject(ctypes.c_void_p(handle), 0) != has_ended  # only a plain "it ended" says it has
+        finally:
+            kernel.CloseHandle(ctypes.c_void_p(handle))
+    try:
+        os.kill(number, 0)  # POSIX: signal 0 asks and sends nothing
+    except ProcessLookupError:
+        return False
+    except (OSError, OverflowError):
+        return True  # there and not ours to look at, or no number a process could have
+    return True
+
+
+def flush_file(path: str) -> None:
+    """The file's bytes on the disk, not only in a cache. Windows flushes only a handle that may write, and answers "bad file
+    descriptor" to one that may not; a POSIX computer flushes a handle that may only read, which is also the only way a file nobody
+    may write can be flushed there at all. So each computer is asked the way it answers (OR-17)."""
+    with open(path, "r+b" if WINDOWS else "rb") as file:
+        os.fsync(file.fileno())
 
 
 def in_the_persons_own_place(path: Path) -> bool:

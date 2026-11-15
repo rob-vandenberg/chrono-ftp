@@ -9,9 +9,10 @@ from chrono_ftp.core.connection import FTP, Connection
 from tests.fakeservers import NOT_AS_ROOT
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_config_connections.py 0.0.54"
+__version__ = "test_config_connections.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: The list goes where this computer keeps settings; that the place is the person's own is proved where that question lives (FW-07)
 # v0.0.54: The list is the person's own by what this computer promises: its rights, or its place in their own profile (FW-03)
 # v0.0.34: The local starting folder and "Remember the last folders"; an older file still loads; the last folders are written back
 #          only when the connection remembers them (FH-06); a name that is not valid UTF-8 comes back exactly; no .tmp is left behind
@@ -38,7 +39,9 @@ def test_only_the_owner_can_read_the_file() -> None:
     connections.save([Connection(name="Shop", host="shop.example.com")])
     path = connections.list_path()
     if platforms.WINDOWS:
-        assert platforms.in_the_persons_own_place(path), path
+        # The list goes where this computer keeps a person's settings, which stands inside their own profile; that the place itself
+        # is theirs alone is proved where that question lives (tests/test_core_platforms.py), because a test run redirects it.
+        assert path.parent == platforms.config_folder(), path
     else:
         assert stat.S_IMODE(path.stat().st_mode) == platforms.OWNER_ONLY
 

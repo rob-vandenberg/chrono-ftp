@@ -6,9 +6,11 @@ from chrono_ftp.core import colours, platforms
 from chrono_ftp.core.connection import Connection
 
 # --- Version ------------------------------------------------------------
-__version__ = "terminal.py 0.0.54"
+__version__ = "terminal.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: Windows opens a terminal too: ssh in a console window of its own, with no shell in between to quote the server command
+#          wrongly; what is missing is named either way (D-108, FW-08)
 # v0.0.54: A computer that could have the terminal reads which one is missing; one that cannot reads that Chrono FTP has none for it yet (FW-04, OR-22)
 # v0.0.38: The folder of the colour schemes is known outside, so Clean Up can list them (FP-04)
 # v0.0.37: The terminal opens in the folder on the screen; a folder it can't enter leaves it open in the home folder with a calm line,
@@ -17,14 +19,20 @@ __version__ = "terminal.py 0.0.54"
 # v0.0.6: The terminal has the colour of its connection (D-007)
 # v0.0.5: Initial: a terminal on the server, in the folder shown (D-018)
 
-TERMINAL_PROGRAM: str = "konsole"
+KONSOLE: str = "konsole"
+SSH_PROGRAM: str = "ssh"
+# Which program must be there for the terminal to open. Windows brings a terminal of its own and the ssh of OpenSSH, so Chrono FTP
+# starts ssh in a console window of its own instead of carrying a terminal; elsewhere it is konsole that brings the window (D-108).
+TERMINAL_PROGRAM: str = SSH_PROGRAM if platforms.WINDOWS else KONSOLE
+# CREATE_NEW_CONSOLE. Chrono FTP has no console of its own on Windows, so ssh would have nowhere to show itself; the number is named
+# here because `subprocess` only has it on Windows, and this file is read on both computers (OR-17).
+NEW_CONSOLE: int = 0x00000010
 CANT_ENTER_TEXT: str = "Chrono FTP: this folder could not be entered, so the terminal starts in your home folder:"
-# What a person can act on: on a computer that could have the terminal, which one is missing; on one that cannot, that Chrono FTP
-# has no terminal for it yet, because naming a program of another desktop would leave them nothing to do (OR-22, OR-23).
+# What a person can act on: which program this computer has not. Naming it is the one thing they can do something about (OR-22).
 NO_TERMINAL_TEXT: str = (
-    "Chrono FTP does not open a terminal on this computer yet."
+    f"There is no {SSH_PROGRAM} on this computer, and Chrono FTP opens the terminal with it. The OpenSSH Client of Windows brings it."
     if platforms.WINDOWS
-    else f"There is no {TERMINAL_PROGRAM} on this computer, which is the terminal Chrono FTP opens."
+    else f"There is no {KONSOLE} on this computer, which is the terminal Chrono FTP opens."
 )
 
 
@@ -59,8 +67,11 @@ def terminal_arguments(connection: Connection, folder: str) -> list[str]:
     ssh = ["ssh", "-t", "-p", str(connection.port)]
     if connection.key_file:
         ssh += ["-i", connection.key_file]
+    on_the_server = [*ssh, "--", login, shell_start(folder)]
+    if platforms.WINDOWS:
+        return on_the_server  # the window is the console Windows opens for it (NEW_CONSOLE); the colour of a connection is konsole's
     colours_of_terminal = ["-p", f"ColorScheme={scheme_for(connection.colour)}"] if connection.colour else []
-    return [TERMINAL_PROGRAM, *colours_of_terminal, "-e", *ssh, "--", login, shell_start(folder)]
+    return [KONSOLE, *colours_of_terminal, "-e", *on_the_server]
 
 
 def shell_start(folder: str) -> str:

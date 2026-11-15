@@ -1,18 +1,28 @@
 """What this computer itself can do, asked of the computer and never assumed: the file manager, the terminal, and a symbolic link on
 this computer. What it cannot do is greyed out with its reason, never failed after the click (OR-7, OR-20, FW-04)."""
 
+import builtins
 import os
+import tempfile
+import threading
+import time
 from pathlib import Path
 
 import pytest
 
 from chrono_ftp.core import platforms
+from chrono_ftp.core.connection import Connection
 from chrono_ftp.engine import localfiles, terminal
+from chrono_ftp.transfers.filebyfile import durable
+from tests import conftest
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_windows_side.py 0.0.54"
+__version__ = "test_windows_side.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: The terminal of this computer, which on Windows is ssh in a console window of its own, with no shell of this computer in
+#          between (D-108); a file is put on the disk the way this computer flushes one, a file nobody may write included (FW-11);
+#          a test that takes too long is stopped where there is no alarm to fire
 # v0.0.54: Initial: the file manager and the terminal of this computer, and whether it makes a symbolic link (FW-04)
 
 
@@ -27,14 +37,30 @@ def test_the_reason_the_file_manager_can_not_be_opened_names_what_is_missing() -
     assert localfiles.FILE_MANAGER in NO_FILE_MANAGER_TEXT
 
 
-def test_the_reason_the_terminal_can_not_be_opened_says_something_the_person_can_act_on() -> None:
-    """On a computer that could have the terminal, which program is missing; on Windows, that Chrono FTP has none for it yet, because
-    naming a program of another desktop would leave the person nothing to do (OR-22, OR-23)."""
-    if platforms.WINDOWS:
-        assert terminal.TERMINAL_PROGRAM not in terminal.NO_TERMINAL_TEXT
-        assert "does not open a terminal" in terminal.NO_TERMINAL_TEXT
-    else:
-        assert terminal.TERMINAL_PROGRAM in terminal.NO_TERMINAL_TEXT
+def test_the_reason_the_terminal_can_not_be_opened_names_the_program_that_is_missing() -> None:
+    """Either computer can open a terminal, so what the person reads is which program this one has not: the one thing they can do
+    something about (OR-22, OR-23)."""
+    assert terminal.TERMINAL_PROGRAM in terminal.NO_TERMINAL_TEXT
+    assert terminal.TERMINAL_PROGRAM == ("ssh" if platforms.WINDOWS else "konsole")
+
+
+def test_the_terminal_of_this_computer_runs_ssh_either_way() -> None:
+    """Windows brings a terminal and the ssh of OpenSSH, so Chrono FTP starts ssh in a console window of its own; elsewhere konsole
+    brings the window and ssh runs inside it. Both reach the same server, in the same folder (D-108)."""
+    connection = Connection(name="T", host="host.example.com", user="anna", port=2022)
+    arguments = terminal.terminal_arguments(connection, "/srv/my site")
+    assert arguments[0] == ("ssh" if platforms.WINDOWS else "konsole")
+    assert arguments[arguments.index("ssh"):].count("-p") == 1 and "2022" in arguments
+    assert "anna@host.example.com" in arguments
+    assert "'/srv/my site'" in arguments[-1]  # the folder is quoted for the server's own shell, which is a POSIX one
+
+
+def test_no_shell_of_this_computer_stands_between_chrono_ftp_and_ssh_on_windows() -> None:
+    """The command for the server holds spaces, quotes and a semicolon. A cmd or a Windows Terminal in between would read those as
+    its own, and the person would land in the wrong folder or in a second tab; ssh is started directly, so nothing reads them twice."""
+    arguments = terminal.terminal_arguments(Connection(name="T", host="host.example.com"), "/srv/a b")
+    assert not any(part in ("cmd", "cmd.exe", "wt", "wt.exe", "powershell", "powershell.exe") for part in arguments)
+    assert ";" in arguments[-1]  # the very thing such a shell would have split on
 
 
 def test_whether_a_symbolic_link_can_be_made_is_asked_of_this_computer_once(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -200,3 +226,53 @@ def test_a_hard_link_can_only_point_at_something_on_the_same_disk(tmp_path: Path
     assert localfiles.why_no_hard_link(str(tmp_path), "a file.txt") == localfiles.HARD_LINK_SAME_DISK
     drives[str(tmp_path / "a file.txt")] = "C:"
     assert localfiles.why_no_hard_link(str(tmp_path), "a file.txt") == ""
+
+
+def test_a_test_that_takes_too_long_is_stopped_where_there_is_no_alarm() -> None:
+    """The limit of AGENTS.md 4.4.4 holds on a computer with no alarm to fire as well: the test that took too long is the one that
+    fails, with where it waited, and the run goes on. Before this, `faulthandler` ended the whole run on Windows, so one hanging test
+    hid every result after it."""
+    here = threading.get_ident()
+    watch = threading.Timer(0.2, conftest.stop_the_test, (here,))
+    watch.start()
+    stopped = False
+    try:
+        end = time.monotonic() + 10  # well within the limit of the run itself, so this test can never be the one that hangs
+        while time.monotonic() < end:
+            pass
+    except conftest.TestTookTooLong:
+        stopped = True
+    finally:
+        watch.cancel()
+        conftest.clear_a_pending_stop(here)
+    assert stopped
+
+
+def test_a_file_is_put_on_the_disk_the_way_this_computer_flushes_one() -> None:
+    """A move removes its source only once the copy is really on the disk (FB-08). Windows flushes only a handle that may write and
+    answers "bad file descriptor" to one that may not; a POSIX computer flushes a handle that may only read (FW-11)."""
+    modes: list[str] = []
+    real_open = builtins.open
+
+    def noting(file: object, mode: str = "r", *rest: object, **named: object) -> object:
+        modes.append(mode)
+        return real_open(file, mode, *rest, **named)  # pyrefly: ignore - the stand-in passes everything on as it was given
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "a.txt"
+        path.write_bytes(b"x")
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(builtins, "open", noting)
+            durable(str(path))  # it really works on this computer, whichever this is
+    assert modes and modes[0] == ("r+b" if platforms.WINDOWS else "rb"), modes
+
+
+@pytest.mark.posix_rights
+def test_a_file_nobody_may_write_is_still_put_on_the_disk_here() -> None:
+    """A file that may only be read is flushed all the same on a POSIX computer, so a move of one (an rsync copy keeps the rights it
+    had, and a replaced file keeps the rights of the file it replaced) is not refused for a reason that is not there (FW-11)."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "a.txt"
+        path.write_bytes(b"x")
+        path.chmod(0o444)
+        durable(str(path))  # no refusal: the move may go on and remove its source

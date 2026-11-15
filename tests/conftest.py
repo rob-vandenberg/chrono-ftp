@@ -1,8 +1,11 @@
+import ctypes
+import faulthandler
 import os
 import shutil
 import signal
 import sys
 import tempfile
+import threading
 from collections.abc import Generator
 from pathlib import Path
 from types import FrameType
@@ -15,9 +18,10 @@ from chrono_ftp.core.logrules import LogRules
 from tests.fakeservers import POSIX_SHELL, end_the_servers
 
 # --- Version ------------------------------------------------------------
-__version__ = "conftest.py 0.0.55"
+__version__ = "conftest.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: A test that takes too long is stopped on Windows as well, so one test fails with where it waited and the run goes on
 # v0.0.55: The settings, data and state folders of a test stand beside the folder it works in, never inside it, so nothing the program
 #          keeps shows up in the file list the test looks at
 # v0.0.54: The home folder and the settings folders of a run are set under the names this computer reads, so no test on Windows
@@ -101,14 +105,48 @@ class TestTookTooLong(Exception):  # noqa: N818 - the name says what happened
 
 
 def _too_long(signum: int, frame: FrameType | None) -> None:
+    _where_it_waits()
     raise TestTookTooLong(f"the test took longer than {TEST_TIME_LIMIT_SECONDS} s")
+
+
+def _where_it_waits() -> None:
+    """Where every thread stands, printed before the test is stopped: without it the stopped test says only that it took too long,
+    and the one thing worth knowing is which wait it was sitting in (AGENTS.md 4.4.4)."""
+    try:
+        faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+    except Exception:  # noqa: BLE001 - a dump that cannot be written may never keep the test from being stopped
+        pass
+
+
+def stop_the_test(thread_id: int) -> None:
+    """Prints where every thread waits and then raises TestTookTooLong in the thread the test runs in. This is how a test is stopped
+    where there is no alarm to fire (Windows): an alarm breaks into a waiting system call, this waits for the thread to run Python
+    again, which a window test or a worker loop does all the time. A test still stuck inside a call of the system is not stopped by
+    it, and `faulthandler_timeout` in pyproject.toml ends the run as the last resort it was always meant to be."""
+    _where_it_waits()
+    ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(thread_id), ctypes.py_object(TestTookTooLong))
+
+
+def clear_a_pending_stop(thread_id: int) -> None:
+    """Takes back a stop that was set as the test was ending anyway, so it can never land in the test that follows."""
+    ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(thread_id), None)
 
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_protocol(item: pytest.Item, nextitem: pytest.Item | None) -> Generator[None]:
-    """Every test, its setup and its clean-up together, within the limit."""
+    """Every test, its setup and its clean-up together, within the limit. The run goes on after a test that took too long: one test
+    fails and says where it waited, which is the whole point of the limit (AGENTS.md 4.4.4)."""
     if sys.platform == "win32":
-        yield  # Windows has no alarm (the printed waits still show a hang)
+        here = threading.get_ident()
+        watch = threading.Timer(TEST_TIME_LIMIT_SECONDS, stop_the_test, (here,))
+        watch.daemon = True  # the run can always end, whatever a test left waiting
+        watch.start()
+        try:
+            yield
+        finally:
+            watch.cancel()  # only stops one that has not started
+            watch.join()  # one that has started is waited for, so its stop can never be set after the clearing below
+            clear_a_pending_stop(here)
     else:
         earlier = signal.signal(signal.SIGALRM, _too_long)
         signal.setitimer(signal.ITIMER_REAL, TEST_TIME_LIMIT_SECONDS)

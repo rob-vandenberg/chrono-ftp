@@ -4,12 +4,14 @@ from chrono_ftp.config import settings as saved_settings
 from chrono_ftp.config.connections import config_folder
 from chrono_ftp.config.settings import BYTES, CLASSIC_KEYS, FILE_MANAGER_KEYS, KILOBYTES, SHORT, TITLE_FULL, TITLE_SHORT
 from chrono_ftp.connections.base import RemoteEntry
+from chrono_ftp.core import platforms
 from chrono_ftp.engine.listing import HISTORY_SHOWN, clipboard_names, extension_of, history_shown, matches_typed, natural_key, parent_folders, plain_key, quoted, same_extension, size_text, summary_text, type_ahead
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_listing.py 0.0.40"
+__version__ = "test_listing.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: The local side is given a path the way this computer writes one (D-107)
 # v0.0.40: Review: the totals say at least where a size is unknown; names with superscript and circled digits, and digits of other scripts
 # v0.0.40: Initial: the logic of block FG without a screen: type-ahead, extensions, sizes, natural sort, totals, clipboard lines, the
 #          folders above a path, the history drop-down, and the settings of block FG
@@ -120,7 +122,8 @@ def test_a_name_with_a_space_is_quoted_and_full_paths_go_with_their_folder() -> 
     assert quoted("a b") == '"a b"' and quoted("ab") == "ab"
     assert clipboard_names(["one.txt", "my file.txt"], "/srv/www", False, False) == 'one.txt\n"my file.txt"'
     assert clipboard_names(["one.txt", "my file.txt"], "/srv/www", True, False) == '/srv/www/one.txt\n"/srv/www/my file.txt"'
-    assert clipboard_names(["x"], "/home/me docs", True, True) == '"/home/me docs/x"'
+    here = platforms.native_path  # the local side writes a path the way this computer does (D-107)
+    assert clipboard_names(["x"], here("/home/me docs"), True, True) == f'"{here("/home/me docs/x")}"'
 
 
 # --- the folders above a path (FG-16) and the history (FG-10) ------------------------------
@@ -129,7 +132,8 @@ def test_a_name_with_a_space_is_quoted_and_full_paths_go_with_their_folder() -> 
 def test_the_folders_above_a_path_come_nearest_first() -> None:
     assert parent_folders("/srv/www/site", False) == ["/srv/www/site", "/srv/www", "/srv", "/"]
     assert parent_folders("/", False) == ["/"]
-    assert parent_folders("/home/me", True) == ["/home/me", "/home", "/"]
+    here = platforms.native_path  # the local side, so this computer's own form (D-107)
+    assert parent_folders(here("/home/me"), True) == [here("/home/me"), here("/home"), here("/")]
     assert parent_folders("", False) == []
 
 

@@ -10,15 +10,18 @@ from pathlib import Path
 from chrono_ftp.config import parts
 from chrono_ftp.connections.base import own_name
 from chrono_ftp.connections.sessionlog import state_folder
+from chrono_ftp.core import platforms
 from chrono_ftp.core.errors import LocalActionFailed
 from chrono_ftp.core.masks import EVERYTHING, Mask, MaskError, fits, named, parse
 from chrono_ftp.core.transferoptions import AUTOMATIC, BINARY, CASE_FIRST_UPPER, CASE_LOWER, CASE_UPPER, TEXT, TransferOptions
 from chrono_ftp.transfers.job import Stopped
 
 # --- Version ------------------------------------------------------------
-__version__ = "conversion.py 0.0.41"
+__version__ = "conversion.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: Whether the program that left a copy behind still runs is asked of this computer, never by sending it a signal, because on
+#          Windows that ends the process instead of asking (FW-10, OR-15)
 # v0.0.41: Initial: what passes the file mask, hidden files and empty folders (FD-01); text files and their line endings, block by
 #          block, with the BOM removed where asked, into a copy of our own (FD-02); the case of names and the characters other systems
 #          can't hold (FD-03) (D-081 to D-083); review: the copy of an upload is for the person alone (0600, in a 0700 folder); the
@@ -186,12 +189,8 @@ def _tidy_converted(folder: Path) -> None:
         number = name.split("-", 1)[0]
         if not number.isdigit() or int(number) == os.getpid():
             continue
-        try:
-            os.kill(int(number), 0)
-        except ProcessLookupError:
+        if not platforms.process_runs(int(number)):  # asked of this computer, because the way of asking differs (FW-10)
             Path(folder, name).unlink(missing_ok=True)
-        except (OSError, OverflowError):
-            continue
 
 
 def upload_copy(source: Path, remove_bom: bool, stop: threading.Event | None = None) -> tuple[str, int]:

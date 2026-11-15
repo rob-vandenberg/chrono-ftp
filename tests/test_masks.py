@@ -21,9 +21,10 @@ from chrono_ftp.transfers.conversion import BOM, CRLF, LF, LineEnds, Passing, ch
 from chrono_ftp.transfers.job import Stopped
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_masks.py 0.0.41"
+__version__ = "test_masks.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: Whether the program that left a copy still runs is asked, never found out by signalling it (FW-10); the copy of an upload is kept to the person by rights where there are rights (FW-07)
 # v0.0.41: Initial: block FD without a screen (FD-01 to FD-04); review: ~ in a folder rule is the home folder of its side, and a rule
 #          ending in /* fits that folder itself; the copy of an upload is for the person alone; a converted copy left behind is tidied
 
@@ -279,6 +280,33 @@ def test_an_upload_copy_is_private_and_the_source_unchanged(tmp_path: Path) -> N
     Path(copy).unlink()
 
 
+def test_whether_the_program_that_left_a_copy_still_runs_is_asked_never_signalled(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A leftover copy carries the number of the program that made it, and that number is only ever asked about. Sending it a signal
+    to find out would end it on Windows, whatever signal it is (FW-10, OR-15). So the asking goes through one place, which knows how
+    this computer answers, and a number said to be running keeps its copy."""
+    folder = conversion.converted_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    left = folder / f"{2**22 + 12345}-left{conversion.TEXT_SUFFIX}"
+    left.write_bytes(b"x")
+    asked: list[int] = []
+
+    def says_it_runs(number: int) -> bool:
+        asked.append(number)
+        return True
+
+    def never(number: int, signal_number: int) -> None:
+        raise AssertionError("a process may never be signalled to find out whether it runs")
+
+    monkeypatch.setattr(conversion.platforms, "process_runs", says_it_runs)
+    monkeypatch.setattr(os, "kill", never)
+    source = tmp_path / "a.txt"
+    source.write_bytes(b"a")
+    copy, _size = upload_copy(source, False)
+    assert asked == [2**22 + 12345] and left.exists()  # asked about, and kept because it was said to be running
+    left.unlink()
+    Path(copy).unlink()
+
+
 def test_a_copy_left_by_a_program_that_ended_goes(tmp_path: Path) -> None:
     folder = conversion.converted_folder()
     folder.mkdir(parents=True, exist_ok=True)
@@ -418,6 +446,7 @@ def test_a_folder_rule_ending_in_slash_star_fits_that_folder_itself() -> None:
     assert matches_whole("/*", "/")
 
 
+@pytest.mark.posix_rights  # the copy is kept to the person by its rights here; on Windows by its place, which platforms answers
 def test_the_copy_of_an_upload_is_for_the_person_alone(tmp_path: Path) -> None:
     folder = conversion.converted_folder()
     folder.mkdir(parents=True, exist_ok=True)

@@ -13,6 +13,7 @@ from pathlib import Path
 from chrono_ftp.config import parts
 from chrono_ftp.config.parts import AppendNote, PartRecord, download_key, download_source, upload_key, upload_source
 from chrono_ftp.connections.base import LOCAL_READ_TEXT, LOCAL_WRITE_TEXT, OLD_SUFFIX, Limit, LocalFile, RemoteConnection, RemoteEntry, Swapped, joined, own_name, parent_of, safe_name, shown_name
+from chrono_ftp.core import platforms
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, ContinuationRefused, RefusedForNow, LocalActionFailed, LocalReadFailed, LocalWriteFailed, NameTaken, RemoteActionFailed, TransferInterrupted
 from chrono_ftp.core.connection import FTP, Connection
 from chrono_ftp.core.transferoptions import BINARY, RESUME_ON, file_rights, folder_rights
@@ -22,9 +23,10 @@ from chrono_ftp.transfers.split import Logins, Move, Spans, move_in_parts, split
 from chrono_ftp.transfers.options import NO_CUT, SIZE_UNKNOWN, TEXT_NO_APPEND, Action, Choice, Conflict, action_of, decided, resumable
 
 # --- Version ------------------------------------------------------------
-__version__ = "filebyfile.py 0.0.41"
+__version__ = "filebyfile.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: A file is put on the disk the way this computer flushes one, which is not the same way on both (FW-11, FB-08)
 # v0.0.41: Masks (block FD): what the file mask, "skip hidden files" and "skip empty folders" leave out is neither counted nor sent, and
 #          told (FD-01); a text file goes whole, converted into a copy of our own on this computer, never continued, split or appended,
 #          and never by rsync (FD-02); names take their converted form in the target, and a renamed item goes file by file (FD-03); a
@@ -211,9 +213,9 @@ def local_size(path: Path, stop: threading.Event | None = None, passing: Passing
 
 
 def durable(path: str) -> None:
-    """The file and its folder are on the disk, not only in a cache: a move removes the source only after this (FB-08)."""
-    with open(path, "rb") as file:
-        os.fsync(file.fileno())
+    """The file and its folder are on the disk, not only in a cache: a move removes the source only after this (FB-08). How a file is
+    flushed differs per computer, so that is asked where such things are known (FW-11)."""
+    platforms.flush_file(path)
     try:
         folder = os.open(os.path.dirname(path) or ".", os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
     except OSError:

@@ -4,14 +4,16 @@ import stat
 import pytest
 
 from chrono_ftp.config import bookmarks
+from chrono_ftp.core import platforms
 from chrono_ftp.config.bookmarks import LOCAL, REMOTE, SHARED, TYPED_KEPT, Bookmark, Places, Profile, Typed
 from chrono_ftp.engine.browsing import matching_folder, typed_local_path, typed_remote_path
 from tests.fakeservers import NOT_AS_ROOT
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_config_bookmarks.py 0.0.34"
+__version__ = "test_config_bookmarks.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: The step on the side that did not move is a path of that side; what keeps the file to one person is what this computer promises (D-107, FW-07)
 # v0.0.34: Initial: bookmarks, location profiles and typed paths in bookmarks.json; a damaged file never stops the program; the step
 #          of synchronized browsing (FH-02, FH-03, FH-05); a typed path is read from the folder shown, on both sides alike; a file read in part is set aside once; a deleted connection
 #          forgets its own places; the same damage is set aside once, privately
@@ -38,6 +40,7 @@ def test_no_file_gives_nothing() -> None:
     assert bookmarks.load().places == Places()
 
 
+@pytest.mark.posix_rights  # what keeps the file to one person on Windows is its place, which tests/test_core_platforms.py proves
 def test_only_the_owner_can_read_the_file() -> None:
     bookmarks.save(all_kinds())
     assert stat.S_IMODE(bookmarks.places_path().stat().st_mode) == 0o600
@@ -147,8 +150,11 @@ def test_a_new_bookmark_is_named_after_its_last_folder() -> None:
     ],
 )
 def test_a_step_of_one_side_is_the_same_step_on_the_other(previous: str, new: str, other: str, expected: str | None) -> None:
-    assert matching_folder(previous, new, other, True) == expected
-    assert matching_folder(previous, new, other, False) == expected
+    """The step is made on whichever side did not move, so the answer is a path of that side: the server's form when the local side
+    moved, and this computer's form when the server side did (D-107, OR-1)."""
+    here = platforms.native_path
+    assert matching_folder(previous, new, other, True) == expected  # the local side moved, so the answer is the server's
+    assert matching_folder(here(previous), here(new), other, False) == (here(expected) if expected else None)
 
 
 @pytest.mark.parametrize(

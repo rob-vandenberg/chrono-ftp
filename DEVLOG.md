@@ -589,3 +589,45 @@ Still open: the suite on Windows. The settings-folder cause is not a Linux thing
 until the suite is measured there again, which is the next step. `tests/test_transfers.py` still hangs there and ends the
 whole run, because on Windows the twenty-second limit has no alarm to fire. And the terminal is still `konsole`, so it
 stays greyed on Windows until the owner decides what should open there instead.
+
+## 0.0.56 (2026-11-15): the open problems of 0.0.55, and two faults Windows showed
+
+A test that takes too long is now stopped on both computers. Windows has no alarm to fire, so one hanging test let
+`faulthandler` end the whole run and hide every result after it, which is why the suite there had to be measured file by
+file at all. A watchdog now prints where every thread waits and raises in the thread the test runs in, so one test fails
+and the run goes on. A reviewer found that cancelling the watchdog was not enough: a stop set while the test was already
+ending could land in the next test, and the window is exactly as long as the stack dump takes. The watchdog is now waited
+for before the pending stop is cleared. The same reviewer found that moving `faulthandler_timeout` to 60 had quietly cost
+both computers the stack dump at 20 seconds and had not bought a last resort at all, because pytest only ends the run
+when `faulthandler_exit_on_timeout` says so. Both are now right: the stop prints where it waited on either computer, and
+the 60-second dump really ends a run that nothing else can stop.
+
+The terminal opens on Windows (D-108). It is `ssh` in a console window of its own, with no `cmd`, Windows Terminal or
+PowerShell in between: each of those would re-read the command meant for the server's own shell, which holds spaces,
+quotes and a semicolon, and the person would land in the wrong folder or in a second tab. A connection's colour is
+konsole's, through a colour scheme file; the console of Windows takes none, and nothing claims otherwise.
+
+Two faults the program really had, both found by running the suite on Windows rather than by reading it. `_tidy_converted`
+removes converted upload copies left behind by a Chrono FTP that ended unexpectedly, and asked whether their maker still
+ran with `os.kill(number, 0)`. On Windows `os.kill` does not ask: it ends the process, whatever signal it is given. A
+leftover file carrying another process's number would have ended that process. It now asks through
+`platforms.process_runs`, which on Windows opens the process with the one right that allows asking and never allows
+ending. A test proves a live child is still running after being asked about, and another proves the asking goes through
+that one place and that no signal is ever sent. And a move removes its source only once the copy is on the disk, which
+`durable` made sure of by flushing a handle that may only read. Windows flushes only a handle that may write. Every such
+transfer failed there. The first fix opened the file to write on both computers, and a reviewer showed that this broke a
+file nobody may write on Linux, which rsync's own copies and every replaced read-only file are: the move would have been
+refused for a reason that is not there. How a file is flushed is now asked of `platforms`, which answers per computer, and
+a test with a read-only file guards the Linux side.
+
+Both the fix and its own first version were proved by breaking them on purpose and watching the matching test fail.
+
+The Windows suite was measured again, twice. The settings-folder cause of 0.0.55 was worth about ten of the 220, not a
+large share: that correction is in `STATUS.md`. This version fixes 34 more in the fourteen files it touched, 109 failing
+there before and 75 after. About 190 still fail, and they now have causes instead of a count: tests that give the local
+side a POSIX path, where the program is right and the expectation is not; tests that need what only a POSIX computer has,
+which the markers `posix_rights` and `posix_shell` exist for; and the stand-in server answering as the computer it runs on
+rather than as the POSIX server it stands in for. The transfer suites hold most of what is left.
+
+Still open: those 190, and the terminal's console closing on a login that fails at once, so the
+person sees only a flash.

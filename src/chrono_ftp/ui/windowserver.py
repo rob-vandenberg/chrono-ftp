@@ -11,18 +11,20 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox
 
 from chrono_ftp.connections.base import joined, parent_of, RemoteConnection, RemoteEntry, safe_name, shown_name
+from chrono_ftp.core import platforms
 from chrono_ftp.core.errors import RemoteActionFailed
 from chrono_ftp.engine import commands
-from chrono_ftp.engine.terminal import terminal_arguments
+from chrono_ftp.engine.terminal import NEW_CONSOLE, terminal_arguments
 from chrono_ftp.ui.searchdialog import SearchDialog
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import NOT_A_NAME_TEXT, WindowBase
 from chrono_ftp.ui.plaintext import box_text, fitting
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowserver.py 0.0.43"
+__version__ = "windowserver.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: The terminal opens on Windows as well: ssh is given a console window of its own, since Chrono FTP has none (D-108)
 # v0.0.43: Synchronize moved to windowsynchronize.py, where it became the checklist window of block FF (FF-04, D-041)
 # v0.0.42: Compare Contents in Synchronize: the checksum step through the best way the connection offers, also without a shell where
 #          the server computes checksums, on a thread of its own and stoppable (FE-01, D-027); review round 1: each run on a thread
@@ -137,4 +139,8 @@ class ServerPart(WindowBase):
         session = self.current()
         if session is not None:
             folder = self.remote_side.folder or session.remote_folder  # the folder on the screen (FM-12)
-            subprocess.Popen(terminal_arguments(session.connection, folder), start_new_session=True)
+            arguments = terminal_arguments(session.connection, folder)
+            if platforms.WINDOWS:  # Chrono FTP has no console of its own there, so ssh is given one to show itself in (D-108)
+                subprocess.Popen(arguments, creationflags=NEW_CONSOLE)
+            else:
+                subprocess.Popen(arguments, start_new_session=True)

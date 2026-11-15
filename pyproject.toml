@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chrono-ftp"
-version = "0.0.55"
+version = "0.0.56"
 description = "An open-source two-pane file transfer program for Linux: local on the left, remote on the right, a colour per connection."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -48,7 +48,8 @@ search-path = ["src", "."]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-m 'not live'"
-faulthandler_timeout = 20  # a test that waits longer prints where every thread waits (tests/conftest.py stops it)
+faulthandler_timeout = 60  # the last resort: tests/conftest.py stops a test at 20 s and prints where it waited; this is for one it cannot
+faulthandler_exit_on_timeout = true  # a test stuck inside a call of the system is stopped by nothing else, so the run ends instead of hanging
 markers = [
     "live: talks to a real server (opt-in: pytest -m live)",
     "posix_shell: needs a server with a real POSIX shell, which the fake server borrows from this computer",

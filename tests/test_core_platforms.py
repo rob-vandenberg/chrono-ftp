@@ -3,6 +3,8 @@ owner. Every test runs on both kinds of computer and asks what this one promises
 
 import os
 import stat
+import subprocess
+import sys
 from pathlib import Path, PureWindowsPath
 
 import pytest
@@ -10,9 +12,10 @@ import pytest
 from chrono_ftp.core import platforms
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_core_platforms.py 0.0.54"
+__version__ = "test_core_platforms.py 0.0.56"
 
 # --- Version history ----------------------------------------------------
+# v0.0.56: Asking whether a process runs is asking, never ending it (FW-10)
 # v0.0.54: Initial: the folders of this computer, a path in its own form, and a file kept to its owner (FW-01 to FW-03)
 
 
@@ -101,3 +104,24 @@ def test_a_place_that_can_not_be_looked_at_counts_as_outside(monkeypatch: pytest
 
     monkeypatch.setattr(Path, "resolve", refuses)
     assert not platforms.in_the_persons_own_place(Path.home() / "file")
+
+
+def test_asking_whether_a_process_runs_never_ends_it() -> None:
+    """The one thing this must never do. `os.kill` on Windows ends a process whatever signal it is given, so asking that way about a
+    number read out of a file name would end whatever process carries that number now (FW-10, OR-15)."""
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+    try:
+        assert platforms.process_runs(child.pid)
+        assert child.poll() is None  # still running: it was asked about, not ended
+    finally:
+        child.terminate()
+        child.wait(timeout=10)
+    assert not platforms.process_runs(child.pid) or child.poll() is not None  # once it has gone, it is no longer said to run
+
+
+def test_a_number_no_process_has_does_not_run() -> None:
+    assert not platforms.process_runs(2**22 + 12345)  # higher than any process number this computer hands out
+
+
+def test_this_program_itself_runs() -> None:
+    assert platforms.process_runs(os.getpid())
