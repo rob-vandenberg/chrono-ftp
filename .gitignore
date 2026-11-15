@@ -23,6 +23,7 @@ scratchpad/
 # release scripts (private)
 gitpush.sh
 build-release.sh
+build-release.bat
 chrono-ftp.sh
 install.sh
 upload_release.sh

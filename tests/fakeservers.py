@@ -1,5 +1,7 @@
 import asyncio
+import datetime
 import hashlib
+import ipaddress
 import os
 import re
 import shutil
@@ -16,6 +18,10 @@ import asyncssh
 import asyncssh.sftp
 import pytest
 from asyncssh.constants import FXP_EXTENDED_REPLY
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
 from asyncssh.packet import SSHPacket, String
 from chrono_ftp.connections import trust
 from pyftpdlib.authorizers import DummyAuthorizer
@@ -24,9 +30,10 @@ from pyftpdlib.handlers import DTPHandler, FTPHandler, TLS_FTPHandler
 from pyftpdlib.servers import FTPServer
 
 # --- Version ------------------------------------------------------------
-__version__ = "fakeservers.py 0.0.53"
+__version__ = "fakeservers.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The fake shell says so instead of taking the server down where this computer has no POSIX shell; the test certificate is made without a tool of the computer (FW-07)
 # v0.0.53: An SSH server that speaks SFTP over a command of the client's own, one that carries a connection on as a jump host does,
 #          one with a second host key of another kind, and a SOCKS5 proxy that really carries connections on (FK-01, FK-03, FK-04, FK-07)
 # v0.0.42: An SFTP server that names check-file in its hello and computes checksums with it, or answers with another algorithm than
@@ -68,9 +75,24 @@ class _Server(asyncssh.SSHServer):
         return username == USER and password == PASSWORD
 
 
+POSIX_SHELL: str | None = "/bin/sh" if Path("/bin/sh").exists() else None  # the shell this fake server runs its commands with; none on Windows
+
+
 async def _shell(process: asyncssh.SSHServerProcess[str]) -> None:
+    """The shell of the fake server, which really runs what it is asked on this computer. Where this computer has no POSIX shell it
+    answers as a server does whose shell is gone: nothing ran, and the connection itself stays open (a missing command never took a
+    real server down either)."""
     command = process.command or ""
-    result = await asyncio.to_thread(subprocess.run, ["/bin/sh", "-c", command], capture_output=True, text=True, check=False)
+    if POSIX_SHELL is None:
+        process.stderr.write("sh: not found\n")
+        process.exit(127)
+        return
+    try:
+        result = await asyncio.to_thread(subprocess.run, [POSIX_SHELL, "-c", command], capture_output=True, text=True, check=False)
+    except OSError as error:
+        process.stderr.write(f"sh: {error}\n")
+        process.exit(127)
+        return
     process.stdout.write(result.stdout)
     process.stderr.write(result.stderr)
     process.exit(result.returncode)
@@ -662,7 +684,25 @@ def ftp_server(root: Path, trusted: bool = True, certificate: Path | None = None
 
 
 def self_signed_certificate(folder: Path, name: str = "server.pem") -> Path:
+    """A certificate and its key in one file, as a server reads it. It is made here, with the library the SSH part already brings, so
+    this needs no tool of the computer it runs on."""
     path = folder / name
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(path), "-out", str(path) + ".crt", "-days", "2", "-subj", "/CN=127.0.0.1"], capture_output=True, check=True)
-    path.write_bytes(path.read_bytes() + Path(str(path) + ".crt").read_bytes())
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    who = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
+    now = datetime.datetime.now(datetime.UTC)
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(who)
+        .issuer_name(who)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(minutes=5))
+        .not_valid_after(now + datetime.timedelta(days=2))
+        .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]), critical=False)
+        .sign(key, hashes.SHA256())
+    )
+    secret = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL, serialization.NoEncryption())
+    public = certificate.public_bytes(serialization.Encoding.PEM)
+    path.write_bytes(secret + public)
+    Path(str(path) + ".crt").write_bytes(public)  # the certificate on its own, as a client is given to trust
     return path

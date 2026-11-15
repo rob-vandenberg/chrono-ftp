@@ -9,7 +9,7 @@ import threading
 import time
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, replace
-from pathlib import Path
+from pathlib import Path, PurePath, PureWindowsPath
 
 import pytest
 
@@ -36,9 +36,10 @@ from tests.test_engine import Scripted
 from tests.test_transfers import Leftovers, fake_rsync, wait_for
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_rsync.py 0.0.47"
+__version__ = "test_transfer_rsync.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: Each file of trusted hosts given to rsync stands between quotes (FW-02)
 # v0.0.47: A network address goes between square brackets in the login rsync gets (FJ-11)
 # v0.0.13: The stand-ins for rsync's run take the check of a new speed limit and the percentage done before; the removal of arrived originals is public; with resume
 #          off rsync keeps its unfinished copies in a folder of the job's own; a paused move removes the originals of what arrived
@@ -958,3 +959,52 @@ def test_with_resume_off_a_resumed_job_that_still_waits_loses_its_own_unfinished
     finally:
         queue.close()
         rsync_server.wait_for_receivers()
+
+
+def test_each_trusted_hosts_file_rsync_is_given_stands_between_quotes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The setting holds more than one file apart by a space, so a folder whose name has one — on Windows the settings folder is
+    "Chrono FTP", and a person's own folder can be "C:\\Users\\John Smith" — must be quoted, or ssh reads two files that are not there
+    and checks the server's key against nothing (FW-02, OR-19)."""
+    home = tmp_path / "John Smith"
+    (home / ".ssh").mkdir(parents=True)
+    monkeypatch.setattr(rsyncway.trust, "known_hosts_path", lambda: tmp_path / "Chrono FTP" / "known_hosts")
+    def our_home(cls: type[Path]) -> Path:
+        return home
+
+    monkeypatch.setattr(rsyncway.Path, "home", classmethod(our_home))
+    setting = rsyncway.known_hosts_setting()
+    assert setting == f'"{tmp_path / "Chrono FTP" / "known_hosts"}" "{home / ".ssh" / "known_hosts"}"'
+    assert len(shlex.split(setting)) == 2  # ssh splits the value the same way: two files, each whole
+    # And it reaches rsync whole: the -e argument is one shell word, and inside it ssh still reads two files
+    job = Job(Leftovers([]), Connection(name="T", host="h.example.com", user="anna"), "/home/a/tree", "/srv", True, "tree")
+    arguments = rsync_arguments(job, 0)
+    shell = shlex.split(arguments[arguments.index("-e") + 1])
+    option = next(word for word in shell if word.startswith("UserKnownHostsFile="))
+    assert len(shlex.split(option.removeprefix("UserKnownHostsFile="))) == 2
+
+
+def test_a_trusted_hosts_file_whose_name_holds_a_quote_is_left_out_instead_of_breaking_the_setting(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Such a name cannot be written in that setting at all. Chrono FTP's own file is still given, so the server's key is still
+    checked; only the person's own file, which that name belongs to, is left out (OR-15)."""
+    monkeypatch.setattr(rsyncway.trust, "known_hosts_path", lambda: tmp_path / "known_hosts")
+    def odd_home(cls: type[Path]) -> Path:
+        return tmp_path / 'od"d'
+
+    monkeypatch.setattr(rsyncway.Path, "home", classmethod(odd_home))
+    setting = rsyncway.known_hosts_setting()
+    assert setting == f'"{tmp_path / "known_hosts"}"'
+    assert '"' not in setting[1:-1]
+
+
+def test_a_trusted_hosts_file_on_a_windows_share_is_left_out_because_ssh_can_not_be_told_it(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Inside the quotes the setting needs, ssh collapses a doubled backslash, so a name on a share comes out one backslash short and
+    points at nothing. Measured against the real ssh; such a file is left out rather than quietly checked against nothing (OR-19)."""
+    assert rsyncway.can_be_named_to_ssh(PureWindowsPath(r"C:\Users\John Smith\.ssh\known_hosts"))
+    assert not rsyncway.can_be_named_to_ssh(PureWindowsPath(r"\\server\share\anna\.ssh\known_hosts"))
+    monkeypatch.setattr(rsyncway.trust, "known_hosts_path", lambda: tmp_path / "known_hosts")
+
+    def share_home(cls: type[Path]) -> PurePath:
+        return PureWindowsPath(r"\\server\share\anna")
+
+    monkeypatch.setattr(rsyncway.Path, "home", classmethod(share_home))
+    assert rsyncway.known_hosts_setting() == f'"{tmp_path / "known_hosts"}"'

@@ -21,9 +21,10 @@ from tests.conftest import REAL_DATA, REAL_FOLDERS_BEFORE, REAL_HOME, REAL_SETTI
 from tests.fakeservers import PASSWORD, USER, SshServer, end_the_servers, ftp_server, self_signed_certificate, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_connections.py 0.0.47"
+__version__ = "test_connections.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: A test whose server must run commands or show file rights skips where this computer cannot (FW-07)
 # v0.0.47: A server trusted from a terminal is not asked about again, and its known_hosts file is only read (FJ-10)
 # v0.0.38: The run's guard also watches the real state folder, where the session logs go (FP-02)
 # v0.0.13: A fake SSH server leaves no thread nor descriptor behind, also when a connection to it is still open at the end of its block
@@ -143,6 +144,7 @@ def test_a_folder_tree_is_deleted(remote: tuple[RemoteConnection, Path]) -> None
     assert not (root / "tree").exists()
 
 
+@pytest.mark.posix_shell
 def test_a_shell_is_detected_with_its_tools(tmp_path: Path) -> None:
     with ssh_server(tmp_path) as server:
         connection = trusted_ssh(server)
@@ -152,6 +154,7 @@ def test_a_shell_is_detected_with_its_tools(tmp_path: Path) -> None:
         connection.close()
 
 
+@pytest.mark.posix_shell
 def test_a_shell_runs_real_commands(tmp_path: Path) -> None:
     with ssh_server(tmp_path) as server:
         connection = trusted_ssh(server)
@@ -176,6 +179,7 @@ def test_ftp_reports_no_shell(tmp_path: Path) -> None:
         connection.close()
 
 
+@pytest.mark.posix_shell
 def test_a_server_trusted_from_a_terminal_is_not_asked_about_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The host keys of this computer's own ~/.ssh/known_hosts count as trusted, so a server used before from a terminal is not asked
     about again; the file itself is only read (FJ-10). The home folder here is the test's own, never the person's."""
@@ -329,6 +333,7 @@ def test_a_strange_size_gives_size_zero(size: str) -> None:
     assert entry is not None and entry.size == 0
 
 
+@pytest.mark.posix_shell
 def test_a_login_banner_and_a_missing_tool_keep_the_shell(tmp_path: Path) -> None:
     from chrono_ftp.connections import ssh
 
@@ -369,6 +374,7 @@ def test_every_data_connection_must_show_the_trusted_certificate(tmp_path: Path)
         connection.close()
 
 
+@pytest.mark.posix_shell
 def test_a_command_with_a_name_that_is_not_utf8_reaches_the_real_file(tmp_path: Path) -> None:
     Path(tmp_path, "caf\udce9").write_text("x", encoding="utf-8")
     line = sendable(f"rm -- {shlex.quote(str(tmp_path / 'caf\udce9'))}")
@@ -393,6 +399,7 @@ def test_a_server_without_the_listing_option_still_lists_its_folders(tmp_path: P
     assert found["inner"].is_folder
 
 
+@pytest.mark.posix_rights
 def test_a_server_with_the_listing_option_still_gives_the_rights(tmp_path: Path) -> None:
     (tmp_path / "a.txt").write_text("text", encoding="utf-8")
     (tmp_path / "a.txt").chmod(0o640)

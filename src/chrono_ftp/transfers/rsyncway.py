@@ -14,7 +14,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePath
 
 from chrono_ftp.config import parts
 from chrono_ftp.connections import trust
@@ -29,9 +29,11 @@ from chrono_ftp.transfers.job import Job, Meter, Stopped
 from chrono_ftp.transfers.options import Action
 
 # --- Version ------------------------------------------------------------
-__version__ = "rsyncway.py 0.0.53"
+__version__ = "rsyncway.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: Each file of trusted hosts given to rsync's ssh stands between quotes, and a name ssh cannot be told at all leaves
+#          the rsync way unused rather than checking a key against less (FW-02, OR-19)
 # v0.0.53: A connection whose SSH options an ssh command of the system cannot be told transfers file by file instead, so the bulk of
 #          a person's files never leaves this computer outside the proxy or jump host they chose (FK, OR-19)
 # v0.0.47: A network address with colons in it goes between square brackets in the login, so a tab opened from such an address can
@@ -86,6 +88,8 @@ def rsync_possible(job: Job) -> bool:
         return False
     if sshoptions.needs_its_own_login(job.connection.ssh):
         return False  # rsync goes over the system's own ssh, which knows nothing of this connection's way in (FK-03, FK-04, OR-19)
+    if not can_be_named_to_ssh(trust.known_hosts_path()):
+        return False  # the servers this person trusts could not be named to that ssh, and it may never check a key against less (OR-19)
     return job.connection.protocol == SFTP and job.remote.capabilities.has("rsync") and shutil.which("rsync") is not None and not job.has_password
 
 
@@ -135,12 +139,30 @@ def _excluded_pattern(name: str) -> str:
     return f"/{name}"
 
 
+def can_be_named_to_ssh(path: PurePath) -> bool:
+    """Whether this file can be written in ssh's UserKnownHostsFile setting at all. Measured against the real ssh: inside the quotes
+    the setting needs for a name with a space, a doubled backslash collapses to one, so a name on a Windows share (\\\\server\\share\\...)
+    comes out one backslash short and names a file that is not there; and a name holding a quote cannot be written at all."""
+    name = str(path)
+    return '"' not in name and not name.startswith("\\\\")
+
+
+def known_hosts_setting() -> str:
+    """The files rsync's ssh checks the server's key against: Chrono FTP's own and the person's own. The setting holds more than one
+    file apart by a space, so each is given between quotes: a folder with a space in its name (on Windows the settings folder is
+    "Chrono FTP", and a person's own folder can be "C:\\Users\\John Smith") would otherwise be read as two files, neither of them
+    there, and the server's key would be checked against nothing (FW-02). A file that cannot be named to ssh at all is left out; where
+    Chrono FTP's own is one of those, the rsync way is not used at all, so nothing is ever checked against less than it should be."""
+    names = [trust.known_hosts_path(), Path.home() / ".ssh" / "known_hosts"]
+    return " ".join(f'"{name}"' for name in names if can_be_named_to_ssh(name))
+
+
 def rsync_arguments(job: Job, limit: int, remote_shell: list[str] | None = None, files_from: str = "", copy_links: bool = False, only_new: bool = False, excluded_from: str = "") -> list[str]:
     """files_from: a file with the exact paths to send, relative to the folder the job comes from; empty: all of it. excluded_from: a file
     with the paths sent already (after a restart for a new limit), left out of a run of all of it."""
     settings = job.connection
     options = job.options
-    ssh = ["ssh", "-p", str(settings.port), "-o", "BatchMode=yes", "-o", f"UserKnownHostsFile={trust.known_hosts_path()} {Path.home() / '.ssh' / 'known_hosts'}"]
+    ssh = ["ssh", "-p", str(settings.port), "-o", "BatchMode=yes", "-o", f"UserKnownHostsFile={known_hosts_setting()}"]
     if settings.key_file:
         ssh += ["-i", settings.key_file]
     login = login_text(settings)  # one place knows how a server is written in a command: a network address goes between brackets

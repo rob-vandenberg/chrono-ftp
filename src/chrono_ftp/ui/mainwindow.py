@@ -14,7 +14,7 @@ from chrono_ftp.core.appinfo import program_version
 from chrono_ftp.core.connection import FTP, SFTP
 from chrono_ftp.engine import commands, localfiles
 from chrono_ftp.core import sshoptions
-from chrono_ftp.engine.terminal import terminal_available
+from chrono_ftp.engine.terminal import NO_TERMINAL_TEXT, terminal_available
 from chrono_ftp.transfers.queue import LINE, State, TransferQueue
 from chrono_ftp.ui import icons
 from chrono_ftp.ui.aboutdialog import AboutWindow
@@ -47,9 +47,11 @@ from chrono_ftp.ui.windowtransfers import TransfersPart
 from chrono_ftp.ui.plaintext import asked, box_text
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 0.0.53"
+__version__ = "mainwindow.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: A computer without the terminal, or without symbolic links, greys the action with a reason that says what will
+#          really happen (FW-04, OR-22)
 # v0.0.53: The terminal is greyed with its reason for a connection whose way in the SSH program of this computer cannot be told
 #          (FK-03, FK-04, OR-7, OR-20)
 # v0.0.52: The settings are loaded through load_at_start, which writes down the look a brand new installation starts with (D-105)
@@ -400,14 +402,20 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         why_no_copy = commands.why_no_copy(capabilities, chosen, on_ftp) if alive else ""
         why_no_link = commands.why_no_link(capabilities, on_ftp) if alive else ""
         file_manager = localfiles.file_manager_available()
+        # A link that is selected on this computer is led elsewhere by making a new symbolic link beside it, so a computer that makes
+        # none cannot change one either: the action is greyed with its reason, never failed after the click (OR-7, OR-20).
+        local_link_chosen = self.local_side.selected_entries()
+        local_link_edited = len(local_link_chosen) == 1 and local_link_chosen[0].is_link
+        no_local_link = localfiles.no_link_change_text() if local_link_edited and not localfiles.symbolic_links_available() else ""
         may_be_kept = may_keep(session)  # a tab opened from an address keeps nothing on this computer, so a bookmark of it is refused (FJ-11)
         own_login = session is not None and session.connection.protocol == SFTP and sshoptions.needs_its_own_login(session.connection.ssh)
         reasons = {
-            "terminal": TERMINAL_NOT_THIS_WAY if own_login and alive and capabilities.shell and terminal_available() else "",
+            "terminal": TERMINAL_NOT_THIS_WAY if own_login and alive and capabilities.shell and terminal_available() else "" if terminal_available() else NO_TERMINAL_TEXT,
             "duplicate": why_no_copy,
             "copy_to": why_no_copy,
             "link": why_no_link,
             "local_explore": "" if file_manager else NO_FILE_MANAGER_TEXT,
+            "local_link": no_local_link,
             "remote_bookmark": "" if may_be_kept else MAY_NOT_KEEP_TEXT,
         }
         enabled = {
@@ -420,7 +428,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             "duplicate": alive and one and not why_no_copy,
             "copy_to": alive and selected and not why_no_copy,
             "local_new_file": True,
-            "local_link": local_chosen <= 1,
+            "local_link": local_chosen <= 1 and not no_local_link,
             "local_properties": local_chosen > 0,
             "local_explore": file_manager,
             "rename": alive and one,

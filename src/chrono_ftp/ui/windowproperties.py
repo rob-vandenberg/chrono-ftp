@@ -27,9 +27,10 @@ from chrono_ftp.ui.session import Session, may_keep, no_progress
 from chrono_ftp.ui.windowbase import NOT_A_NAME_TEXT, WINDOW_TITLE, WindowBase
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowproperties.py 0.0.47"
+__version__ = "windowproperties.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The local link window asks what a hard link cannot point at, and says why a symbolic link is not being made (FW-04)
 # v0.0.47: The password changed on the server is kept here only where this tab's details may be kept at all, which a tab opened from an
 #          address never allows (FJ-11, OR-19)
 # v0.0.42: The Properties window has the Size and Checksum tabs, on both sides (FE-02)
@@ -70,7 +71,7 @@ PASSWORD_DONE_TEXT: str = "The password of {login} was changed. The new one is k
 PASSWORD_DONE_NOT_KEPT_TEXT: str = "The password of {login} was changed. Your password store could not be reached, so please type the new one at the next login."
 PASSWORD_REFUSED_TEXT: str = "The server did not change the password; the old one still works. It said:\n\n{said}"
 NOT_LIVE_TEXT: str = "The connection is not live. Reconnect first."
-NO_FILE_MANAGER_TEXT: str = "There is no xdg-open on this computer, which opens a folder in the file manager."
+NO_FILE_MANAGER_TEXT: str = f"There is no {localfiles.FILE_MANAGER} on this computer, which opens a folder in the file manager."
 COPY_REFUSED_LINE: str = "{name}: {reason}"
 COPY_NONE_TEXT: str = "nothing"
 COPY_SUMMARY_TEXT: str = "Copied to {folder}: {copied}.\n\nNot copied, the others went on:\n{refused}"
@@ -434,7 +435,18 @@ class PropertiesPart(WindowBase):
         chosen = self.local_side.selected_entries()
         editing = len(chosen) == 1 and chosen[0].is_link
         start_target = chosen[0].link_target if editing else chosen[0].name if len(chosen) == 1 else ""
-        dialog = LinkDialog(chosen[0].name if editing else "", start_target, editing, True, "", self)
+        soft = localfiles.symbolic_links_available()
+        dialog = LinkDialog(
+            chosen[0].name if editing else "",
+            start_target,
+            editing,
+            True,
+            "",
+            self,
+            soft_allowed=soft,
+            soft_why=localfiles.no_new_link_text(),
+            why_no_hard=lambda typed: localfiles.why_no_hard_link(folder, typed),  # a hard link cannot point at a folder (FW-04)
+        )
         if dialog.exec() != LinkDialog.DialogCode.Accepted.value:
             return
         name, target, hard = dialog.chosen()

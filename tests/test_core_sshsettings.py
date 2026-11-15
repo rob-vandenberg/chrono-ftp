@@ -12,9 +12,10 @@ from chrono_ftp.core.sshsettings import FoundServer
 from chrono_ftp.core.sshsettings import FROM_ANOTHER_FILE, IN_A_CASE, NO_FILE, READ, UNREADABLE, config_path, directive_of, known_hosts_path, read_settings, servers_in, ssh_folder, tokens_of, without_comment, worked_out
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_core_sshsettings.py 0.0.53"
+__version__ = "test_core_sshsettings.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: Only the settings that name a file come out in this computer's path form (FW-02)
 # v0.0.53: The settings the import now takes over, and the three it still refuses; a named agent and anything longer than the
 #          connection file takes refuse their server (FJ-04, FK)
 # v0.0.47: Initial: the servers found, what they take over, what they refuse, and that the settings are only read (FJ-08 to FJ-10)
@@ -682,3 +683,23 @@ def test_a_jump_host_given_as_an_ipv6_address_comes_over(tmp_path: Path) -> None
         assert found.connection.ssh.jump_user == person, line
     odd = servers_of(folder_with(tmp_path, "Host a\n  ProxyJump u@[::1]x\n"))[0]
     assert not odd.can_come_over and "no server name" in odd.refusals[0]  # anything after the brackets is no port
+
+
+def test_only_the_settings_that_name_a_file_come_out_in_this_computers_path_form(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The key file and the certificate file are paths and go through the one place that writes a path this computer's way; the server
+    name and the user name are not paths and must never go through it, or a name would be mangled on Windows (FW-02)."""
+    marked: list[str] = []
+
+    def marker(text: str) -> str:
+        marked.append(text)
+        return f"<path>{text}"
+
+    monkeypatch.setattr(sshsettings.platforms, "native_path", marker)
+    found = servers_of(folder_with(tmp_path, "Host shop\n  HostName real.example.com\n  User anna\n  IdentityFile /keys/id_shop\n  CertificateFile /keys/id_shop-cert.pub\n"))
+    assert len(found) == 1
+    connection = found[0].connection
+    assert connection.key_file == "<path>/keys/id_shop"
+    assert connection.ssh.certificate_file == "<path>/keys/id_shop-cert.pub"
+    assert connection.host == "real.example.com"  # a server name is no path
+    assert connection.user == "anna"  # nor is a user name
+    assert sorted(marked) == ["/keys/id_shop", "/keys/id_shop-cert.pub"]

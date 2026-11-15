@@ -5,14 +5,15 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import cast
 
+from chrono_ftp.core import platforms, sshoptions
 from chrono_ftp.core.connection import DEFAULT_PORTS, HIGHEST_PORT, LONGEST_NOTE, LOWEST_PORT, PROTOCOLS, SFTP, Connection
-from chrono_ftp.core import sshoptions
 from chrono_ftp.core.sshoptions import STANDARD, SshOptions
 
 # --- Version ------------------------------------------------------------
-__version__ = "connections.py 0.0.53"
+__version__ = "connections.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The settings folder is the one this computer keeps settings in, asked of core/platforms (FW-02)
 # v0.0.53: The SSH options of a connection are kept and read back; a file written before this version holds none and loads exactly as
 #          it did, and only an option a person really changed is written down (FK, OR-15)
 # v0.0.47: The mark of a connection that is in no list is never written to the file (FJ-11)
@@ -41,8 +42,7 @@ class LoadedList:
 
 
 def config_folder() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "chrono-ftp"
+    return platforms.config_folder()
 
 
 def list_path() -> Path:

@@ -10,12 +10,14 @@ from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 
+from chrono_ftp.core import platforms
 from chrono_ftp.core.logrules import DEBUG, DETAILED, MOST_KEPT, NORMAL, OFF, LogRules
 
 # --- Version ------------------------------------------------------------
-__version__ = "sessionlog.py 0.0.47"
+__version__ = "sessionlog.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The state folder is the one this computer keeps state in, asked of core/platforms (FW-02)
 # v0.0.47: A connection that is in no list (a tab from a pasted address) logs under a name of its own, so two such tabs and a saved
 #          connection of that name never write into one log (FJ-11)
 # v0.0.38: Initial: a log per connection in three levels, off by default, rotated by size and count, shown live; passwords, keys and
@@ -46,8 +48,7 @@ _logs_lock: threading.Lock = threading.Lock()
 
 
 def state_folder() -> Path:
-    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
-    return Path(base) / "chrono-ftp"
+    return platforms.state_folder()
 
 
 def log_folder() -> Path:

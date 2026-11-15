@@ -13,9 +13,10 @@ from chrono_ftp.ui import icons
 from chrono_ftp.ui.menus import open_menu
 
 # --- Version ------------------------------------------------------------
-__version__ = "pathbar.py 0.0.41"
+__version__ = "pathbar.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The separator between the parts is the one of the side shown: this computer's own on the left, always "/" on the right (FW-05)
 # v0.0.41: The active filter of a side shows next to its path: a click changes it, the button beside it clears it (FD-06)
 # v0.0.40: The field has a drop-down of the folders above the one shown, from its arrow or Alt+Down; a folder chosen there opens (FG-16)
 # v0.0.34: Initial: the folder parts, typing a path, the highlight of the focused side, shortened from the left (FH-01); typing goes on
@@ -24,7 +25,7 @@ __version__ = "pathbar.py 0.0.41"
 #          part opens nothing while typing is not allowed; Ctrl+L while typing selects what is typed
 
 ELLIPSIS: str = "…"
-SEPARATOR: str = "/"
+SEPARATOR: str = "/"  # the standard: a server's path, which is always a POSIX one (OR-1)
 PADDING: int = 6  # room at both ends of the row
 GAP: int = 2  # room around a separator
 PARENTS_TIP: str = "The folders above this one (Alt+Down)"
@@ -41,9 +42,10 @@ class PathParts(QWidget):
     part_clicked = Signal(object)  # the path of the part, as a str: a name that is not valid UTF-8 stays what it is
     empty_clicked = Signal()
 
-    def __init__(self, height: int, parent: QWidget | None = None) -> None:
+    def __init__(self, height: int, separator: str = SEPARATOR, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.row_height: int = height  # the height of the field it changes into, so nothing below jumps
+        self.separator: str = separator  # what is drawn between the parts: this computer's own on the left side, "/" on the right (FW-05)
         self.parts: list[tuple[str, str]] = []  # (what is shown, the path it opens)
         self.note: str = ""  # shown after the parts, not clickable: "no access", "Not connected"
         self.focused: bool = False
@@ -67,16 +69,16 @@ class PathParts(QWidget):
         note = f"  ({self.note})" if self.note and self.parts else self.note
         pieces: list[tuple[str, int]] = []
         for number, (text, _path) in enumerate(self.parts):
-            if number > 0 and not self.parts[number - 1][0].endswith(SEPARATOR):
-                pieces.append((SEPARATOR, -1))
+            if number > 0 and not self.parts[number - 1][0].endswith(self.separator):
+                pieces.append((self.separator, -1))
             pieces.append((text, number))
         if note:
             pieces.append((note, -1))
 
         def width(found: list[tuple[str, int]]) -> int:
-            return sum(metrics.horizontalAdvance(text) + (2 * GAP if text == SEPARATOR else 0) for text, _number in found)
+            return sum(metrics.horizontalAdvance(text) + (2 * GAP if text == self.separator else 0) for text, _number in found)
 
-        cut = width([(ELLIPSIS, -1), (SEPARATOR, -1)])  # what stands for the parts left out
+        cut = width([(ELLIPSIS, -1), (self.separator, -1)])  # what stands for the parts left out
         starts = [index for index, (_text, number) in enumerate(pieces) if number >= 0]  # where each part begins
         start = 0
         for begin in starts:  # whole parts make room from the left; the last folder always stays
@@ -85,7 +87,7 @@ class PathParts(QWidget):
                 break
         shown = pieces[start:]
         if start > 0:
-            shown = [(ELLIPSIS, -1), (SEPARATOR, -1), *shown]
+            shown = [(ELLIPSIS, -1), (self.separator, -1), *shown]
         return shown
 
     def lay_out(self) -> None:
@@ -95,7 +97,7 @@ class PathParts(QWidget):
         self.places = []
         right = self.width() - PADDING
         for text, number in self._shown_texts():
-            advance = metrics.horizontalAdvance(text) + (2 * GAP if text == SEPARATOR else 0)
+            advance = metrics.horizontalAdvance(text) + (2 * GAP if text == self.separator else 0)
             if number >= 0:
                 self.places.append((QRect(x, 0, min(advance, max(right - x, 0)), self.height()), number))
             x += advance
@@ -114,12 +116,12 @@ class PathParts(QWidget):
         x = PADDING
         right = self.width() - PADDING
         for text, number in self._shown_texts():
-            advance = metrics.horizontalAdvance(text) + (2 * GAP if text == SEPARATOR else 0)
+            advance = metrics.horizontalAdvance(text) + (2 * GAP if text == self.separator else 0)
             font = QFont(self.font())
             font.setUnderline(number >= 0 and number == self.hovered)
             painter.setFont(font)
             shown = QFontMetrics(font).elidedText(text, Qt.TextElideMode.ElideRight, max(right - x, 0)) if x + advance > right else text
-            painter.drawText(QRect(x + (GAP if text == SEPARATOR else 0), 0, max(right - x, 0), self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), shown)
+            painter.drawText(QRect(x + (GAP if text == self.separator else 0), 0, max(right - x, 0), self.height()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft), shown)
             x += advance
             if x >= right:
                 break
@@ -157,12 +159,13 @@ class PathBar(QWidget):
 
     folder_chosen = Signal(object)  # a str: the folder of the part clicked
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, separator: str = SEPARATOR) -> None:
         super().__init__(parent)
         self.line = QLineEdit()
-        self.parts = PathParts(self.line.sizeHint().height())
+        self.parts = PathParts(self.line.sizeHint().height(), separator)
         self.shown_text: str = ""  # what the field holds while the parts show
         self.real_path: str = ""  # the folder shown, as it is: a name that is not valid UTF-8 keeps its bytes
+        self.separator: str = separator  # what stands between the parts of a path on the side this bar shows (FW-05)
         self.typing_allowed: bool = True  # typing in the field and clicking a part; off while there is no live folder
         self.next_focus: QWidget | None = None  # what takes the keyboard focus when the typing ends (the side's file list)
         self.stack = QStackedLayout(self)
@@ -245,8 +248,8 @@ class PathBar(QWidget):
             return text
         if text == shown:
             return self.real_path
-        if text.startswith(shown.rstrip("/") + "/"):
-            return self.real_path.rstrip("/") + text[len(shown.rstrip("/")) :]
+        if text.startswith(shown.rstrip(self.separator) + self.separator):
+            return self.real_path.rstrip(self.separator) + text[len(shown.rstrip(self.separator)) :]
         return text
 
     def stop_typing(self) -> None:

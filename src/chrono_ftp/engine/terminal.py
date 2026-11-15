@@ -1,15 +1,15 @@
-import os
 import shlex
 import shutil
 from pathlib import Path
 
-from chrono_ftp.core import colours
+from chrono_ftp.core import colours, platforms
 from chrono_ftp.core.connection import Connection
 
 # --- Version ------------------------------------------------------------
-__version__ = "terminal.py 0.0.38"
+__version__ = "terminal.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: A computer that could have the terminal reads which one is missing; one that cannot reads that Chrono FTP has none for it yet (FW-04, OR-22)
 # v0.0.38: The folder of the colour schemes is known outside, so Clean Up can list them (FP-04)
 # v0.0.37: The terminal opens in the folder on the screen; a folder it can't enter leaves it open in the home folder with a calm line,
 #          instead of closing at once; without a folder yet it opens in the home folder (FM-12)
@@ -19,6 +19,13 @@ __version__ = "terminal.py 0.0.38"
 
 TERMINAL_PROGRAM: str = "konsole"
 CANT_ENTER_TEXT: str = "Chrono FTP: this folder could not be entered, so the terminal starts in your home folder:"
+# What a person can act on: on a computer that could have the terminal, which one is missing; on one that cannot, that Chrono FTP
+# has no terminal for it yet, because naming a program of another desktop would leave them nothing to do (OR-22, OR-23).
+NO_TERMINAL_TEXT: str = (
+    "Chrono FTP does not open a terminal on this computer yet."
+    if platforms.WINDOWS
+    else f"There is no {TERMINAL_PROGRAM} on this computer, which is the terminal Chrono FTP opens."
+)
 
 
 def terminal_available() -> bool:
@@ -26,7 +33,7 @@ def terminal_available() -> bool:
 
 
 def scheme_folder() -> Path:
-    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "konsole"
+    return platforms.data_folder() / "konsole"
 
 
 def _channels(colour: str) -> str:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chrono-ftp"
-version = "0.0.53"
+version = "0.0.54"
 description = "An open-source two-pane file transfer program for Linux: local on the left, remote on the right, a colour per connection."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -51,6 +51,8 @@ addopts = "-m 'not live'"
 faulthandler_timeout = 20  # a test that waits longer prints where every thread waits (tests/conftest.py stops it)
 markers = [
     "live: talks to a real server (opt-in: pytest -m live)",
+    "posix_shell: needs a server with a real POSIX shell, which the fake server borrows from this computer",
+    "posix_rights: needs real POSIX file rights on this computer, which the fake server shows in its listing",
 ]
 
 [tool.importlinter]

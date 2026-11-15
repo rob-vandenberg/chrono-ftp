@@ -3,9 +3,11 @@ import secrets
 import shutil
 import stat
 import sys
+import tempfile
 from pathlib import Path
 
 from chrono_ftp.connections.base import RemoteEntry, safe_name
+from chrono_ftp.core import platforms
 from chrono_ftp.core.errors import LocalActionFailed
 from chrono_ftp.engine import rights as rights_model
 from chrono_ftp.engine.rights import Rights
@@ -15,9 +17,12 @@ if sys.platform != "win32":
     import pwd
 
 # --- Version ------------------------------------------------------------
-__version__ = "localfiles.py 0.0.37"
+__version__ = "localfiles.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The file manager of this computer; whether it makes a symbolic link, where only an answer is remembered and no cause
+#          is claimed that was not found out; and what a hard link cannot point at, asked before the window offers it (FW-04,
+#          OR-22)
 # v0.0.37: Properties on this computer: owner and group by name, which of them may be changed, the names to offer; rights of several
 #          files, also of everything inside, with x for folders where they have r; owner and group changed; a symbolic or hard link
 #          made or led elsewhere; a new empty file; a folder made with rights; the file manager on a folder (FM-01 to FM-05, FM-07,
@@ -32,7 +37,18 @@ NO_SUCH_USER_TEXT: str = "There is no user {name} on this computer."
 NO_SUCH_GROUP_TEXT: str = "There is no group {name} on this computer."
 NOT_CHANGED_TEXT: str = "{name}: {reason}"
 NOT_READ_TEXT: str = "{name}: could not be read, so what is in it was left as it was ({reason})"
-FILE_MANAGER: str = "xdg-open"
+FILE_MANAGER: str = "explorer" if platforms.WINDOWS else "xdg-open"  # what opens a folder in the file manager on this computer
+# A sentence per place and per cause, and never one that claims more than was found out. The window that makes a link says what it will
+# make instead; the greyed action says why it cannot be done at all, because leading a link elsewhere is itself done by making a
+# symbolic link. Where it could not be tried at all, neither blames a right the person may well have (OR-22, OR-23).
+HOW_TO_GET_SYMBOLIC_LINKS: str = "Windows gives that right with Developer Mode on, or when you start Chrono FTP as administrator."
+NO_SYMBOLIC_LINKS_TEXT: str = f"This computer does not let you make a symbolic link, so this one will be a hard link. {HOW_TO_GET_SYMBOLIC_LINKS}"
+NO_LINK_CHANGE_TEXT: str = f"A link is led elsewhere by making a symbolic link, and this computer does not let you make one. {HOW_TO_GET_SYMBOLIC_LINKS}"
+NOT_TRIED_TEXT: str = "Whether this computer lets you make a symbolic link could not be tried just now, so this one will be a hard link."
+NOT_TRIED_CHANGE_TEXT: str = "A link is led elsewhere by making a symbolic link, and whether this computer lets you could not be tried just now."
+HARD_LINK_NEEDS_A_FILE: str = "A hard link can only point at a file, and this is a folder."
+HARD_LINK_NEEDS_IT_THERE: str = "A hard link can only point at something that is there, and there is nothing of this name here."
+HARD_LINK_SAME_DISK: str = "A hard link can only point at something on the same disk."
 LINK_NEW_SUFFIX: str = ".chrono-ftp-link"
 FREE_NAME_TRIES: int = 20
 TEMPORARY_LINK_LEFT_TEXT: str = "A new link made on the way remains at {path}; you can delete it."
@@ -249,8 +265,85 @@ def set_folder_rights(path: str, rights: Rights) -> None:
         raise LocalActionFailed(error.strerror or "The rights of this folder could not be set.") from error
 
 
+def why_no_symbolic_link() -> str:
+    """Empty where this computer makes one. Otherwise which of the two it is: the link was refused, so this person has not the right,
+    or it could not be tried at all, so nothing is known and nothing may be claimed. The window reads this and never tells the person a
+    cause that was not found out (OR-22, OR-23)."""
+    if symbolic_links_available():
+        return ""
+    return REFUSED if _symbolic_links is False else NOT_TRIED
+
+
+def no_new_link_text() -> str:
+    """What the window that makes a link says when it will make a hard one instead."""
+    return NO_SYMBOLIC_LINKS_TEXT if why_no_symbolic_link() == REFUSED else NOT_TRIED_TEXT
+
+
+def no_link_change_text() -> str:
+    """What the greyed action says when a link cannot be led elsewhere at all."""
+    return NO_LINK_CHANGE_TEXT if why_no_symbolic_link() == REFUSED else NOT_TRIED_CHANGE_TEXT
+
+
+def why_no_hard_link(folder: str, target: str) -> str:
+    """Why a hard link of this name cannot be made in this folder, empty where it can. A hard link is not a symbolic link: it must
+    point at a file that is there, on the same disk. This is asked before the window offers the action, so nothing fails after the
+    click (OR-7, OR-20)."""
+    path = target if os.path.isabs(target) else os.path.join(folder, target)
+    try:
+        if not os.path.lexists(path):
+            return HARD_LINK_NEEDS_IT_THERE
+        if os.path.isdir(path):
+            return HARD_LINK_NEEDS_A_FILE
+        if platforms.WINDOWS and os.path.splitdrive(os.path.abspath(path))[0].casefold() != os.path.splitdrive(os.path.abspath(folder))[0].casefold():
+            return HARD_LINK_SAME_DISK
+    except OSError:
+        return HARD_LINK_NEEDS_IT_THERE  # a name this computer will not even look at is not something to point at (OR-15)
+    return ""
+
+
 def file_manager_available() -> bool:
     return shutil.which(FILE_MANAGER) is not None
+
+
+_symbolic_links: bool | None = None  # whether this computer let one be made; asked once, then kept for this run
+REFUSED: str = "refused"  # the link itself was refused: this person has not the right
+NOT_TRIED: str = "not tried"  # the folder to try in could not even be made, so nothing is known
+
+
+def symbolic_links_available() -> bool:
+    """Whether this person may make a symbolic link on this computer. A POSIX computer always lets them; Windows asks for a right not
+    every person has, and nothing but trying it says whether they have it, so it is tried in a folder of its own (AGENTS.md 4.1.3).
+    Only the link itself is an answer, and only an answer is remembered: where the folder to try in could not even be made, the action
+    is greyed for now — nothing may fail after the click (OR-7) — and the question is asked again next time, so a disk that was full
+    does not grey it for the rest of the run. A refusal of the link itself is remembered until the program starts again, which is also
+    when Windows would hand the person that right."""
+    global _symbolic_links
+    if _symbolic_links is not None:
+        return _symbolic_links
+    if not platforms.WINDOWS:
+        _symbolic_links = True
+        return _symbolic_links
+    folder = None
+    try:
+        try:
+            folder = tempfile.mkdtemp(prefix="chrono-ftp-")
+            target = Path(folder) / "target.txt"
+            target.write_text("", encoding="utf-8")
+        except OSError:
+            return False  # nothing was tried, so nothing is known: greyed for now, and asked again rather than remembered (see why_no_*)
+        try:
+            os.symlink(target, Path(folder) / "link")
+        except (OSError, NotImplementedError):
+            _symbolic_links = False  # the link itself was refused: that is the answer, and it holds until the program starts again
+        else:
+            _symbolic_links = True
+        return _symbolic_links
+    finally:
+        if folder is not None:
+            try:
+                shutil.rmtree(folder, ignore_errors=True)
+            except OSError:
+                pass  # whatever is left behind is this computer's business, and never the answer to the question asked
 
 
 def file_manager_arguments(folder: str) -> list[str]:

@@ -9,7 +9,7 @@ The design decisions of Chrono FTP, and how they are kept ([[D-024]]):
 
 **Read only what your task needs.** Read this file in full; then open only the topics and decisions that concern your task.
 
-**A new decision** gets the next number (next: **D-107**). Write its two files, add it to its topic files, and to the core decisions below only when it binds all work. The short version says what is decided and why, in two or three sentences. **When a decision changes,** first copy its old wording, dated, to the end of its details file, then rewrite both. A decision that no longer holds becomes "→" and the number of the decision that replaced it. References are written inside double square brackets, so Obsidian can draw the graph.
+**A new decision** gets the next number (next: **D-108**). Write its two files, add it to its topic files, and to the core decisions below only when it binds all work. The short version says what is decided and why, in two or three sentences. **When a decision changes,** first copy its old wording, dated, to the end of its details file, then rewrite both. A decision that no longer holds becomes "→" and the number of the decision that replaced it. References are written inside double square brackets, so Obsidian can draw the graph.
 
 ## Core decisions (they bind all work)
 
@@ -25,6 +25,7 @@ The design decisions of Chrono FTP, and how they are kept ([[D-024]]):
 - [[D-022]] **Server work and layers.** Anything that touches a server stays outside the window code, in `connections` and `transfers`, so it can be tested without a screen; pure window actions stay in the window. Layers are enforced by import-linter and only `ui` imports PySide6 (OR-17). There is no separate command-line program, because the scope has none and end-user tasks are graphical (OR-25).
 - [[D-023]] (the owner) **No personal detail on GitHub.** No computer name, server, network address or account detail in the project folder or on GitHub; neutral words in the documents, made-up data in tests. No other program's name and no name of the AI assistant reaches GitHub (OR-10, OR-11). `gitpush.sh` scans every outgoing file and the message, and the push guard checks every commit.
 - [[D-024]] **How decisions are kept.** One short file per decision in `decisions/`, its full wording in `decision-details/`, and `DECISIONS.md` as the entry point. Why: every chat reads `DECISIONS.md`, so it must stay small.
+- [[D-107]] (the owner) **Linux and Windows.** Chrono FTP runs on both from one set of files, with nothing left out on either; what a computer cannot do is greyed with its reason. One file, `core/platforms.py`, knows which computer this is and what it calls things, and nothing else looks at the platform (OR-17). The left side shows a path the way this computer writes one, the right side always a server's ([[D-006]], OR-1). Why: the owner works on both kinds of computer.
 - [[D-025]] (the owner) **Pushing and releases.** Pushes go through the private `./gitpush.sh`, which wraps the owner's release tool. Only the owner runs `build-release.sh` (OR-27, OR-30). Installers come only for milestones (OR-29).
 
 ## Topics

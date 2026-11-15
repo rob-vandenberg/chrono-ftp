@@ -13,9 +13,10 @@ from chrono_ftp.ui.filelist import FROM_LOCAL, FROM_REMOTE, LOCAL_COLUMN_COUNT, 
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
 
 # --- Version ------------------------------------------------------------
-__version__ = "localside.py 0.0.46"
+__version__ = "localside.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The left side shows a path the way this computer writes one (FW-05)
 # v0.0.46: The folder tree is sorted by name; it showed folders in the order the file system handed them over, which was not always by
 #          name and left the tree jumbled
 # v0.0.41: The active filter shows next to the path; a click changes it, its button clears it (FD-06)
@@ -64,7 +65,7 @@ class LocalSide(QWidget):
         super().__init__(parent)
         self.navigation = NavigationBar()
         self.actions_bar = action_bar()
-        self.path_bar = PathBar()
+        self.path_bar = PathBar(separator=os.sep)  # the left side is this computer, which writes its paths its own way (OR-1, FW-05)
         self.path_bar.setToolTip(PATH_TIP)
         self.path_line = self.path_bar.line  # the field to type a path in
         self.status = SideStatus()

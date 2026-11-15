@@ -9,14 +9,15 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 from chrono_ftp.core.addresses import BAD_CHARACTER, EMPTY_PART, LEADING_DASH, NO_HOST, NO_NUMBER, TOO_LONG_NAME, control_in, named_character, server_name, shortened, unprintable_in
+from chrono_ftp.core import platforms, sshoptions
 from chrono_ftp.core.connection import DEFAULT_PORTS, FOLDER_SEPARATOR, HIGHEST_PORT, LOWEST_PORT, SFTP, Connection
-from chrono_ftp.core import sshoptions
 from chrono_ftp.core.sshoptions import SshOptions
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshsettings.py 0.0.53"
+__version__ = "sshsettings.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: A setting that names a file comes out in the form this computer writes a path in (FW-02)
 # v0.0.53: The settings Chrono FTP could not follow before come over now that a connection carries SSH options: the way in through
 #          another server, a proxy command, a certificate, compression, the timeout, IPv4 or IPv6, the address to go out from, the
 #          order of the algorithms, when keys are made again, the agent and the server's own questions. What is still refused says so:
@@ -271,10 +272,11 @@ def _matches(patterns: list[str], name: str) -> bool:
     return hit
 
 
-def worked_out(value: str, home: Path, user: str, alias: str) -> str | None:
+def worked_out(value: str, home: Path, user: str, alias: str, a_path: bool = False) -> str | None:
     """One setting with everything in it worked out: ~ and $HOME and %d are the home folder, %u the person's own name and %h the server
     the settings call by this name, as OpenSSH reads them. None where something is left that can't be worked out, so nothing is ever
-    taken over half (FJ-09)."""
+    taken over half (FJ-09). A setting that names a file comes out in the form this computer writes a path in: the file holds forward
+    slashes wherever it was written, and the home folder before them is this computer's own (FW-02)."""
     text = value.strip()
     if PERCENT_KEPT in text:
         return None  # no setting a person writes holds this character, and it is the mark two percent signs are kept as
@@ -285,7 +287,8 @@ def worked_out(value: str, home: Path, user: str, alias: str) -> str | None:
         text = text.replace(token, stands_for)
     if "%" in text or "$" in text or text.startswith("~"):
         return None  # a short-hand of OpenSSH's own that Chrono FTP does not know: the server comes over as a whole or not at all
-    return text.replace(PERCENT_KEPT, "%")
+    done = text.replace(PERCENT_KEPT, "%")
+    return platforms.native_path(done) if a_path else done
 
 
 def _port(value: str) -> int | None:
@@ -491,7 +494,7 @@ def _settings_for(alias: str, directives: list[Directive], home: Path, user: str
     for keyword in (USER, KEY_FILE):
         if keyword not in said or (keyword == KEY_FILE and said[keyword].casefold() == OFF):
             continue  # "none" says there is no key file, as OpenSSH reads it: never a key file of that name
-        found = worked_out(said[keyword], home, user, host)  # %h is the server the connection really uses
+        found = worked_out(said[keyword], home, user, host, a_path=keyword == KEY_FILE)  # %h is the server the connection really uses
         if found is None:
             refusals.append(_cant_work_out(WHAT[keyword], said[keyword], keyword == KEY_FILE))
         elif control_in(found) if keyword == USER else unprintable_in(found):  # it would reach the login as it stands (OR-15, OR-19)
@@ -531,7 +534,7 @@ def _ssh_options_of(said: dict[str, str], home: Path, user: str, host: str, dire
         elif command:
             options = replace(options, proxy_kind=sshoptions.PROXY_COMMAND, proxy_command=command)
     if CERTIFICATE_FILE in said and said[CERTIFICATE_FILE].casefold() != OFF:
-        path = worked_out(said[CERTIFICATE_FILE], home, user, host)
+        path = worked_out(said[CERTIFICATE_FILE], home, user, host, a_path=True)
         if path is None:
             refusals.append(_cant_work_out(WHAT[CERTIFICATE_FILE], said[CERTIFICATE_FILE], True))
         elif len(path) > sshoptions.LONGEST_PATH:

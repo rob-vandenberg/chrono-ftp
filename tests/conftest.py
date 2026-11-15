@@ -10,14 +10,16 @@ from types import FrameType
 import pytest
 
 from chrono_ftp.connections import sessionlog
-from chrono_ftp.core import credentials
+from chrono_ftp.core import credentials, platforms
 from chrono_ftp.core.logrules import LogRules
-from tests.fakeservers import end_the_servers
+from tests.fakeservers import POSIX_SHELL, end_the_servers
 
 # --- Version ------------------------------------------------------------
-__version__ = "conftest.py 0.0.38"
+__version__ = "conftest.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The home folder and the settings folders of a run are set under the names this computer reads, so no test on Windows
+#          looked at the person's own; a file that goes away while a folder is looked at no longer stops the run (FW-03, OR-15)
 # v0.0.38: The state folder (the session logs) of the run and of each test is a folder of its own, and the run fails when the real one
 #          changed; every test starts and ends with the session log off
 # v0.0.13: A fake SSH server whose block ended while a window still held a connection to it ends once the test is over
@@ -34,11 +36,11 @@ pytest_plugins = ["tests.ui.uiplugin"]
 # Qt runs without a screen in the tests; set before anything creates the application object.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-# The real settings and data folders of Chrono FTP, as the person's environment names them: only looked at, never written.
+# The real settings and data folders of Chrono FTP, as this computer names them: only looked at, never written.
 REAL_HOME: Path = Path.home()
-REAL_SETTINGS: Path = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "chrono-ftp"
-REAL_DATA: Path = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "chrono-ftp"
-REAL_STATE: Path = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "chrono-ftp"
+REAL_SETTINGS: Path = platforms.config_folder()
+REAL_DATA: Path = platforms.data_folder() / platforms.FOLDER_NAME
+REAL_STATE: Path = platforms.state_folder()
 THERE: tuple[int, int] = (-1, -1)  # what a snapshot notes for the folder itself, so a folder that appears, even empty, is a change
 
 
@@ -46,21 +48,37 @@ def _snapshot(folder: Path) -> dict[str, tuple[int, int]]:
     """The folder itself and every file under it with its size and change time; empty when the folder is not there."""
     found: dict[str, tuple[int, int]] = {".": THERE} if os.path.lexists(folder) else {}
     for path in sorted(folder.rglob("*")) if folder.is_dir() else []:
-        details = path.lstat()
+        try:
+            details = path.lstat()
+        except OSError:
+            continue  # it went between the listing and the look at it, or cannot be looked at: no reason to stop the whole run
         found[str(path.relative_to(folder))] = (details.st_size, details.st_mtime_ns)
     return found
 
 
+# The person's own ~/.ssh is deliberately not watched here: their own ssh, in another terminal, writes known_hosts and leaves sockets
+# in it while a run is going on, and a guard that fails from that is a guard that cries wolf (AGENTS.md 4.4.4). What keeps the tests
+# out of it is the home folder of the run (home_of_the_run) and the test that checks it, not a snapshot after the fact.
 REAL_FOLDERS_BEFORE: dict[Path, dict[str, tuple[int, int]]] = {folder: _snapshot(folder) for folder in (REAL_SETTINGS, REAL_DATA, REAL_STATE)}
 
 # Settings folders of this run, set before any test or thread can ask for one: a test sets its own on top, and what it puts back when it
 # ends is this, never the real one, also for a transfer thread that is still ending after its test.
 RUN_SETTINGS: Path = Path(tempfile.mkdtemp(prefix="chrono-ftp-tests-"))
-os.environ["XDG_CONFIG_HOME"] = str(RUN_SETTINGS / "config")
-os.environ["XDG_DATA_HOME"] = str(RUN_SETTINGS / "data")
-os.environ["XDG_STATE_HOME"] = str(RUN_SETTINGS / "state")
+# The names this computer answers folder questions with: Windows has its own, and setting the XDG ones there would leave every test
+# looking at the person's own AppData.
+FOLDER_NAMES: tuple[tuple[str, str], ...] = (
+    (("APPDATA", "config"), ("LOCALAPPDATA", "state"))
+    if platforms.WINDOWS
+    else (("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"), ("XDG_STATE_HOME", "state"))
+)
+for _name, _under in FOLDER_NAMES:
+    os.environ[_name] = str(RUN_SETTINGS / _under)
 RUN_HOME: Path = RUN_SETTINGS / "home"  # the home folder of every test but the live ones: no ~/.ssh/known_hosts of this computer
 RUN_HOME.mkdir()
+# What names the home folder on this platform: Windows reads USERPROFILE and ignores HOME, so a test run there would otherwise look at
+# the person's own home folder, their ~/.ssh included.
+HOME_NAMES: tuple[str, ...] = ("USERPROFILE", "HOME") if platforms.WINDOWS else ("HOME",)
+OTHER_HOME_NAMES: tuple[str, ...] = ("HOMEDRIVE", "HOMEPATH") if platforms.WINDOWS else ()
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
@@ -119,9 +137,8 @@ class MemoryStore:
 def memory_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> MemoryStore:
     store = MemoryStore()
     monkeypatch.setattr(credentials, "store", store)
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
-    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    for name, under in FOLDER_NAMES:
+        monkeypatch.setenv(name, str(tmp_path / under))
     return store
 
 
@@ -138,7 +155,25 @@ def home_of_the_run(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPa
     """Whether a test's server is trusted depends on the test alone, never on this computer's ~/.ssh/known_hosts. The live tests keep
     the real home folder: they reach a real server with this computer's own key and known hosts."""
     if request.node.get_closest_marker("live") is None:
-        monkeypatch.setenv("HOME", str(RUN_HOME))
+        for name in HOME_NAMES:
+            monkeypatch.setenv(name, str(RUN_HOME))
+        for name in OTHER_HOME_NAMES:
+            monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def a_posix_shell(request: pytest.FixtureRequest) -> None:
+    """A test whose server must really run commands: the fake server borrows this computer's shell for them, and a computer that has
+    none (Windows) cannot answer them. The program itself is not in question there; a server of Chrono FTP is a POSIX one."""
+    if request.node.get_closest_marker("posix_shell") is not None and POSIX_SHELL is None:
+        pytest.skip("this computer has no POSIX shell for the fake server to run the commands with")
+
+
+@pytest.fixture(autouse=True)
+def posix_rights(request: pytest.FixtureRequest) -> None:
+    """A test whose server must show real file rights: the fake server reads them from this computer, and Windows has none to read."""
+    if request.node.get_closest_marker("posix_rights") is not None and sys.platform == "win32":
+        pytest.skip("this computer has no POSIX file rights for the fake server to show")
 
 
 @pytest.fixture(autouse=True)

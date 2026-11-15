@@ -4,13 +4,15 @@ import stat
 import pytest
 
 from chrono_ftp.config import connections
+from chrono_ftp.core import platforms
 from chrono_ftp.core.connection import FTP, Connection
 from tests.fakeservers import NOT_AS_ROOT
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_config_connections.py 0.0.34"
+__version__ = "test_config_connections.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The list is the person's own by what this computer promises: its rights, or its place in their own profile (FW-03)
 # v0.0.34: The local starting folder and "Remember the last folders"; an older file still loads; the last folders are written back
 #          only when the connection remembers them (FH-06); a name that is not valid UTF-8 comes back exactly; no .tmp is left behind
 # v0.0.12: A test that needs a refusal by the rights of a file skips as root
@@ -31,8 +33,14 @@ def test_no_file_gives_an_empty_list() -> None:
 
 
 def test_only_the_owner_can_read_the_file() -> None:
+    """Whichever computer this is, the list is the person's own: on a POSIX one by the file's rights, on Windows by standing inside
+    their own profile, which is what keeps a file to one person there (OR-19)."""
     connections.save([Connection(name="Shop", host="shop.example.com")])
-    assert stat.S_IMODE(connections.list_path().stat().st_mode) == 0o600
+    path = connections.list_path()
+    if platforms.WINDOWS:
+        assert platforms.in_the_persons_own_place(path), path
+    else:
+        assert stat.S_IMODE(path.stat().st_mode) == platforms.OWNER_ONLY
 
 
 def test_a_failed_save_leaves_the_old_list_whole(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -92,6 +100,7 @@ def test_a_connection_removed_in_the_meantime_stays_removed() -> None:
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights
 def test_a_file_that_can_not_be_read_is_never_replaced_by_a_kept_user() -> None:
     connections.save([Connection(name="A", host="a"), Connection(name="B", host="b")])
     path = connections.list_path()

@@ -514,3 +514,48 @@ After round 20, two reviewers were set on the two fixes of that round alone, bec
 The review ran to 20 rounds and 24 reviewer runs, which was too many: after round twelve they were finding wrong sentences and greyed buttons, not faults that cost a person anything, and the owner was left waiting an hour for that. The rule is to stop when the rounds stop finding what matters, and to say so instead of starting another.
 
 Open: Kerberos is not offered and a smart card has no field, both with their reasons in `STATUS.md`; eight window tests of blocks FD and FG were already failing on 0.0.52, before this work, and are untouched by it; a connection with a proxy, a jump host, a bind address, a pinned key or a server command transfers file by file, which is slower than rsync, and its terminal cannot be opened from the program.
+
+## 0.0.54 (2026-11-15): block FW, Windows — the first part
+
+Chrono FTP was meant for Linux and Windows from the start and had been built against Linux alone, so the assumptions sat
+in the folders, the paths, the local side's abilities, the tests and the packaging. The work began by measuring on a real
+Windows 10 machine rather than from reading: the main window builds there, and the first full run of the suite showed
+what is true.
+
+Landed: `core/platforms.py`, the one place that knows which computer this is and what it calls things — the folders for
+settings, state and other programs' data, the form of a path, and how a file is kept to its owner; the three files that
+each worked the settings folder out for themselves now ask there, and no existing Linux installation's folder moves. A
+file of the person's own is kept to them by its rights on a POSIX computer and by its place in their own profile on
+Windows, said plainly rather than pretending a right was set. A path from the person's own `~/.ssh/config` comes out in
+this computer's own form. The file manager, the terminal and whether this person may make a symbolic link are asked of
+the computer, the last by trying once and keeping the answer; what the computer refuses is greyed beforehand with a
+reason naming what is missing. The path bar is told its separator by the side that makes it, so the left side shows and
+reads a path this computer's way and the right side always a server's. The Windows setup: Nuitka plus Inno Setup 6
+through `packaging/build_windows.ps1`, with the program folder started once before it is packed, and an icon made from
+the program's own SVG.
+
+Two faults found by running there, both now fixed: the guard that keeps every test away from the person's own home
+folder set `HOME`, which Windows ignores, so every test run on Windows looked at the owner's real home folder and listed
+their own `~/.ssh/known_hosts` (read only, never written); and the `~/.ssh/config` importer built paths by joining text,
+so on Windows it produced a path half in each form. The fake SSH server also died outright where the computer has no
+`/bin/sh`, taking 37 tests with it as one cause; a missing shell now answers exit 127, and the few tests that need a
+server which really runs commands, or real POSIX file rights, skip with their reason. The test certificate is made with
+`cryptography` instead of by running `openssl`, so the tests need no tool of the computer on either side.
+
+Three review rounds by fresh reviewers found fifteen real faults between them, each fixed with a test proved to fail
+without the fix. The ones worth naming: rsync's ssh was told its trusted-hosts files in a setting that separates them by a
+space, so the new settings folder name "Chrono FTP" made it read two files that are not there and check the server's key
+against nothing — each file is now quoted, and a file ssh cannot be told at all (a path on a Windows share, where ssh
+collapses a doubled backslash inside those quotes) leaves the rsync way unused rather than checking against less. A hard
+link cannot stand in for every symbolic link, so where a link has to be a hard one the window asks beforehand what it
+cannot point at and keeps OK off with the reason. A disk too full to try a symbolic link on was being remembered as "this
+person has no right", greying the action for the rest of the run and sending them to Developer Mode over a full disk;
+only an answer is remembered now, and no text claims a cause that was not found out. A guard the author had added to
+watch the person's own ~/.ssh was taken out again: their own ssh in another terminal writes there while a run is going on,
+and a guard that fails from that is a guard that cries wolf.
+
+Still open: the Windows suite, measured file by file at about 220 failures — the transfer suites, the server actions, the
+hashes, the bookmarks and most window files — none of it yet measured as a cause; and `tests/test_transfers.py`, which
+hangs there and so ends the whole run, because on Windows the twenty-second limit has no alarm to fire. And the terminal,
+which is `konsole` and so greyed on Windows until the owner decides what should open there instead. `STATUS.md` holds the
+count per file.

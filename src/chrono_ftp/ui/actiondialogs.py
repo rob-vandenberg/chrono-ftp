@@ -1,5 +1,7 @@
 """The small windows of block FM: a link (FM-05), Copy to (FM-06), a new folder with rights (FM-08) and a new password (FM-10)."""
 
+from collections.abc import Callable
+
 from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from chrono_ftp.connections.base import safe_name, shown_name
@@ -9,9 +11,10 @@ from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.rightseditor import RightsEditor
 
 # --- Version ------------------------------------------------------------
-__version__ = "actiondialogs.py 0.0.53"
+__version__ = "actiondialogs.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: Where the link has to be a hard one, OK waits while the target is something a hard link cannot point at, and the window says why (FW-04)
 # v0.0.53: The new-password window takes a sentence of its own, for a server that says the password has expired at the login (FK-06)
 # v0.0.37: Initial: the link window, Copy to, the new folder with its optional rights, and the new password (D-060, D-061, D-062);
 #          the new folder's OK waits while its octal field holds no complete number; as root the current password is not asked
@@ -47,7 +50,18 @@ def _set_ok(buttons: QDialogButtonBox, usable: bool) -> None:
 class LinkDialog(QDialog):
     """A new link, or (editing) another target for the link that is selected: its name then stays."""
 
-    def __init__(self, name: str, target: str, editing: bool, hard_allowed: bool, hard_why: str, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        target: str,
+        editing: bool,
+        hard_allowed: bool,
+        hard_why: str,
+        parent: QWidget | None = None,
+        soft_allowed: bool = True,
+        soft_why: str = "",
+        why_no_hard: Callable[[str], str] | None = None,
+    ) -> None:
         super().__init__(parent)
         self.setWindowTitle(LINK_TITLE)
         self.editing: bool = editing
@@ -55,18 +69,28 @@ class LinkDialog(QDialog):
         self.name.setReadOnly(editing)
         self.target = QLineEdit(shown_name(target))
         self.hard = QCheckBox(HARD_TEXT)
-        self.hard.setEnabled(hard_allowed and not editing)
-        if not hard_allowed:
+        self.hard.setEnabled(hard_allowed and not editing and soft_allowed)
+        self.soft_allowed: bool = soft_allowed  # where a symbolic link cannot be made here, a link made here is a hard one (FW-04)
+        # What a hard link cannot point at, asked of the computer while the person types, so OK is off before the click and never
+        # fails after it (OR-7, OR-20). Only asked where the link has to be a hard one.
+        self.why_no_hard: Callable[[str], str] | None = why_no_hard if not soft_allowed else None
+        if not soft_allowed:
+            self.hard.setChecked(True)
+            self.hard.setToolTip(soft_why)
+        elif not hard_allowed:
             self.hard.setToolTip(hard_why)
         form = QFormLayout()
         form.addRow("Link name", self.name)
         form.addRow("Leads to", self.target)
         form.addRow("", self.hard)
         self.buttons = _ok_cancel(self)
+        self.why = QLabel(soft_why if not soft_allowed else "")
+        self.why.setWordWrap(True)
         help_text = QLabel(LINK_HELP)
         help_text.setWordWrap(True)
         layout = QVBoxLayout(self)
         layout.addLayout(form)
+        layout.addWidget(self.why)
         layout.addWidget(help_text)
         layout.addWidget(self.buttons)
         self._target_before: str = self.target.text()
@@ -75,12 +99,18 @@ class LinkDialog(QDialog):
         self._update()
 
     def _update(self) -> None:
-        good = safe_name(self.name.text().strip()) and bool(self.target.text().strip()) and "\0" not in self.target.text()
-        _set_ok(self.buttons, good and (not self.editing or self.target.text().strip() != self._target_before))
+        typed = self.target.text().strip()
+        good = safe_name(self.name.text().strip()) and bool(typed) and "\0" not in self.target.text()
+        refused = self.why_no_hard(typed) if self.why_no_hard is not None and good else ""
+        if self.why_no_hard is not None:
+            self.why.setText(refused or self.hard.toolTip())
+        _set_ok(self.buttons, good and not refused and (not self.editing or typed != self._target_before))
 
     def chosen(self) -> tuple[str, str, bool]:
-        """Name, target and whether it is a hard link."""
-        return self.name.text().strip(), self.target.text().strip(), self.hard.isChecked() and self.hard.isEnabled()
+        """Name, target and whether it is a hard link: one that is ticked and greyed because no symbolic link can be made here is a
+        hard link all the same."""
+        hard = self.hard.isChecked() and (self.hard.isEnabled() or not self.soft_allowed)
+        return self.name.text().strip(), self.target.text().strip(), hard
 
 
 class CopyToDialog(QDialog):

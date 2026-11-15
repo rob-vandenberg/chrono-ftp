@@ -7,7 +7,7 @@ import sys
 import threading
 import time
 from collections.abc import Generator
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import override
 
 import pytest
@@ -252,6 +252,15 @@ def test_rsync_is_not_used_with_a_password_or_without_rsync_on_the_server() -> N
     assert not rsync_possible(job(scripted(), has_password=True))
     assert not rsync_possible(job(scripted(rsync=False)))
     assert not rsync_possible(job(scripted(), connection=Connection(name="T", host="h", protocol=FTP)))
+
+
+def test_rsync_is_not_used_at_all_when_the_servers_this_person_trusts_can_not_be_named_to_ssh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ssh's setting for those files cannot hold a name on a Windows share: inside the quotes it needs for a space, a doubled backslash
+    collapses to one. Rather than let rsync check the server's key against less, the transfer goes file by file over the connection
+    Chrono FTP made itself, which checks it properly (FW-02, OR-19)."""
+    assert rsync_possible(job(scripted()))
+    monkeypatch.setattr(rsyncway.trust, "known_hosts_path", lambda: PureWindowsPath(r"\\server\share\anna\known_hosts"))
+    assert not rsync_possible(job(scripted()))
 
 
 @pytest.mark.parametrize(

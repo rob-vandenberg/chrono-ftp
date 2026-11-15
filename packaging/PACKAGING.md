@@ -1,23 +1,26 @@
 # PACKAGING.md: making the installers
 
-*Version 0.0.48. Read this file completely before building. The project rules apply: change no code and release nothing
+*Version 0.0.54. Read this file completely before building. The project rules apply: change no code and release nothing
 without the owner's "Proceed", and report every problem instead of working around it.*
 
 ## 1. What we make, and where
 
 | File | Made by |
 |---|---|
-| `dist/chrono-ftp_<version>_amd64.deb` | `packaging/package_linux.sh` |
-| `dist/chrono-ftp_<version>_x86_64.rpm` | `packaging/package_linux.sh` |
+| `dist/chrono-ftp_<version>_amd64.deb` | `packaging/package_linux.sh` (on Linux) |
+| `dist/chrono-ftp_<version>_x86_64.rpm` | `packaging/package_linux.sh` (on Linux) |
+| `dist/chrono-ftp_<version>_x64_setup.exe` | `packaging/build_windows.ps1` (on Windows) |
 
-`<version>` is the version in `pyproject.toml`. Both are built from the same pushed version (the same git tag) and then
-attached to the GitHub release of that version (section 5). Chrono FTP is a Linux program, so there is no Windows side.
+`<version>` is the version in `pyproject.toml`. All three are built from the same pushed version (the same git tag) and
+then attached to the GitHub release of that version (section 5). Chrono FTP runs on Linux and on Windows, so each kind of
+computer builds its own, on a computer of that kind: the Linux packages are not made on Windows, nor the setup on Linux.
 
 The user downloads one file, installs it, and has a working program with a menu entry. Nothing else needs to be
 installed: each package carries its own Python 3.14, Qt (PySide6 6.12) and Chrono FTP.
 
-How: **Nuitka** compiles the program into a folder with everything it needs (`--mode=standalone`), and **nFPM** packs
-that folder into the `.deb` and the `.rpm`.
+How: **Nuitka** compiles the program into a folder with everything it needs (`--mode=standalone`). On Linux **nFPM**
+packs that folder into the `.deb` and the `.rpm`; on Windows **Inno Setup 6** packs it into the setup, with a Start menu
+entry and an uninstaller (`packaging/chrono-ftp.iss`).
 
 ## 2. Things that were learned the hard way (do not undo them)
 
@@ -76,14 +79,28 @@ packaging/package_linux.sh --build
 That builds the program folder in the container and makes both packages in `dist/`. The first build makes the builder
 image and fetches the wheels, which takes a while; later builds reuse both.
 
+### On Windows
+
+Needs Python 3.14 (the `py` launcher) and Inno Setup 6 (https://jrsoftware.org/isdl.php). The icon of the setup is
+`src/chrono_ftp/ui/resources/icons/chrono-ftp.ico`, made from the program's own SVG by
+`packaging/make_windows_icon.py`; run that again whenever the SVG changes, so the two never drift apart.
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
+```
+
+It makes the program folder with Nuitka, starts it once to see that it keeps running on its own, and then makes
+`dist/chrono-ftp_<version>_x64_setup.exe`.
+
 ## 4. The whole way, in one command
 
 ```bash
 ./build-release.sh
 ```
 
-It refuses unless the working tree is exactly on the pushed tag of the version in `pyproject.toml`, builds both
-packages, starts each in a bare container, and stops there. Only the owner runs it (OR-30).
+It refuses unless the working tree is exactly on the pushed tag of the version in `pyproject.toml`, builds both Linux
+packages, starts each in a bare container, and stops there. On Windows the same step is `build-release.bat`, which runs
+`packaging/build_windows.ps1`. Only the owner runs either (OR-30).
 
 ## 5. Putting it on the release page
 

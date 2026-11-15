@@ -1,10 +1,12 @@
-import os
 from pathlib import Path
 
+from chrono_ftp.core import platforms
+
 # --- Version ------------------------------------------------------------
-__version__ = "trust.py 0.0.5"
+__version__ = "trust.py 0.0.54"
 
 # --- Version history ----------------------------------------------------
+# v0.0.54: The settings folder and keeping the file to its owner are asked of core/platforms (FW-02, FW-03)
 # v0.0.5: Initial: the servers the person trusted: host keys and certificates, never accepted without asking (OR-19)
 
 KNOWN_HOSTS_NAME: str = "known_hosts"
@@ -12,8 +14,7 @@ CERTIFICATES_NAME: str = "trusted_certificates"
 
 
 def config_folder() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "chrono-ftp"
+    return platforms.config_folder()
 
 
 def known_hosts_path() -> Path:
@@ -28,7 +29,7 @@ def _append(path: Path, line: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as file:
         file.write(line.rstrip("\n") + "\n")
-    path.chmod(0o600)
+    platforms.protect(path)
 
 
 def remember_host_key(line: str) -> None:
