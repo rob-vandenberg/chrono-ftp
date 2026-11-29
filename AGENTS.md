@@ -77,7 +77,8 @@ Anything that touches a server is in `connections` and `transfers`, with tests t
    2. It answers every message box and window it causes; nothing ever waits for a click.
    3. It leaves nothing behind.
    4. Its name is the same in every run.
-   5. No test takes longer than 20 seconds (`tests/conftest.py` stops it and prints where it waited).
+   5. A test is stopped at about ten times its expected time; 20 seconds is the default (`tests/conftest.py` stops it
+      and prints where it waited), and a slower test states its own limit.
 
 ### 4.5 Security and privacy
 
