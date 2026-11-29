@@ -707,3 +707,12 @@ only after the waiting events, so the parts are told through a posted event afte
 `tests/ui/test_ui_appearance.py`; the related tests pass on Linux (342) and Windows (330, 12 skipped). One review round
 of two reviewers found nothing real.
 
+## 0.0.62 (2026-11-29): the Connection tab in a scroll area
+
+The owner saw the Connection tab still drawn on another background than the tabs beside it. Measured: #353a3d on the
+Connection tab, #23282b on the others. The SSH pages sit in a scroll area, which makes its page fill itself with the window
+colour; the Connection page stood in the tab frame bare. It now uses the same scroll area (`scrolled_page`, shared from
+`ui/sshoptionspages.py`), which also lets the window fit a small screen at a large UI scaling: before, its fields held it
+at least 821 by 765 at 150 % and 1,091 by 1,023 at 200 %. Two tests, failing on 0.0.61; the connections window's tests
+pass on Linux and Windows. No reviewers, as the owner said.
+

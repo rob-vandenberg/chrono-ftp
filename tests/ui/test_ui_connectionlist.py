@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import pytest
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QColorDialog, QLabel, QMessageBox
+from PySide6.QtWidgets import QApplication, QColorDialog, QLabel, QMessageBox, QScrollArea
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QWidget
@@ -13,13 +13,15 @@ from pytestqt.qtbot import QtBot
 from chrono_ftp.config import connections
 from chrono_ftp.core.connection import DEFAULT_PORTS, FTP, SFTP, Connection
 from chrono_ftp.ui.connectionlist import COPY_ADDRESS_TEXT, EMPTY_FOR_NEW_TEXT, USE_FOR_NEW_TEXT, ConnectionList
+from chrono_ftp.ui import scaling, theme
 from chrono_ftp.ui.connectiontree import NAME
 from tests.conftest import MemoryStore
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_connectionlist.py 0.0.59"
+__version__ = "test_ui_connectionlist.py 0.0.62"
 
 # --- Version history ----------------------------------------------------
+# v0.0.62: The Connection tab has the background of the tabs beside it and scrolls, so the window fits a small screen at 200 %
 # v0.0.59: The Connection tab is measured against the tabs beside it
 # v0.0.57: A width of text is not measured on Windows under the offscreen platform, which has no real font there
 # v0.0.53: The fields stand on a page of the fields side, with the SSH pages beside them, and the labels are measured against that
@@ -34,6 +36,8 @@ __version__ = "test_ui_connectionlist.py 0.0.59"
 # v0.0.9: The optional colour
 # v0.0.5: Initial
 
+
+LAPTOP_SCREEN_HEIGHT: int = 768  # a common small screen: the connections window must fit on it at the largest UI scaling
 
 def note_in(told: list[str]) -> Callable[..., None]:
     def note(*args: object) -> None:
@@ -420,3 +424,37 @@ def test_the_connection_tab_has_the_same_margins_as_the_other_tabs(qtbot: QtBot)
         assert page is not None
         starts.append(min(label.mapTo(page, QPoint(0, 0)).x() for label in page.findChildren(QLabel) if label.isVisible()))
     assert starts[0] == starts[1] and starts[0] > 0
+
+
+def test_the_connection_tab_has_the_background_of_the_tabs_beside_it(qtbot: QtBot, qapp: QApplication) -> None:
+    """Measured on the window as it is drawn: a page outside a scroll area let the lighter frame of the tabs show through."""
+    theme.apply(qapp)
+    window = window_with(qtbot)
+    window.resize(1000, 600)
+    with qtbot.waitExposed(window):
+        window.show()
+    colours: list[str] = []
+    for page_number in (0, 1):
+        window.pages.setCurrentIndex(page_number)
+        page = window.pages.widget(page_number)
+        assert isinstance(page, QScrollArea)
+        qapp.processEvents()
+        inside = page.viewport()  # never on a scroll bar, which a small screen gives a tab
+        corner = inside.mapTo(window, QPoint(inside.width() - 4, inside.height() - 4))  # below and beside every field
+        colours.append(QColor(window.grab().toImage().pixel(corner)).name())
+    assert colours[0] == colours[1]
+
+
+def test_the_connections_window_fits_a_small_screen_at_200_percent(qtbot: QtBot, qapp: QApplication) -> None:
+    """The fields of the Connection tab scroll instead of holding the window larger than a laptop's screen."""
+    theme.apply(qapp)
+    scaling.set_scale(qapp, 200)
+    try:
+        window = window_with(qtbot)
+        with qtbot.waitExposed(window):
+            window.show()
+        qapp.processEvents()
+        assert window.minimumSizeHint().height() < LAPTOP_SCREEN_HEIGHT  # 1,023 pixels when the fields could not scroll
+    finally:
+        scaling.set_scale(qapp, scaling.STANDARD_SCALE)
+

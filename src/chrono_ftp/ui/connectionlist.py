@@ -44,14 +44,16 @@ from chrono_ftp.ui.menus import as_drop_down, open_menu
 from chrono_ftp.ui.passwordeye import PasswordEye
 from chrono_ftp.ui.plaintext import box_text, plain_label, told
 from chrono_ftp.ui.sshimportdialog import SshImportDialog
-from chrono_ftp.ui.sshoptionspages import SshOptionsPages
+from chrono_ftp.ui.sshoptionspages import SshOptionsPages, scrolled_page
 from chrono_ftp.core.language import _, Plural
 from chrono_ftp.ui.scaling import at_scale, scaled_size, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "connectionlist.py 0.0.61"
+__version__ = "connectionlist.py 0.0.62"
 
 # --- Version history ----------------------------------------------------
+# v0.0.62: The Connection tab is in a scroll area as the tabs beside it: the same background, and the window fits a small screen at a large
+#          UI scaling
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.59: The Connection tab has the style's own margins, as the tabs beside it: it kept the zero margin it had beside the splitter
@@ -326,7 +328,7 @@ class ConnectionList(QDialog):
         own_fields.addLayout(form)
         own_fields.addStretch(1)
         self.pages = QTabWidget()
-        self.pages.addTab(own_page, CONNECTION_PAGE)
+        self.pages.addTab(scrolled_page(own_page), CONNECTION_PAGE)  # as the tabs beside it: the same background, and it scrolls on a small screen
         self.ssh_pages = SshOptionsPages(self.pages, self._options_changed, self._ask_for_a_file)
         right = QVBoxLayout()
         when_scaled(self, lambda: right.setContentsMargins(self.style().pixelMetric(QStyle.PixelMetric.PM_LayoutLeftMargin), 0, 0, 0))  # room from the splitter; no top or bottom, as the list side: both start and end at one height

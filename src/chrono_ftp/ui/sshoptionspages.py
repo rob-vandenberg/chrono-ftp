@@ -31,9 +31,10 @@ from chrono_ftp.ui.passwordeye import PasswordEye
 from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshoptionspages.py 0.0.60"
+__version__ = "sshoptionspages.py 0.0.62"
 
 # --- Version history ----------------------------------------------------
+# v0.0.62: scrolled_page is shared: the Connection tab scrolls the same way
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Initial: the pages of the SSH options, every one greyed with its reason on a connection that is no SSH connection (FK-01 to
 #          FK-08, OR-7, OR-20)
@@ -130,7 +131,7 @@ BROWSE_TEXT: str = _("Browse")
 KEY_FILES_TEXT: str = _("Key files (*)")
 
 
-def _scrolled(page: QWidget) -> QScrollArea:
+def scrolled_page(page: QWidget) -> QScrollArea:
     """A page that scrolls where the window is made narrow, so these pages never hold the window open wider than its own fields do
     (the fields side of the connection window can be made narrow: tests/ui/test_ui_connectionlist.py)."""
     area = QScrollArea()
@@ -320,7 +321,7 @@ class SshOptionsPages:
             else:
                 form.addRow(label, field)
                 self.fields.append(field)
-        return _scrolled(page)
+        return scrolled_page(page)
 
     def _with_button(self, field: QWidget, button: QPushButton) -> QHBoxLayout:
         row = QHBoxLayout()
@@ -392,7 +393,7 @@ class SshOptionsPages:
         note.setWordWrap(True)
         form.addRow("", note)
         self.fields.extend((self.pinned_host_key, self.forget_pinned))
-        return _scrolled(page)
+        return scrolled_page(page)
 
     # --- what the window asks of it -------------------------------------
 
