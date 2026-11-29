@@ -42,14 +42,16 @@ from chrono_ftp.ui.addressdialog import OpenAddressDialog, show_address
 from chrono_ftp.ui.connectiontree import ConnectionTree
 from chrono_ftp.ui.menus import as_drop_down, open_menu
 from chrono_ftp.ui.passwordeye import PasswordEye
-from chrono_ftp.ui.plaintext import box_text, counted, plain_label, told, was
+from chrono_ftp.ui.plaintext import box_text, plain_label, told
 from chrono_ftp.ui.sshimportdialog import SshImportDialog
 from chrono_ftp.ui.sshoptionspages import SshOptionsPages
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "connectionlist.py 0.0.59"
+__version__ = "connectionlist.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.59: The Connection tab has the style's own margins, as the tabs beside it: it kept the zero margin it had beside the splitter
 # v0.0.57: Several connections can be selected; Connect, Duplicate, Delete (also the Delete key) and Copy the Address act on all
 #          of them, the fields are greyed and say how many are selected (D-110)
@@ -105,78 +107,77 @@ __version__ = "connectionlist.py 0.0.59"
 # v0.0.8: A user name kept after a login shows here
 # v0.0.5: Initial: the saved connections, each with its colour; the fields of the selected one (D-017)
 
-WINDOW_TITLE: str = "Connections"
+WINDOW_TITLE: str = _("Connections")
 COLOUR_BLOCK_SIZE: int = 16
 LIST_WIDTH: int = 240
 WINDOW_WIDTH: int = 720
 WINDOW_HEIGHT: int = 460
-SET_ASIDE_TEXT: str = "Part of your connection list could not be read. A copy is kept here, so nothing is lost:"
-SAME_NAME_TEXT: str = "There is already a connection with this name. Please choose another name."
-DELETE_TEXT: str = "Delete the connection {name}?"
-DELETE_SEVERAL_TEXT: str = "Delete these {count}?\n\n{names}"
-MORE_NAMES: str = "and {count} more"
+SET_ASIDE_TEXT: str = _("Part of your connection list could not be read. A copy is kept here, so nothing is lost:")
+SAME_NAME_TEXT: str = _("There is already a connection with this name. Please choose another name.")
+DELETE_TEXT: str = _("Delete the connection {name}?")
+DELETE_SEVERAL_TEXT: Plural = Plural("Delete these {count} connection?\n\n{names}", "Delete these {count} connections?\n\n{names}")
+MORE_NAMES: str = _("and {count} more")
 LONGEST_NAME_LIST: int = 15  # names shown in a question about several; the rest are counted, so the box always fits on the screen
-SEVERAL_SELECTED: str = "{count} are selected. Connect, Duplicate, Delete and Copy the Address act on all of them; select one to see or change its settings."
-USE_FOR_NEW_ONE_TIP: str = "Select one connection: New can start with the settings of one connection only."
-NOTHING_CHANGED_SEVERAL: str = "Nothing changed: the {count} are as they were. {why}"
-PASSWORDS_LEFT_AFTER_DELETE: str = "{names} are deleted. Their passwords are still in your password store, which did not answer; nothing uses them."
-IMPORT_TEXT: str = "Import…"
-EXPORT_TEXT: str = "Export…"
-EXPORT_NOT_TEXT: str = "Chrono FTP does not write out a connection list."
+SEVERAL_SELECTED: Plural = Plural("{count} connection is selected. Connect, Duplicate, Delete and Copy the Address act on all of them; select one to see or change its settings.", "{count} connections are selected. Connect, Duplicate, Delete and Copy the Address act on all of them; select one to see or change its settings.")
+USE_FOR_NEW_ONE_TIP: str = _("Select one connection: New can start with the settings of one connection only.")
+NOTHING_CHANGED_SEVERAL: Plural = Plural("Nothing changed: the {count} connection is as it was. {why}", "Nothing changed: the {count} connections are as they were. {why}")
+PASSWORDS_LEFT_AFTER_DELETE: str = _("{names} are deleted. Their passwords are still in your password store, which did not answer; nothing uses them.")
+IMPORT_TEXT: str = _("Import…")
+EXPORT_TEXT: str = _("Export…")
+EXPORT_NOT_TEXT: str = _("Chrono FTP does not write out a connection list.")
 COPY_NAME: str = "{name} (copy)"
-SAVE_CHANGES_TEXT: str = "Save changes to {name}?"
+SAVE_CHANGES_TEXT: str = _("Save changes to {name}?")
 NEXT_COPY_NAME: str = "{name} (copy {number})"
-REMEMBER_TEXT: str = "Remember the last folders"
-REMEMBER_TIP: str = "On: when its tab or Chrono FTP closes, the folders open on both sides become the starting folders of this connection."
-LOCAL_START_TIP: str = "The folder on this computer that the left side opens with this connection. Empty: the left side stays where it is."
-REMOTE_START_TIP: str = "The folder on the server that opens first. Empty: the home folder of the login."
+REMEMBER_TEXT: str = _("Remember the last folders")
+REMEMBER_TIP: str = _("On: when its tab or Chrono FTP closes, the folders open on both sides become the starting folders of this connection.")
+LOCAL_START_TIP: str = _("The folder on this computer that the left side opens with this connection. Empty: the left side stays where it is.")
+REMOTE_START_TIP: str = _("The folder on the server that opens first. Empty: the home folder of the login.")
 PROTOCOL_LABELS: dict[str, str] = {SFTP: "SFTP", FTP: "FTP"}
-CONNECTION_PAGE: str = "Connection"  # the page of the fields every connection has, beside the pages of the SSH options (FK)
-NOTE_LABEL: str = "Note"
-NOTE_TIP: str = "Anything you want to remember about this connection. It shows when you rest the mouse on it in the list."
-NAME_TIP: str = "A name with a slash in it puts the connection in a folder of the list: Work/Mail server stands in the folder Work."
-FOLDER_OPEN_TEXT: str = "Open Every Connection in This Folder"
-FOLDER_OPEN_TIP: str = "Opens a tab for {count} in {folder}, in the order they stand here."
-FOLDER_EMPTY_TIP: str = "There is no connection in this folder."
-COPY_ADDRESS_TEXT: str = "Copy the Address"
-USE_FOR_NEW_TEXT: str = "Use This Connection's Settings for a New One"
-EMPTY_FOR_NEW_TEXT: str = "Use Empty Settings for a New One"
-EMPTY_FOR_NEW_TIP: str = "A new connection already starts with empty settings."
-USE_FOR_NEW_TOLD: str = "New now starts with the settings of {name}, except its name."
-EMPTY_FOR_NEW_TOLD: str = "New starts with empty settings again."
-OPEN_ADDRESS_TEXT: str = "Open an Address…"
-OPEN_ADDRESS_TIP: str = "Opens an address you paste, such as sftp://user@server.example.com/var/log, as a tab. It is not saved in this list."
-IMPORT_SSH_TEXT: str = "Read the SSH Settings on This Computer…"
-NO_SSH_FILE_TEXT: str = "This computer has no SSH settings ({path}), so there is nothing to take over."
-NO_SSH_SERVER_TEXT: str = "Your SSH settings name no server, so there is nothing to take over."
-SSH_UNREADABLE_TEXT: str = "Your SSH settings could not be read ({path}), so nothing was taken over. Check that you may read that file."
-ADDED_TEXT: str = "{count} {was} added to your list."
-FILE_NOT_READ_TEXT: str = "That file could not be read ({reason}), so nothing was taken over. Check that you picked the file you meant and that you may read it."
-NONE_IN_FILE_TEXT: str = "That file holds no connection, so there was nothing to take over."
-ALL_THERE_TEXT: str = "Your list already holds every connection of that file, so nothing was added."
-TYPING_TEXT: str = "Find: {typed}"
-TYPING_NEXT_TEXT: str = "Find: {typed}   (Tab: the next one)"
-CONNECTION_WORDS: tuple[str, str] = ("connection", "connections")
-MOVE_TAKEN_TEXT: str = "The folder {folder} already holds a connection called {name}, so nothing was moved."
-TOP_TAKEN_TEXT: str = "Outside every folder there is already a connection called {name}, so nothing was moved."
+CONNECTION_PAGE: str = _("Connection")  # the page of the fields every connection has, beside the pages of the SSH options (FK)
+NOTE_LABEL: str = _("Note")
+NOTE_TIP: str = _("Anything you want to remember about this connection. It shows when you rest the mouse on it in the list.")
+NAME_TIP: str = _("A name with a slash in it puts the connection in a folder of the list: Work/Mail server stands in the folder Work.")
+FOLDER_OPEN_TEXT: str = _("Open Every Connection in This Folder")
+FOLDER_OPEN_TIP: Plural = Plural("Opens a tab for {count} connection in {folder}, in the order they stand here.", "Opens a tab for {count} connections in {folder}, in the order they stand here.")
+FOLDER_EMPTY_TIP: str = _("There is no connection in this folder.")
+COPY_ADDRESS_TEXT: str = _("Copy the Address")
+USE_FOR_NEW_TEXT: str = _("Use This Connection's Settings for a New One")
+EMPTY_FOR_NEW_TEXT: str = _("Use Empty Settings for a New One")
+EMPTY_FOR_NEW_TIP: str = _("A new connection already starts with empty settings.")
+USE_FOR_NEW_TOLD: str = _("New now starts with the settings of {name}, except its name.")
+EMPTY_FOR_NEW_TOLD: str = _("New starts with empty settings again.")
+OPEN_ADDRESS_TEXT: str = _("Open an Address…")
+OPEN_ADDRESS_TIP: str = _("Opens an address you paste, such as sftp://user@server.example.com/var/log, as a tab. It is not saved in this list.")
+IMPORT_SSH_TEXT: str = _("Read the SSH Settings on This Computer…")
+NO_SSH_FILE_TEXT: str = _("This computer has no SSH settings ({path}), so there is nothing to take over.")
+NO_SSH_SERVER_TEXT: str = _("Your SSH settings name no server, so there is nothing to take over.")
+SSH_UNREADABLE_TEXT: str = _("Your SSH settings could not be read ({path}), so nothing was taken over. Check that you may read that file.")
+ADDED_TEXT: Plural = Plural("{count} connection was added to your list.", "{count} connections were added to your list.")
+FILE_NOT_READ_TEXT: str = _("That file could not be read ({reason}), so nothing was taken over. Check that you picked the file you meant and that you may read it.")
+NONE_IN_FILE_TEXT: str = _("That file holds no connection, so there was nothing to take over.")
+ALL_THERE_TEXT: str = _("Your list already holds every connection of that file, so nothing was added.")
+TYPING_TEXT: str = _("Find: {typed}")
+TYPING_NEXT_TEXT: str = _("Find: {typed}   (Tab: the next one)")
+MOVE_TAKEN_TEXT: str = _("The folder {folder} already holds a connection called {name}, so nothing was moved.")
+TOP_TAKEN_TEXT: str = _("Outside every folder there is already a connection called {name}, so nothing was moved.")
 # What a person reads when saving or moving a connection went wrong. Three sentences, each built from the facts there are: what the
 # connection is called now, what could not be saved, and what is left where. No pairs of near-identical texts, and nothing in them that
 # can come out untrue when a name is empty or the same on both sides (the owner, review round 6).
-NOTHING_CHANGED: str = "Nothing changed: {name} is as it was. {why}"
-NEW_NOT_SAVED: str = "{name} was not saved. {why}"  # a connection that is new: there is nothing it could be "as it was"
-LEFT_BEHIND: str = "{name} is as it was, but the name {other} now holds {what}. {why}"  # one verb, right for one part and for three
-PASSWORD_LEFT_AFTER_DELETE: str = "{name} is deleted. Its password is still in your password store, which did not answer; nothing uses it."
-COPY_LEFT: str = "{name} kept its password. A copy of it is left under the name {other} in your password store, where nothing uses it."
-NOT_SAVED_WHY: str = "{path} could not be saved: {reason}."  # the one fact behind most of it: a file and what the system said
-STORE_UNREAD_WHY: str = "Your password store could not be read."  # the cause there is: the call that failed, never a guess at why
-STORE_UNWRITTEN_WHY: str = "Your password store could not be written."
-LIST_ITSELF: str = "your connection list"  # what is as it was when an import could not be written: no one connection is involved
-PLACES_UNREADABLE_WHY: str = "Your bookmarks could not be read in full, and they would have to follow the new name."
-AND: str = " and "  # between the last two of the parts that are left behind
+NOTHING_CHANGED: str = _("Nothing changed: {name} is as it was. {why}")
+NEW_NOT_SAVED: str = _("{name} was not saved. {why}")  # a connection that is new: there is nothing it could be "as it was"
+LEFT_BEHIND: str = _("{name} is as it was, but the name {other} now holds {what}. {why}")  # one verb, right for one part and for three
+PASSWORD_LEFT_AFTER_DELETE: str = _("{name} is deleted. Its password is still in your password store, which did not answer; nothing uses it.")
+COPY_LEFT: str = _("{name} kept its password. A copy of it is left under the name {other} in your password store, where nothing uses it.")
+NOT_SAVED_WHY: str = _("{path} could not be saved: {reason}.")  # the one fact behind most of it: a file and what the system said
+STORE_UNREAD_WHY: str = _("Your password store could not be read.")  # the cause there is: the call that failed, never a guess at why
+STORE_UNWRITTEN_WHY: str = _("Your password store could not be written.")
+LIST_ITSELF: str = _("your connection list")  # what is as it was when an import could not be written: no one connection is involved
+PLACES_UNREADABLE_WHY: str = _("Your bookmarks could not be read in full, and they would have to follow the new name.")
+AND: str = _(" and ")  # between the last two of the parts that are left behind
 COMMA: str = ", "
-BOOKMARKS_LEFT: str = "its bookmarks"  # the parts, as they read in a list of one, two or three
-SETTINGS_LEFT: str = "its place in the row of tabs"
-WORKSPACES_LEFT: str = "its workspaces"
+BOOKMARKS_LEFT: str = _("its bookmarks")  # the parts, as they read in a list of one, two or three
+SETTINGS_LEFT: str = _("its place in the row of tabs")
+WORKSPACES_LEFT: str = _("its workspaces")
 
 
 @dataclass(frozen=True)
@@ -208,7 +209,7 @@ def both_said(first: str, second: str) -> str:
     """Two short sentences of facts after one another, the first cause first; one alone where there is only one. A person who reads
     that something is left behind must also read why the whole thing stopped (the owner, review round 7)."""
     return f"{first} {second}".strip() if first != second else first
-EMPTY_PART_TEXT: str = "A name can't have an empty part. Write it as Work/Mail server, with something in every part."
+EMPTY_PART_TEXT: str = _("A name can't have an empty part. Write it as Work/Mail server, with something in every part.")
 
 
 def colour_block(colour: str) -> QIcon:
@@ -255,19 +256,19 @@ class ConnectionList(QDialog):
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
         self.password_eye = PasswordEye(self.password)
         self.key_file = QLineEdit()
-        self.browse_button = QPushButton("Browse")
+        self.browse_button = QPushButton(_("Browse"))
         self.start_folder = QLineEdit()
         self.start_folder.setToolTip(REMOTE_START_TIP)
         self.local_start_folder = QLineEdit()
         self.local_start_folder.setToolTip(LOCAL_START_TIP)
-        self.local_browse_button = QPushButton("Browse")
+        self.local_browse_button = QPushButton(_("Browse"))
         self.remember_folders = QCheckBox(REMEMBER_TEXT)
         self.remember_folders.setToolTip(REMEMBER_TIP)
-        self.colour_button = QPushButton("Choose colour")
-        self.use_colour = QCheckBox("Use a colour")
-        self.new_button = QPushButton("New")
-        self.save_button = QPushButton("Save")
-        self.connect_button = QPushButton("Connect")
+        self.colour_button = QPushButton(_("Choose colour"))
+        self.use_colour = QCheckBox(_("Use a colour"))
+        self.new_button = QPushButton(_("New"))
+        self.save_button = QPushButton(_("Save"))
+        self.connect_button = QPushButton(_("Connect"))
         self.import_button = QPushButton(IMPORT_TEXT)
         self.import_menu = QMenu(self.import_button)  # two ways in: a session list, or the SSH settings of this computer (FJ-08)
         self.session_import_action = QAction(sessionimport.IMPORT_BUTTON_TEXT, self)
@@ -284,9 +285,9 @@ class ConnectionList(QDialog):
             button.setAutoDefault(False)  # Enter never goes to another button, also not to the one with the focus
         self.connect_button.setDefault(True)  # Enter connects the selected connection (D-050)
         self.export_button.setToolTip(EXPORT_NOT_TEXT)
-        self.connect_action = QAction("Connect", self)
-        self.duplicate_action = QAction("Duplicate", self)
-        self.delete_action = QAction("Delete", self)
+        self.connect_action = QAction(_("Connect"), self)
+        self.duplicate_action = QAction(_("Duplicate"), self)
+        self.delete_action = QAction(_("Delete"), self)
         self.copy_address_action = QAction(COPY_ADDRESS_TEXT, self)
         self.use_for_new_action = QAction(USE_FOR_NEW_TEXT, self)
         self.empty_for_new_action = QAction(EMPTY_FOR_NEW_TEXT, self)
@@ -294,25 +295,25 @@ class ConnectionList(QDialog):
         key_row.addWidget(self.key_file)
         key_row.addWidget(self.browse_button)
         form = QFormLayout()
-        form.addRow("Name", self.name)
-        form.addRow("Protocol", self.protocol)
-        form.addRow("Host", self.host)
-        form.addRow("Port", self.port)
-        form.addRow("User", self.user)
-        form.addRow("Password", self.password)
-        form.addRow("Key file", key_row)
-        form.addRow("Remote starting folder", self.start_folder)
+        form.addRow(_("Name"), self.name)
+        form.addRow(_("Protocol"), self.protocol)
+        form.addRow(_("Host"), self.host)
+        form.addRow(_("Port"), self.port)
+        form.addRow(_("User"), self.user)
+        form.addRow(_("Password"), self.password)
+        form.addRow(_("Key file"), key_row)
+        form.addRow(_("Remote starting folder"), self.start_folder)
         local_row = QHBoxLayout()
         local_row.addWidget(self.local_start_folder)
         local_row.addWidget(self.local_browse_button)
-        form.addRow("Local starting folder", local_row)
+        form.addRow(_("Local starting folder"), local_row)
         form.addRow("", self.remember_folders)
         form.addRow(NOTE_LABEL, self.note)
         colour_row = QHBoxLayout()
         colour_row.addWidget(self.use_colour)
         colour_row.addWidget(self.colour_button)
         colour_row.addStretch(1)
-        form.addRow("Colour", colour_row)
+        form.addRow(_("Colour"), colour_row)
         buttons = QHBoxLayout()
         for button in (self.address_button, self.new_button, self.save_button):
             buttons.addWidget(button)
@@ -444,7 +445,7 @@ class ConnectionList(QDialog):
     def _show_several(self, count: int) -> None:
         """The fields of one connection can't show several: they are emptied and greyed, and say how many are selected (D-110)."""
         self.several.setVisible(count > 1)
-        self.several.setText(SEVERAL_SELECTED.format(count=counted(count, *CONNECTION_WORDS)) if count > 1 else "")
+        self.several.setText(SEVERAL_SELECTED.of(count).format(count=count) if count > 1 else "")
         self.pages.setEnabled(count <= 1)
         if count > 1:
             self._empty_fields()
@@ -470,7 +471,7 @@ class ConnectionList(QDialog):
         self.password.setPlaceholderText("")
         try:
             if credentials.store.read(connection.name):
-                self.password.setPlaceholderText("Stored")
+                self.password.setPlaceholderText(_("Stored"))
         except CredentialError:
             pass  # the field stays empty; nothing is lost
         self._set_colour(connection.colour)
@@ -528,7 +529,7 @@ class ConnectionList(QDialog):
         names = self.tree.names_in(folder)
         action = QAction(FOLDER_OPEN_TEXT, menu)
         action.setEnabled(bool(names))
-        action.setToolTip(FOLDER_OPEN_TIP.format(count=counted(len(names), *CONNECTION_WORDS), folder=own_name(folder)) if names else FOLDER_EMPTY_TIP)
+        action.setToolTip(FOLDER_OPEN_TIP.of(len(names)).format(count=len(names), folder=own_name(folder)) if names else FOLDER_EMPTY_TIP)
         action.triggered.connect(lambda: self.open_the_folder(folder))
         menu.addAction(action)
         return menu
@@ -603,17 +604,17 @@ class ConnectionList(QDialog):
         self.ssh_pages.set_usable(True)
 
     def _browse(self) -> None:
-        path, _filter = QFileDialog.getOpenFileName(self, "Key file")
+        path, _filter = QFileDialog.getOpenFileName(self, _("Key file"))
         if path:
             self.key_file.setText(path)
 
     def _browse_local(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "Local starting folder", self.local_start_folder.text().strip())
+        path = QFileDialog.getExistingDirectory(self, _("Local starting folder"), self.local_start_folder.text().strip())
         if path:
             self.local_start_folder.setText(path)
 
     def _choose_colour(self) -> None:
-        colour = QColorDialog.getColor(QColor(self.colour), self, "Colour of this connection")
+        colour = QColorDialog.getColor(QColor(self.colour), self, _("Colour of this connection"))
         if colour.isValid():
             self._set_colour(colour.name())
 
@@ -855,7 +856,7 @@ class ConnectionList(QDialog):
             names = [connection.name for connection in gone[:LONGEST_NAME_LIST]]
             if len(gone) > LONGEST_NAME_LIST:
                 names.append(MORE_NAMES.format(count=len(gone) - LONGEST_NAME_LIST))
-            question = DELETE_SEVERAL_TEXT.format(count=counted(len(gone), *CONNECTION_WORDS), names="\n".join(names))
+            question = DELETE_SEVERAL_TEXT.of(len(gone)).format(count=len(gone), names="\n".join(names))
         answer = QMessageBox.question(self, WINDOW_TITLE, box_text(question))
         if answer != QMessageBox.StandardButton.Yes:
             return
@@ -864,7 +865,7 @@ class ConnectionList(QDialog):
             saved.save(kept)  # the list first: where it can't be written, nothing is deleted at all (OR-15, G-2)
         except OSError as error:
             why = NOT_SAVED_WHY.format(path=saved.list_path(), reason=error.strerror or str(error))
-            said = NOTHING_CHANGED.format(name=gone[0].name, why=why) if len(gone) == 1 else NOTHING_CHANGED_SEVERAL.format(count=counted(len(gone), *CONNECTION_WORDS), why=why)
+            said = NOTHING_CHANGED.format(name=gone[0].name, why=why) if len(gone) == 1 else NOTHING_CHANGED_SEVERAL.of(len(gone)).format(count=len(gone), why=why)
             told(self, WINDOW_TITLE, said)
             return
         self.connections = kept
@@ -922,7 +923,7 @@ class ConnectionList(QDialog):
             why = NOT_SAVED_WHY.format(path=saved.list_path(), reason=error.strerror or str(error))
             for original, copy in zip(originals, copies, strict=True):
                 self._copy_dropped(original.name, copy.name)  # the password copied for a connection that is not there
-            said = NOTHING_CHANGED.format(name=originals[0].name, why=why) if len(originals) == 1 else NOTHING_CHANGED_SEVERAL.format(count=counted(len(originals), *CONNECTION_WORDS), why=why)
+            said = NOTHING_CHANGED.format(name=originals[0].name, why=why) if len(originals) == 1 else NOTHING_CHANGED_SEVERAL.of(len(originals)).format(count=len(originals), why=why)
             told(self, WINDOW_TITLE, said)
             return
         self.connections = kept
@@ -968,7 +969,7 @@ class ConnectionList(QDialog):
             return
         self.connections = kept
         self._fill_list()
-        told(self, WINDOW_TITLE, ADDED_TEXT.format(count=counted(len(new), *CONNECTION_WORDS), was=was(len(new))))
+        told(self, WINDOW_TITLE, ADDED_TEXT.of(len(new)).format(count=len(new)))
 
     def import_ssh_settings(self) -> None:
         """The servers of this computer's own SSH settings, each with a tick, and each that can't come over whole saying why. Nothing in

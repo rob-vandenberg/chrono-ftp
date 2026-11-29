@@ -7,18 +7,20 @@ from pathlib import PurePath
 
 from chrono_ftp.config.settings import BYTES, KILOBYTES, SHORT
 from chrono_ftp.connections.base import RemoteEntry, shown_name
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "listing.py 0.0.40"
+__version__ = "listing.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.40: Initial: type-ahead matching (FG-01), the extension of a name (FG-02), size formats (FG-06), natural sort (FG-08), the
 #          selection totals (FG-13), clipboard lines (FG-11), the parent folders of a path (FG-16), the folders of the history (FG-10);
 #          review: a superscript or circled digit after a number no longer stops natural sort; the totals say "at least" where the
 #          server gave no size
 
 KILOBYTE: int = 1024
-AT_LEAST_TEXT: str = "at least"  # a size the server did not tell is not counted
+AT_LEAST_TEXT: str = _("at least")  # a size the server did not tell is not counted
 HISTORY_SHOWN: int = 10  # the folders the drop-down of Back or Forward lists (FG-10)
 _DIGITS = re.compile(r"(\d+)")
 
@@ -86,7 +88,7 @@ def type_ahead(names: list[str | None], typed: str, start: int, skip_start: bool
     step = -1 if backwards else 1
     first = start if 0 <= start < count else 0
     position = (first + step) % count if skip_start else first
-    for _ in range(count):
+    for _round in range(count):
         name = names[position]
         if name is not None and matches_typed(name, typed):
             return position
@@ -96,7 +98,7 @@ def type_ahead(names: list[str | None], typed: str, start: int, skip_start: bool
 
 def summary_text(chosen: list[RemoteEntry], entries: list[RemoteEntry], style: str = SHORT) -> str:
     """The selection totals of a side (FG-13): the size of what is selected of the size of all files, and how many entries of how many."""
-    return f"{_files_size(chosen, style)} of {_files_size(entries, style)}, {len(chosen)} of {len(entries)}"
+    return _("{size} of {total_size}, {count} of {total}").format(size=_files_size(chosen, style), total_size=_files_size(entries, style), count=len(chosen), total=len(entries))
 
 
 def _files_size(entries: list[RemoteEntry], style: str) -> str:

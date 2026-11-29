@@ -35,11 +35,13 @@ from chrono_ftp.ui.menus import open_menu
 from chrono_ftp.ui.session import MAY_NOT_KEEP_TEXT, Session, may_keep, may_keep_connection
 from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, CONNECTION_LIST_SIZE, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import asked, box_text, told
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtabs.py 0.0.57"
+__version__ = "windowtabs.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: A local starting folder that is gone falls back to the program's one home folder, in this computer's spelling
 # v0.0.53: A server Chrono FTP has not seen before is asked about in a window of its own, with every form of its fingerprint and three
 #          ways of saying yes (FK-08); a server that says the password has expired is answered with a new one the person types, and the
@@ -98,51 +100,51 @@ __version__ = "windowtabs.py 0.0.57"
 # v0.0.11: Initial: moved here from mainwindow.py, unchanged (D-041)
 
 
-RECONNECT_UNFINISHED_TEXTS: tuple[str, str] = ("1 transfer on {name} is not finished. Stop it and reconnect?", "{count} transfers on {name} are not finished. Stop them and reconnect?")
-EDIT_TEXT: str = "Edit settings…"
-KEY_TEXT: str = "Install My Public Key…"
-PASSWORD_TEXT: str = "Change Password…"
+RECONNECT_UNFINISHED_TEXTS: Plural = Plural("{count} transfer on {name} is not finished. Stop it and reconnect?", "{count} transfers on {name} are not finished. Stop them and reconnect?")
+EDIT_TEXT: str = _("Edit settings…")
+KEY_TEXT: str = _("Install My Public Key…")
+PASSWORD_TEXT: str = _("Change Password…")
 MENU_WIDTH_CHARACTERS: int = 22  # a menu of normal width, also with one short entry
-INFORMATION_TEXT: str = "Server Information…"
-LOG_TEXT: str = "Session Log…"
-NOT_LIVE_TEXT: str = "This tab is not connected. Reconnect to see what the server tells."
-EDIT_GONE_TEXT: str = "This connection is no longer in your connection list."
-LOCAL_START_GONE_TEXT: str = "The starting folder {path} of {name} is no longer on this computer, so your home folder opens instead."
-REMOTE_START_GONE_TEXT: str = "The starting folder {path} of {name} can't be opened on the server, so your home folder there opens instead."
-TAB_UNFINISHED_TEXTS: tuple[str, str] = ("1 transfer on {name} is not finished. Stop it and close the tab?", "{count} transfers on {name} are not finished. Stop them and close the tab?")
-DISCONNECT_UNFINISHED_TEXTS: tuple[str, str] = ("1 transfer on {name} is not finished. Stop it and disconnect?", "{count} transfers on {name} are not finished. Stop them and disconnect?")
-RENAME_TEXT: str = "Rename Tab…"
-RENAME_TITLE: str = "Rename Tab"
-RENAME_LABEL: str = "Name for this tab (empty brings back the name of the connection):"
-TAB_NAME_TOO_LONG_TEXT: str = "A tab name can be at most {count} characters, so the tab was not renamed. Give a shorter name."
-DUPLICATE_TEXT: str = "Duplicate Tab"
-RECONNECT_TEXT: str = "Reconnect"
-DISCONNECT_TEXT: str = "Disconnect"
-CLOSE_TEXT: str = "Close Tab"
-ALREADY_LIVE_TEXT: str = "This tab is connected."
-CONNECTING_TEXT: str = "This tab is connecting."
-NOT_LIVE_TO_STOP_TEXT: str = "This tab is not connected."
-DISCONNECTED_TEXT: str = "{name} is disconnected. Reconnect to use it again."
-RENAMED_NOT_KEPT_TEXT: str = "The tab is called {name} now, but that could not be kept with the connection for next time."
+INFORMATION_TEXT: str = _("Server Information…")
+LOG_TEXT: str = _("Session Log…")
+NOT_LIVE_TEXT: str = _("This tab is not connected. Reconnect to see what the server tells.")
+EDIT_GONE_TEXT: str = _("This connection is no longer in your connection list.")
+LOCAL_START_GONE_TEXT: str = _("The starting folder {path} of {name} is no longer on this computer, so your home folder opens instead.")
+REMOTE_START_GONE_TEXT: str = _("The starting folder {path} of {name} can't be opened on the server, so your home folder there opens instead.")
+TAB_UNFINISHED_TEXTS: Plural = Plural("{count} transfer on {name} is not finished. Stop it and close the tab?", "{count} transfers on {name} are not finished. Stop them and close the tab?")
+DISCONNECT_UNFINISHED_TEXTS: Plural = Plural("{count} transfer on {name} is not finished. Stop it and disconnect?", "{count} transfers on {name} are not finished. Stop them and disconnect?")
+RENAME_TEXT: str = _("Rename Tab…")
+RENAME_TITLE: str = _("Rename Tab")
+RENAME_LABEL: str = _("Name for this tab (empty brings back the name of the connection):")
+TAB_NAME_TOO_LONG_TEXT: str = _("A tab name can be at most {count} characters, so the tab was not renamed. Give a shorter name.")
+DUPLICATE_TEXT: str = _("Duplicate Tab")
+RECONNECT_TEXT: str = _("Reconnect")
+DISCONNECT_TEXT: str = _("Disconnect")
+CLOSE_TEXT: str = _("Close Tab")
+ALREADY_LIVE_TEXT: str = _("This tab is connected.")
+CONNECTING_TEXT: str = _("This tab is connecting.")
+NOT_LIVE_TO_STOP_TEXT: str = _("This tab is not connected.")
+DISCONNECTED_TEXT: str = _("{name} is disconnected. Reconnect to use it again.")
+RENAMED_NOT_KEPT_TEXT: str = _("The tab is called {name} now, but that could not be kept with the connection for next time.")
 FOLDER_SEPARATOR: str = " — "  # between the name of a tab and the folder it is in
 ROOT_FOLDER: str = "/"
-TAB_TIP_TEXT: str = "{name}\nOn the server: {remote}\nOn this computer: {local}"
-NO_FOLDER_YET_TIP: str = "no folder open yet"
-NO_TAB_TEXT: str = "No tab is open."
-TAB_NOT_LIVE_TEXT: str = "{name} is not connected, so it can't take files."
-TAB_NO_FOLDER_TEXT: str = "{name} has no folder open on the server yet."
-DROP_HERE_TEXT: str = "Drop them on {name} to send them to {folder}."
-SETTINGS_NOT_KEPT_TEXT: str = "Your settings apply now, but could not be kept for next time ({reason})."
-ORDER_NOT_KEPT_TEXT: str = "The tabs are in this order now, but that could not be kept for next time."
+TAB_TIP_TEXT: str = _("{name}\nOn the server: {remote}\nOn this computer: {local}")
+NO_FOLDER_YET_TIP: str = _("no folder open yet")
+NO_TAB_TEXT: str = _("No tab is open.")
+TAB_NOT_LIVE_TEXT: str = _("{name} is not connected, so it can't take files.")
+TAB_NO_FOLDER_TEXT: str = _("{name} has no folder open on the server yet.")
+DROP_HERE_TEXT: str = _("Drop them on {name} to send them to {folder}.")
+SETTINGS_NOT_KEPT_TEXT: str = _("Your settings apply now, but could not be kept for next time ({reason}).")
+ORDER_NOT_KEPT_TEXT: str = _("The tabs are in this order now, but that could not be kept for next time.")
 
 
-KEY_NOT_REMEMBERED: str = "Chrono FTP could not write this server's key down ({reason}), so it is trusted for this run of the program only. The next start will ask you again."
-NOT_REMEMBERED_AT_ALL: str = "Chrono FTP could not write this server down ({reason}), so it did not connect. An FTP connection uses only what is remembered, so there is nothing it can fall back on: the settings folder may be full or read-only."
-PIN_NOT_THIS_KEY: str = "A connection keeps the host key of its own server only, and this is not one. Trust it just this once, or remember it."
-PIN_NOT_FOR_AN_ADDRESS: str = "This tab was opened from an address, so it is in no list and nothing of it can be kept. Trust the key just this once instead, or make a connection for this server."
-PIN_NOT_IN_THE_LIST: str = "This connection is no longer in the list, so a key can't be kept with it. Trust the key just this once instead."
-PIN_NOT_KEPT: str = "Chrono FTP could not keep this key with the connection ({reason}), so nothing was changed. Trust the key just this once instead."
-EXPIRED_HELP: str = "This server will not let you in until the password is changed. Type a new one; the server takes it at the login itself, and Chrono FTP keeps it in your password store."
+KEY_NOT_REMEMBERED: str = _("Chrono FTP could not write this server's key down ({reason}), so it is trusted for this run of the program only. The next start will ask you again.")
+NOT_REMEMBERED_AT_ALL: str = _("Chrono FTP could not write this server down ({reason}), so it did not connect. An FTP connection uses only what is remembered, so there is nothing it can fall back on: the settings folder may be full or read-only.")
+PIN_NOT_THIS_KEY: str = _("A connection keeps the host key of its own server only, and this is not one. Trust it just this once, or remember it.")
+PIN_NOT_FOR_AN_ADDRESS: str = _("This tab was opened from an address, so it is in no list and nothing of it can be kept. Trust the key just this once instead, or make a connection for this server.")
+PIN_NOT_IN_THE_LIST: str = _("This connection is no longer in the list, so a key can't be kept with it. Trust the key just this once instead.")
+PIN_NOT_KEPT: str = _("Chrono FTP could not keep this key with the connection ({reason}), so nothing was changed. Trust the key just this once instead.")
+EXPIRED_HELP: str = _("This server will not let you in until the password is changed. Type a new one; the server takes it at the login itself, and Chrono FTP keeps it in your password store.")
 
 
 def remembering(kind: str) -> Callable[[str], None]:
@@ -471,7 +473,7 @@ class TabsPart(WindowBase):
             return
         running = [job for job in self.queue.jobs if self._tab_of(job) is session and job.state in (*LINE, State.RUNNING)]
         if running and self.settings.confirm_close_running:
-            text = (DISCONNECT_UNFINISHED_TEXTS[0] if len(running) == 1 else DISCONNECT_UNFINISHED_TEXTS[1]).format(count=len(running), name=session.connection.name)
+            text = DISCONNECT_UNFINISHED_TEXTS.of(len(running)).format(count=len(running), name=session.connection.name)
             if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
                 return
         for job in running:
@@ -676,7 +678,7 @@ class TabsPart(WindowBase):
             return
         session.connecting = True
         self._sync_ends(session)  # a new login is no step: the folder it falls back to must not be mirrored
-        self.status.showMessage(f"Connecting to {session.connection.host}")
+        self.status.showMessage(_("Connecting to {host}").format(host=session.connection.host))
         old = session.remote
         session.remote = None
         session.alive = False
@@ -742,7 +744,7 @@ class TabsPart(WindowBase):
         session.connected_at = time.monotonic()
         if session is self.current():
             self.remote_side.home_folder = session.home_folder
-        self.status.showMessage(f"Connected to {session.connection.host}")
+        self.status.showMessage(_("Connected to {host}").format(host=session.connection.host))
         self._keep_as_last(session)
         self._keep_a_new_password(session, remote)
         if session.typed_password and session.password and may_keep(session):
@@ -900,7 +902,7 @@ class TabsPart(WindowBase):
         try:
             saved_connections.remember_user(session.connection.name, session.connection.user)
         except OSError:
-            self.status.showMessage(f"The user name of {session.connection.name} could not be kept for next time.")
+            self.status.showMessage(_("The user name of {name} could not be kept for next time.").format(name=session.connection.name))
         if self.connection_list is not None:
             self.connection_list.user_accepted(session.connection.name, session.connection.user)
 
@@ -964,10 +966,10 @@ class TabsPart(WindowBase):
         running = [job for job in self.queue.jobs if self._tab_of(job) is session and job.state in (*LINE, State.RUNNING)]  # whatever connection it holds
         open_here = self._edits_of(session)
         if running and self.settings.confirm_close_running:  # unless switched off in Settings, Confirmations (FP-01)
-            text = (TAB_UNFINISHED_TEXTS[0] if len(running) == 1 else TAB_UNFINISHED_TEXTS[1]).format(count=len(running), name=session.connection.name)
+            text = TAB_UNFINISHED_TEXTS.of(len(running)).format(count=len(running), name=session.connection.name)
             if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
                 return
-        if open_here and not asked(self, WINDOW_TITLE, self._edits_text(open_here) + " Close the tab?", self._unsent_paths(open_here)):
+        if open_here and not asked(self, WINDOW_TITLE, self._edits_text(open_here) + _(" Close the tab?"), self._unsent_paths(open_here)):
             return
         for job in running:  # only now: every question came first
             self.queue.stop(job)
@@ -988,7 +990,7 @@ class TabsPart(WindowBase):
             return
         running = [job for job in self.queue.jobs if self._tab_of(job) is session and job.state in (*LINE, State.RUNNING)]
         if running:
-            text = (RECONNECT_UNFINISHED_TEXTS[0] if len(running) == 1 else RECONNECT_UNFINISHED_TEXTS[1]).format(count=len(running), name=connection.name)
+            text = RECONNECT_UNFINISHED_TEXTS.of(len(running)).format(count=len(running), name=connection.name)
             if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
                 return
             for job in running:

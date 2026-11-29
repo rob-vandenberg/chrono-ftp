@@ -47,14 +47,16 @@ from chrono_ftp.transfers.sidework import SideJob, SideWork, Step, on_this_compu
 from chrono_ftp.ui.startabort import aborted_text, finished_text
 from chrono_ftp.ui.comparedialog import CompareDialog
 from chrono_ftp.ui.filelist import FileList
-from chrono_ftp.ui.plaintext import counted, box_text, fitting
+from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import WindowBase
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowsynchronize.py 0.0.45"
+__version__ = "windowsynchronize.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: What a run on this computer says at its end comes from ui/startabort.py, shared with the paste of files (D-099)
 # v0.0.44: The window says "looking inside the files" where it said checksums
 # v0.0.44: An Abort pressed after the last step says it finished, because nothing was aborted
@@ -66,17 +68,16 @@ __version__ = "windowsynchronize.py 0.0.45"
 #          Differences (FF-01 to FF-14, D-038 changed, D-091 to D-096); review round 1: a scan can be stopped and leaves nothing
 #          running, and the question before a delete names the files and the folders apart and says a folder goes whole
 
-NO_FOLDER_TEXT: str = "Pick the other folder on this computer"
-NOTHING_TICKED_TEXT: str = "Nothing is ticked, so nothing was done."
-MARK_TEXT: str = "Mark Differences"
-ANOTHER_FOLDER_TEXT: str = "Synchronize with another folder on this computer…"
-MARK_TIP: str = "Marks the files of this folder that differ from, or are missing on, the other side. Nothing is copied."
-MARK_WHY_NO_TAB: str = "There is no live connection to compare with."
-MARKED_TEXT: str = "{count} of {folder} {differ} from the other side."
-NONE_MARKED_TEXT: str = "Nothing in {folder} differs from the other side."
-LOCAL_SIDE_WORDS: str = "the other folder"
-TO_THE_QUEUE_TEXT: str = "{count} went to the queue under the two panels; you can watch, pause and stop them there."
-ONE_TO_THE_QUEUE_TEXT: str = "1 thing went to the queue under the two panels; you can watch, pause and stop it there."
+NO_FOLDER_TEXT: str = _("Pick the other folder on this computer")
+NOTHING_TICKED_TEXT: str = _("Nothing is ticked, so nothing was done.")
+MARK_TEXT: str = _("Mark Differences")
+ANOTHER_FOLDER_TEXT: str = _("Synchronize with another folder on this computer…")
+MARK_TIP: str = _("Marks the files of this folder that differ from, or are missing on, the other side. Nothing is copied.")
+MARK_WHY_NO_TAB: str = _("There is no live connection to compare with.")
+MARKED_TEXT: Plural = Plural("{count} thing of {folder} differs from the other side.", "{count} things of {folder} differ from the other side.")
+NONE_MARKED_TEXT: str = _("Nothing in {folder} differs from the other side.")
+LOCAL_SIDE_WORDS: str = _("the other folder")
+TO_THE_QUEUE_TEXT: Plural = Plural("{count} thing went to the queue under the two panels; you can watch, pause and stop it there.", "{count} things went to the queue under the two panels; you can watch, pause and stop them there.")
 
 
 def _there_path(folder: str, row: Row, on_a_server: bool) -> str:
@@ -350,7 +351,7 @@ class SynchronizePart(WindowBase):
             self._add_side_job(session, side)
             queued += 1
         self._show_queue()  # the work went there, and the person can see that from the screen (D-097)
-        self.status.showMessage(ONE_TO_THE_QUEUE_TEXT if queued == 1 else TO_THE_QUEUE_TEXT.format(count=f"{queued} things"))
+        self.status.showMessage(TO_THE_QUEUE_TEXT.of(queued).format(count=queued))
         dialog.close()
 
     def _side_jobs(self, here_folder: str, there_folder: str, rows: list[Row], on_a_server: bool) -> list[SideJob]:
@@ -395,7 +396,7 @@ class SynchronizePart(WindowBase):
             return
         why = why_not_these_two(here_folder, there_folder)
         if why:
-            QMessageBox.information(self, "Synchronize", box_text(why))  # the run never starts: it would write a folder into itself
+            QMessageBox.information(self, _("Synchronize"), box_text(why))  # the run never starts: it would write a folder into itself
             return
         selected = tuple(entry.name for entry in self.local_side.selected_entries())
         dialog = CompareDialog(here_folder, there_folder, self, NO_CHECKSUM_LOCALLY_TEXT, self._start_options(), "", bool(selected), self.settings.mask_history, on_a_server=False)
@@ -524,11 +525,11 @@ class SynchronizePart(WindowBase):
             names = {row.name for row in rows if row.action != Action.NOTHING or row.reason}
             view.select_names(names)
             folder = fitting(shown_name(here_folder if side_name == LOCAL else there_folder), self)
-            self.status.showMessage(MARKED_TEXT.format(count=counted(len(names), "thing", "things"), folder=folder, differ="differs" if len(names) == 1 else "differ") if names else NONE_MARKED_TEXT.format(folder=folder))
+            self.status.showMessage(MARKED_TEXT.of(len(names)).format(count=len(names), folder=folder) if names else NONE_MARKED_TEXT.format(folder=folder))
 
         session.worker.submit(work, ready, lambda error: self.status.showMessage(shown_name(str(error))))
 
 
-NO_TIMESTAMPS_TEXT: str = "This connection can't set the date of a file on the server, so only dates on this computer could be set."
-NO_CHECKSUM_LOCALLY_TEXT: str = "Two folders on this computer are compared by date and size; looking inside the files is for a server."
-NOTHING_FOUND_TEXT: str = "The comparison was stopped."
+NO_TIMESTAMPS_TEXT: str = _("This connection can't set the date of a file on the server, so only dates on this computer could be set.")
+NO_CHECKSUM_LOCALLY_TEXT: str = _("Two folders on this computer are compared by date and size; looking inside the files is for a server.")
+NOTHING_FOUND_TEXT: str = _("The comparison was stopped.")

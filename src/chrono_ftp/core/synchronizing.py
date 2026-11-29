@@ -3,11 +3,13 @@ and the masks. They live here so the settings can keep them and the engine can w
 
 from dataclasses import dataclass
 from enum import Enum
+from chrono_ftp.core.language import N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "synchronizing.py 0.0.43"
+__version__ = "synchronizing.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.43: Initial: the directions, modes and criteria, and every choice of the Synchronize window, kept for next time (FF-01, FF-02,
 #          FF-08, FF-09, FF-11, D-091, D-092)
 
@@ -17,22 +19,22 @@ MOST_FILES_COUNTED: int = 100_000_000
 
 
 class Direction(Enum):
-    TO_THERE = "To the server"
-    TO_HERE = "To this computer"
-    BOTH = "Both ways"
+    TO_THERE = N_("To the server")
+    TO_HERE = N_("To this computer")
+    BOTH = N_("Both ways")
 
 
 class Mode(Enum):
-    SYNCHRONIZE = "Synchronize"  # what is new or newer is copied
-    MIRROR = "Mirror"  # the target becomes an exact copy: a newer file on the target is replaced too
-    TIMESTAMPS = "Timestamps only"  # files of the same size get the source's date; nothing is copied
+    SYNCHRONIZE = N_("Synchronize")  # what is new or newer is copied
+    MIRROR = N_("Mirror")  # the target becomes an exact copy: a newer file on the target is replaced too
+    TIMESTAMPS = N_("Timestamps only")  # files of the same size get the source's date; nothing is copied
 
 
 class Criterion(Enum):
-    DATE = "By date"
-    SIZE = "By size"
-    CHECKSUM = "By checksum"
-    NAME = "By name only"
+    DATE = N_("By date")
+    SIZE = N_("By size")
+    CHECKSUM = N_("By checksum")
+    NAME = N_("By name only")
 
 
 @dataclass(frozen=True)

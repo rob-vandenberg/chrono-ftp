@@ -7,11 +7,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from chrono_ftp.connections.base import OLD_SUFFIX
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "copyplan.py 0.0.45"
+__version__ = "copyplan.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: Review round 3: each step of a replacing copy says what really failed, and a copy that can't be put back says where the
 #          person's own data is, in words, never as a raw error of the system (OR-23)
 # v0.0.45: Review round 2: a copy that replaces something is made under a name of our own and put in place only once it is whole,
@@ -20,20 +22,20 @@ __version__ = "copyplan.py 0.0.45"
 #          taken, a file onto a folder or a folder onto a file, a folder into itself, and a file that is gone (FI-03, D-099)
 
 NEW_SUFFIX: str = ".chrono-ftp-new"  # a copy that is to replace something carries this name until it is whole (FI-03, G-2)
-BUSY_NEW_TEXT: str = "the name {path}, which Chrono FTP needs while it makes this copy, is taken"
-BUSY_OLD_TEXT: str = "an earlier copy of {name} did not finish, so your own {name} is here under the name {path}: rename it back to {name}, or remove it, and try again; nothing of it was lost"
-NOT_MOVED_ASIDE_TEXT: str = "it could not be moved out of the way, so nothing was copied over it: what you had is untouched"
-NOT_IN_PLACE_TEXT: str = "the copy could not be put in its place, so nothing was copied over it: what you had is back where it was, untouched"
-BOTH_FAILED_TEXT: str = "the copy could not be put in its place, and what you had could not be put back either; nothing of it is lost: it is here under the name {path}"
-OLD_STAYS_TEXT: str = "The copy is in place. What was there could not be removed and stays next to it as {path}."
+BUSY_NEW_TEXT: str = _("the name {path}, which Chrono FTP needs while it makes this copy, is taken")
+BUSY_OLD_TEXT: str = _("an earlier copy of {name} did not finish, so your own {name} is here under the name {path}: rename it back to {name}, or remove it, and try again; nothing of it was lost")
+NOT_MOVED_ASIDE_TEXT: str = _("it could not be moved out of the way, so nothing was copied over it: what you had is untouched")
+NOT_IN_PLACE_TEXT: str = _("the copy could not be put in its place, so nothing was copied over it: what you had is back where it was, untouched")
+BOTH_FAILED_TEXT: str = _("the copy could not be put in its place, and what you had could not be put back either; nothing of it is lost: it is here under the name {path}")
+OLD_STAYS_TEXT: str = _("The copy is in place. What was there could not be removed and stays next to it as {path}.")
 COPY_NAME: str = "{stem} (copy){suffix}"  # a copy next to the file it was made from, as a person would name it
 NUMBERED_NAME: str = "{stem} (copy {number}){suffix}"
 MOST_TRIES: int = 1000  # after this many taken names the person is told instead of the program looking forever
-INTO_ITSELF_TEXT: str = "a folder can't be copied into itself"
-GONE_TEXT: str = "it is no longer there"
-NO_FREE_NAME_TEXT: str = "there are already a thousand copies of this name here"
-FOLDER_IN_THE_WAY_TEXT: str = "a folder with this name is there, and a file can never be written into a folder"
-FILE_IN_THE_WAY_TEXT: str = "a file with this name is there, and a folder can never take the place of a file"
+INTO_ITSELF_TEXT: str = _("a folder can't be copied into itself")
+GONE_TEXT: str = _("it is no longer there")
+NO_FREE_NAME_TEXT: str = _("there are already a thousand copies of this name here")
+FOLDER_IN_THE_WAY_TEXT: str = _("a folder with this name is there, and a file can never be written into a folder")
+FILE_IN_THE_WAY_TEXT: str = _("a file with this name is there, and a folder can never take the place of a file")
 
 Kind = bool | None  # what is at a name in the folder it goes into: None nothing, True a folder, False a file
 

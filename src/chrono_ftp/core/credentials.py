@@ -4,11 +4,13 @@ import keyring
 import keyring.errors
 
 from chrono_ftp.core.errors import CredentialError
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "credentials.py 0.0.53"
+__version__ = "credentials.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: A connection may have a password for its proxy and one for its jump host as well as its own; each is stored under a name of
 #          its own, and all three move, are copied and go away together (FK-03, FK-04, OR-19)
 # v0.0.5: Initial: the thin door to the credential store (OR-19)
@@ -18,7 +20,7 @@ PROXY: str = "proxy"  # the password of the proxy this connection goes through (
 JUMP: str = "jump"  # the password of the jump host this connection goes through (FK-04)
 SEPARATOR: str = "\x1f"  # between the name of a connection and which of its passwords this is; no name a person types holds it
 EXTRAS: tuple[str, ...] = (PROXY, JUMP)
-UNREACHABLE_TEXT: str = "The password store is not available right now, so the password was not stored."
+UNREACHABLE_TEXT: str = _("The password store is not available right now, so the password was not stored.")
 
 
 class CredentialStore(Protocol):

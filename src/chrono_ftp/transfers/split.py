@@ -10,11 +10,13 @@ from chrono_ftp.connections.base import Limit, Progress, RemoteConnection, limit
 from chrono_ftp.core.errors import ConnectionLost, NoMoreLogins, RemoteActionFailed, TransferInterrupted
 from chrono_ftp.core.transferoptions import TransferOptions
 from chrono_ftp.transfers.job import Stopped
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "split.py 0.0.13"
+__version__ = "split.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.13: Initial (FC-05): which file is split, its ranges still to do, the ranges confirmed, and the parts that move them; only drops
 #          in a row end a part; a piece given back after the other parts ended is finished by the item's own login
 
@@ -23,7 +25,7 @@ MOST_PARTS: int = 4  # connections for one file at most, its own included
 PIECES_PER_PART: int = 2  # the work is cut finer than the parts, so a part that ends early takes on what is left
 SMALLEST_PIECE: int = 1024 * 1024
 TRIES_PER_PART: int = 2  # a part whose line drops this often in a row, without a piece done between, leaves the rest to the others
-NOT_FINISHED_TEXT: str = "The transfer did not finish."
+NOT_FINISHED_TEXT: str = _("The transfer did not finish.")
 
 Move = Callable[[RemoteConnection, int, int, Progress, Limit], None]  # one range [start, end) over a connection
 

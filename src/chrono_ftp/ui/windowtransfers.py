@@ -23,11 +23,13 @@ from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.transferdialog import TransferDialog, agreed_to_make, made_now
 from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text, fitting
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtransfers.py 0.0.45"
+__version__ = "windowtransfers.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: A job that ended may be a copy on its way from one server to another, which then goes on (FI-03)
 # v0.0.41: A transfer starts with the first preset whose rules fit its host, user and folders, also without the transfer window; the
 #          window names it and offers the others (FD-04), ~ in its folder rules being the home folder of each side; the masks used are
@@ -58,23 +60,23 @@ __version__ = "windowtransfers.py 0.0.45"
 # v0.0.11: Initial: moved here from mainwindow.py, unchanged (D-041)
 
 
-IS_A_FILE_TEXT: str = "{folder} on the server of {connection} is a file, not a folder, so nothing was sent. Please choose a folder."
-DROP_TEXTS: tuple[str, str] = ("1 item", "{count} items")
-UPLOAD_DROP_TEXT: str = "Upload {items} to {folder} on the server?"
-DOWNLOAD_DROP_TEXT: str = "Download {items} to {folder} on this computer?"
-UPLOAD_MOVE_TEXT: str = "Move {items} to {folder} on the server? Each is removed from this computer once it arrived."
-DOWNLOAD_MOVE_TEXT: str = "Move {items} to {folder} on this computer? Each is removed from the server once it arrived."
-MISSING: str = "missing"
-A_FILE: str = "file"
-A_FOLDER: str = "folder"
-UNKNOWN: str = "unknown"
-NO_FOLDER_YET_TEXT: str = "This folder isn't on the server of {connection} yet:\n{folder}\n\nMake it?"
-IS_A_FILE_HERE_TEXT: str = "{folder} on this computer is a file, not a folder, so nothing was fetched. Please choose a folder."
-LINK_NOWHERE_HERE_TEXT: str = "{folder} on this computer is a link that leads nowhere, so nothing was fetched. Please choose a folder."
-LINK_CLOSED_HERE_TEXT: str = "{folder} on this computer is a link to a place that can't be opened here, so nothing was fetched. Please choose a folder."
-NOT_A_FOLDER_HERE_TEXT: str = "{folder} on this computer is not a folder, so nothing was fetched. Please choose a folder."
-CANT_LOOK_HERE_TEXT: str = "{folder} on this computer can't be looked at ({reason}), so nothing was fetched."
-NOT_CONNECTED_TEXT: str = "The connection to the server is lost, so its folders can't be shown. Reconnect and try again."
+IS_A_FILE_TEXT: str = _("{folder} on the server of {connection} is a file, not a folder, so nothing was sent. Please choose a folder.")
+DROP_TEXTS: Plural = Plural("{count} item", "{count} items")
+UPLOAD_DROP_TEXT: str = _("Upload {items} to {folder} on the server?")
+DOWNLOAD_DROP_TEXT: str = _("Download {items} to {folder} on this computer?")
+UPLOAD_MOVE_TEXT: str = _("Move {items} to {folder} on the server? Each is removed from this computer once it arrived.")
+DOWNLOAD_MOVE_TEXT: str = _("Move {items} to {folder} on this computer? Each is removed from the server once it arrived.")
+MISSING: str = _("missing")
+A_FILE: str = _("file")
+A_FOLDER: str = _("folder")
+UNKNOWN: str = _("unknown")
+NO_FOLDER_YET_TEXT: str = _("This folder isn't on the server of {connection} yet:\n{folder}\n\nMake it?")
+IS_A_FILE_HERE_TEXT: str = _("{folder} on this computer is a file, not a folder, so nothing was fetched. Please choose a folder.")
+LINK_NOWHERE_HERE_TEXT: str = _("{folder} on this computer is a link that leads nowhere, so nothing was fetched. Please choose a folder.")
+LINK_CLOSED_HERE_TEXT: str = _("{folder} on this computer is a link to a place that can't be opened here, so nothing was fetched. Please choose a folder.")
+NOT_A_FOLDER_HERE_TEXT: str = _("{folder} on this computer is not a folder, so nothing was fetched. Please choose a folder.")
+CANT_LOOK_HERE_TEXT: str = _("{folder} on this computer can't be looked at ({reason}), so nothing was fetched.")
+NOT_CONNECTED_TEXT: str = _("The connection to the server is lost, so its folders can't be shown. Reconnect and try again.")
 
 
 class FolderMissing(RemoteActionFailed):
@@ -183,7 +185,7 @@ class TransfersPart(WindowBase):
         options, reasons = options_of(wanted)  # what will happen
         window_wanted = self.settings.show_transfer_window and (self.settings.confirm_drop or not dropped)
         if not window_wanted and (move or (dropped and self.settings.confirm_drop)):
-            count = DROP_TEXTS[0] if len(sources) == 1 else DROP_TEXTS[1].format(count=len(sources))
+            count = DROP_TEXTS.of(len(sources)).format(count=len(sources))
             texts = (UPLOAD_MOVE_TEXT, DOWNLOAD_MOVE_TEXT) if move else (UPLOAD_DROP_TEXT, DOWNLOAD_DROP_TEXT)
             text = (texts[0] if upload else texts[1]).format(items=count, folder=fitting(shown_name(target), self))
             if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
@@ -282,7 +284,7 @@ class TransfersPart(WindowBase):
             self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
 
     def _pick_local_folder(self, start: str) -> str | None:
-        chosen = QFileDialog.getExistingDirectory(self, "Download to", start if os.path.isdir(start) else self.local_side.folder)
+        chosen = QFileDialog.getExistingDirectory(self, _("Download to"), start if os.path.isdir(start) else self.local_side.folder)
         return chosen or None
 
     def _pick_remote_folder(self, session: Session, start: str) -> str | None:

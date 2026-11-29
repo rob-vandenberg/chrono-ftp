@@ -15,11 +15,13 @@ from chrono_ftp.core.errors import LocalActionFailed
 from chrono_ftp.core.masks import EVERYTHING, Mask, MaskError, fits, named, parse
 from chrono_ftp.core.transferoptions import AUTOMATIC, BINARY, CASE_FIRST_UPPER, CASE_LOWER, CASE_UPPER, TEXT, TransferOptions
 from chrono_ftp.transfers.job import Stopped
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "conversion.py 0.0.56"
+__version__ = "conversion.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.56: Whether the program that left a copy behind still runs is asked of this computer, never by sending it a signal, because on
 #          Windows that ends the process instead of asking (FW-10, OR-15)
 # v0.0.41: Initial: what passes the file mask, hidden files and empty folders (FD-01); text files and their line endings, block by
@@ -39,8 +41,8 @@ CONVERTED_FOLDER: str = "converted"
 TEXT_COPY_SOURCE: str = "converted text"  # the note of a converted copy next to its part: it is never continued, only tidied
 MOST_COPY_NAMES: int = 100
 FOREIGN_CHARACTERS: str = '\\:*?"<>|'  # what other systems (Windows, a memory stick) can't hold in a name
-NO_COPY_TEXT: str = "Chrono FTP could not convert the line endings of {name} on this computer ({reason}), so it was not {done}."
-BAD_MASK_TEXT: str = "The file mask of this transfer can't be read, so nothing was sent: {why}"
+NO_COPY_TEXT: str = _("Chrono FTP could not convert the line endings of {name} on this computer ({reason}), so it was not {done}.")
+BAD_MASK_TEXT: str = _("The file mask of this transfer can't be read, so nothing was sent: {why}")
 
 
 class Passing:
@@ -233,7 +235,7 @@ def _free_copy(part: str) -> tuple[str, str]:
         if parts.claim(key, parts.PartRecord(TEXT_COPY_SOURCE, 0, 0.0, 0)) is False:
             continue  # another Chrono FTP took it this moment
         return copy, key
-    raise OSError(errno.EEXIST, "every name for the converted copy is taken")
+    raise OSError(errno.EEXIST, _("every name for the converted copy is taken"))
 
 
 def convert_fetched(part: str, name: str, remove_bom: bool, stop: threading.Event | None = None) -> int:

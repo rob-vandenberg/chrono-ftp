@@ -5,9 +5,10 @@ import tomllib
 from pathlib import Path
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_layers.py 0.0.1"
+__version__ = "test_layers.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Only modules count: the folder of the translations holds data (D-112)
 # v0.0.1: Initial skeleton
 
 PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
@@ -30,7 +31,7 @@ def test_every_module_of_the_program_is_in_a_layer() -> None:
     layers = settings["tool"]["importlinter"]["contracts"][0]["layers"]
     listed = {name.strip().removeprefix("chrono_ftp.") for line in layers for name in line.split("|")}
     package = PROJECT_ROOT / "src" / "chrono_ftp"
-    found = {path.stem for path in package.iterdir() if path.name not in {"__init__.py", "__pycache__", "py.typed"}}
+    found = {path.stem for path in package.iterdir() if (path.is_dir() and (path / "__init__.py").exists()) or (path.suffix == ".py" and path.name != "__init__.py")}  # modules only: translations/ holds data (D-112)
     assert found == listed
 
 

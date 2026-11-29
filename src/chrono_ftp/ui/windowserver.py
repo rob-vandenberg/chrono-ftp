@@ -19,11 +19,13 @@ from chrono_ftp.ui.searchdialog import SearchDialog
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import NOT_A_NAME_TEXT, WindowBase
 from chrono_ftp.ui.plaintext import box_text, fitting
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowserver.py 0.0.56"
+__version__ = "windowserver.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.56: The terminal opens on Windows as well: ssh is given a console window of its own, since Chrono FTP has none (D-108)
 # v0.0.43: Synchronize moved to windowsynchronize.py, where it became the checklist window of block FF (FF-04, D-041)
 # v0.0.42: Compare Contents in Synchronize: the checksum step through the best way the connection offers, also without a shell where
@@ -47,14 +49,14 @@ class ServerPart(WindowBase):
         if screen is None or len(screen[2]) != 1:
             return
         session, folder, chosen = screen
-        name = self._ask_text("Rename", "New name", shown_name(chosen[0].name))
+        name = self._ask_text(_("Rename"), _("New name"), shown_name(chosen[0].name))
         if name == shown_name(chosen[0].name).strip():
             return
         if name and not safe_name(name):
-            QMessageBox.information(self, "Rename", box_text(NOT_A_NAME_TEXT))
+            QMessageBox.information(self, _("Rename"), box_text(NOT_A_NAME_TEXT))
             return
         if name and name in {entry.name for entry in session.entries}:
-            QMessageBox.information(self, "Rename", box_text(commands.TARGET_EXISTS_TEXT))
+            QMessageBox.information(self, _("Rename"), box_text(commands.TARGET_EXISTS_TEXT))
             return
         if name:
             old, new = joined(folder, chosen[0].name), joined(folder, name)
@@ -65,7 +67,7 @@ class ServerPart(WindowBase):
         if screen is None or not screen[2]:
             return
         session, folder, chosen = screen
-        target = self._ask_text("Move", "Folder on the server to move to", shown_name(folder))
+        target = self._ask_text(_("Move"), _("Folder on the server to move to"), shown_name(folder))
         if target:
             self._move_into(session, folder, chosen, target)
 
@@ -93,7 +95,7 @@ class ServerPart(WindowBase):
             return
         session, folder, chosen = screen
         names = ", ".join(fitting(shown_name(entry.name), self) for entry in chosen)
-        if self.settings.confirm_delete and QMessageBox.question(self, "Delete", box_text(f"Delete in {fitting(shown_name(folder), self)} on the server: {names}?")) != QMessageBox.StandardButton.Yes:
+        if self.settings.confirm_delete and QMessageBox.question(self, _("Delete"), box_text(_("Delete in {folder} on the server: {names}?").format(folder=fitting(shown_name(folder), self), names=names))) != QMessageBox.StandardButton.Yes:
             return  # asked unless the person switched it off in Settings, Confirmations (FP-01)
 
         finished: list[str] = []  # a refusal halfway: what went before it is gone all the same
@@ -116,7 +118,7 @@ class ServerPart(WindowBase):
         def find(pattern: str) -> None:
             remote = session.remote
             if remote is None:
-                dialog.show_failure("The connection is closed.")
+                dialog.show_failure(_("The connection is closed."))
                 return
 
             def show(found: list[str]) -> None:

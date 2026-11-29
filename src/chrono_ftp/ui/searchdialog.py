@@ -3,16 +3,18 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidg
 
 from chrono_ftp.connections.base import shown_name
 from chrono_ftp.ui.plaintext import plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "searchdialog.py 0.0.12"
+__version__ = "searchdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.12: The folder in the status line is shown as written, never read as HTML
 # v0.0.6: A result keeps its real path, whatever the screen can show of it
 # v0.0.5: Initial: search for files on the server; the search itself runs there (D-015)
 
-WINDOW_TITLE: str = "Find files"
+WINDOW_TITLE: str = _("Find files")
 WIDTH: int = 640
 HEIGHT: int = 420
 
@@ -26,8 +28,8 @@ class SearchDialog(QDialog):
         self.setWindowTitle(WINDOW_TITLE)
         self.resize(WIDTH, HEIGHT)
         self.pattern = QLineEdit("*")
-        self.find_button = QPushButton("Find")
-        self.status = plain_label(f"Searching below {shown_name(folder)}")
+        self.find_button = QPushButton(_("Find"))
+        self.status = plain_label(_("Searching below {folder}").format(folder=shown_name(folder)))
         self.paths: list[str] = []
         self.results = QListWidget()
         row = QHBoxLayout()
@@ -44,7 +46,7 @@ class SearchDialog(QDialog):
     def _find(self) -> None:
         if self.pattern.text().strip() and self.find_button.isEnabled():
             self.find_button.setEnabled(False)
-            self.status.setText("Searching on the server")
+            self.status.setText(_("Searching on the server"))
             self.results.clear()
             self.search_requested.emit(self.pattern.text().strip())
 

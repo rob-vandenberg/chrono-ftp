@@ -22,11 +22,13 @@ from chrono_ftp.core.addresses import shortened
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.logrules import DEBUG
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LoginRefused, NameTaken, NoMoreLogins, RefusedForNow, RemoteActionFailed, TransferInterrupted
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "ftp.py 0.0.58"
+__version__ = "ftp.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.58: A server that greeted and then ended the login is never told as one that could not be reached (D-111)
 # v0.0.53: The kinds of identity a server can show are named from connections/base.py (FK-08)
 # v0.0.47: A connection that is in no list logs under a name of its own, so a tab from a pasted address never writes into the log of a
@@ -70,41 +72,41 @@ __version__ = "ftp.py 0.0.58"
 
 SECONDS: float = 30.0
 BLOCK_SIZE: int = 64 * 1024
-NOT_REACHED_TEXT: str = "The server could not be reached. Please check the host and the port."
+NOT_REACHED_TEXT: str = _("The server could not be reached. Please check the host and the port.")
 # The server greeted, so the host and the port are right; what is known is said, and nothing more (D-111, OR-23)
-CLOSED_TEXT: str = "The server ended the connection during the login without saying why."
-CLOSED_SAID_TEXT: str = "The server ended the connection during the login: {said}"
-STOPPED_TEXT: str = "The server answered, then stopped answering during the login."
-UNEXPECTED_TEXT: str = "The server answered the login in a way Chrono FTP did not expect: {said}"
-TLS_FAILED_TEXT: str = "The server answered, but the encrypted connection (TLS) with it could not be set up: {said}"
-SHORT_RANGE_TEXT: str = "The file on the server ended earlier than its size said while it was being fetched."
-NO_MORE_LOGINS_TEXT: str = "The server takes no more connections at the moment. Please try again a little later."
-LOGIN_TEXT: str = "The server did not accept this login. Please check the user and password."
-NO_LISTING_TEXT: str = "This server does not offer the modern folder listing (MLSD) that Chrono FTP needs."
+CLOSED_TEXT: str = _("The server ended the connection during the login without saying why.")
+CLOSED_SAID_TEXT: str = _("The server ended the connection during the login: {said}")
+STOPPED_TEXT: str = _("The server answered, then stopped answering during the login.")
+UNEXPECTED_TEXT: str = _("The server answered the login in a way Chrono FTP did not expect: {said}")
+TLS_FAILED_TEXT: str = _("The server answered, but the encrypted connection (TLS) with it could not be set up: {said}")
+SHORT_RANGE_TEXT: str = _("The file on the server ended earlier than its size said while it was being fetched.")
+NO_MORE_LOGINS_TEXT: str = _("The server takes no more connections at the moment. Please try again a little later.")
+LOGIN_TEXT: str = _("The server did not accept this login. Please check the user and password.")
+NO_LISTING_TEXT: str = _("This server does not offer the modern folder listing (MLSD) that Chrono FTP needs.")
 PLAIN: str = "plain"
-CHANGED_TEXT: str = "This server's certificate has changed since you trusted it, so Chrono FTP did not connect."
-NOT_ENCRYPTED_TEXT: str = "This server does not offer encryption, so your password and files would travel readable over the network."
-NO_LONGER_ENCRYPTED_TEXT: str = "This server used to offer encryption and no longer does, so Chrono FTP did not connect."
+CHANGED_TEXT: str = _("This server's certificate has changed since you trusted it, so Chrono FTP did not connect.")
+NOT_ENCRYPTED_TEXT: str = _("This server does not offer encryption, so your password and files would travel readable over the network.")
+NO_LONGER_ENCRYPTED_TEXT: str = _("This server used to offer encryption and no longer does, so Chrono FTP did not connect.")
 NAMES_ENCODING: str = "chrono-ftp-names"
 DETAILS_COMMAND: str = "OPTS MLST type;size;modify;unix.mode;unix.owner;unix.group;"
 SIZE_PATTERN: re.Pattern[str] = re.compile(r"[0-9]{1,18}")
-LOST_TEXT: str = "The connection to the server was lost."
-INTERRUPTED_TEXT: str = "The data connection for this file broke off on the way."
-PART_NOT_AS_LEFT_TEXT: str = "The unfinished copy on the server is not as it was left, so it starts again from the beginning."
-BUSY_TEXT: str = "The server can't use this file right now ({reply}). The other files go on; you can send this one again later."
+LOST_TEXT: str = _("The connection to the server was lost.")
+INTERRUPTED_TEXT: str = _("The data connection for this file broke off on the way.")
+PART_NOT_AS_LEFT_TEXT: str = _("The unfinished copy on the server is not as it was left, so it starts again from the beginning.")
+BUSY_TEXT: str = _("The server can't use this file right now ({reply}). The other files go on; you can send this one again later.")
 SITE_COMMANDS: frozenset[str] = frozenset({"CHMOD", "CHOWN", "CHGRP", "CPFR", "CPTO", "SYMLINK", "UTIME", "MKDIR", "RMDIR", "UMASK", "IDLE", "MD5", "SHA1"})
 AVBL_REPLY: re.Pattern[str] = re.compile(r"213\s+([0-9]{1,18})\s*")
 HASH_NAMES: dict[str, str] = {"MD5": "md5", "SHA-1": "sha1", "SHA-224": "sha224", "SHA-256": "sha256", "SHA-384": "sha384", "SHA-512": "sha512"}  # HASH names (IANA) to ours
 CHECKSUM_COMMANDS: tuple[tuple[str, str], ...] = (("XSHA256", "sha256"), ("XSHA512", "sha512"), ("XSHA1", "sha1"), ("XMD5", "md5"), ("MD5", "md5"))  # older commands, one per algorithm
 HASH_SECONDS: float = 3600.0  # the server reads the whole file before it answers
 STOP_STEP_SECONDS: float = 0.2  # a checksum looks this often whether it is to stop
-OTHER_HASH_TEXT: str = "This server computed a {used} checksum instead of {wanted}."
-ODD_HASH_TEXT: str = "The server's answer was not a checksum: {reply}"
+OTHER_HASH_TEXT: str = _("This server computed a {used} checksum instead of {wanted}.")
+ODD_HASH_TEXT: str = _("The server's answer was not a checksum: {reply}")
 FTP_ERRORS: tuple[type[BaseException], ...] = (ftplib.Error, OSError, EOFError, ValueError)
 LOST_ERRORS: tuple[type[BaseException], ...] = (EOFError, ConnectionError, TimeoutError)
 
 
-ODD_NAME_TEXT: str = "This name holds a line break, which FTP can't carry, so this item was left as it is."
+ODD_NAME_TEXT: str = _("This name holds a line break, which FTP can't carry, so this item was left as it is.")
 
 
 def _refusal(error: BaseException, fallback: str) -> str:
@@ -188,21 +190,21 @@ class _TlsFtp(_LoggedFtp, ftplib.FTP_TLS):
             conn = self.context.wrap_socket(conn, server_hostname=self.host, session=self.sock.session)  # pyrefly: ignore[missing-attribute]
             if self.trusted_certificate is not None and conn.getpeercert(binary_form=True) != self.trusted_certificate:
                 conn.close()
-                raise ssl.SSLError("The data connection showed another certificate.")
+                raise ssl.SSLError(_("The data connection showed another certificate."))
         return conn, size
 
 
 def certificate_lines(certificate: bytes) -> list[tuple[str, str]]:
     """What the TLS certificate says of itself; a certificate that can't be read gives its fingerprint alone (OR-15)."""
     digest = hashlib.sha256(certificate).hexdigest()
-    fingerprint = ("Fingerprint (SHA-256)", ":".join(digest[place : place + 2] for place in range(0, len(digest), 2)))
+    fingerprint = (_("Fingerprint (SHA-256)"), ":".join(digest[place : place + 2] for place in range(0, len(digest), 2)))
     try:
         read = x509.load_der_x509_certificate(certificate)
         return [
-            ("Issued to", read.subject.rfc4514_string()),
-            ("Issued by", read.issuer.rfc4514_string()),
-            ("Valid from", read.not_valid_before_utc.strftime("%Y-%m-%d %H:%M UTC")),
-            ("Valid until", read.not_valid_after_utc.strftime("%Y-%m-%d %H:%M UTC")),
+            (_("Issued to"), read.subject.rfc4514_string()),
+            (_("Issued by"), read.issuer.rfc4514_string()),
+            (_("Valid from"), read.not_valid_before_utc.strftime("%Y-%m-%d %H:%M UTC")),
+            (_("Valid until"), read.not_valid_after_utc.strftime("%Y-%m-%d %H:%M UTC")),
             fingerprint,
         ]
     except ValueError:
@@ -490,7 +492,7 @@ class FtpConnection(RemoteConnection):
                 raise ConnectionLost(LOST_TEXT) from error
             self._afresh = False
         if self._ftp is None:
-            raise RemoteActionFailed("The connection is closed.")
+            raise RemoteActionFailed(_("The connection is closed."))
         return self._ftp
 
     @override
@@ -514,7 +516,7 @@ class FtpConnection(RemoteConnection):
             except LOST_ERRORS as error:
                 raise ConnectionLost(LOST_TEXT) from error
             except FTP_ERRORS as error:
-                raise RemoteActionFailed("The server did not answer.") from error
+                raise RemoteActionFailed(_("The server did not answer.")) from error
 
     @override
     def list_folder(self, path: str) -> list[RemoteEntry]:
@@ -537,7 +539,7 @@ class FtpConnection(RemoteConnection):
             except LOST_ERRORS as error:
                 raise ConnectionLost(LOST_TEXT) from error
             except FTP_ERRORS as error:
-                raise RemoteActionFailed("The server did not answer.") from error
+                raise RemoteActionFailed(_("The server did not answer.")) from error
         entries = [entry for name, facts in found if (entry := entry_from(name, facts)) is not None]
         left_out = [name for name, facts in found if facts.get("type", "").lower() not in ("cdir", "pdir") and name not in (".", "..") and not safe_name(name)]
         log_listing(self.log, entries, left_out)
@@ -552,7 +554,7 @@ class FtpConnection(RemoteConnection):
             except LOST_ERRORS as error:
                 raise ConnectionLost(LOST_TEXT) from error
             except FTP_ERRORS as error:
-                raise RemoteActionFailed(_refusal(error, "The server refused this action.")) from error
+                raise RemoteActionFailed(_refusal(error, _("The server refused this action."))) from error
 
     @override
     def rename(self, old: str, new: str) -> None:
@@ -562,7 +564,7 @@ class FtpConnection(RemoteConnection):
             except LOST_ERRORS as error:
                 raise ConnectionLost(LOST_TEXT) from error
             except FTP_ERRORS as error:
-                raise RemoteActionFailed(_refusal(error, "The server refused this action.")) from error
+                raise RemoteActionFailed(_refusal(error, _("The server refused this action."))) from error
         moved = self._kept(old)
         self._keep(old, None)
         name = new.rsplit("/", 1)[-1]
@@ -891,7 +893,7 @@ class FtpConnection(RemoteConnection):
             self._start_afresh()
             raise TransferInterrupted(INTERRUPTED_TEXT) from error
         except FTP_ERRORS as error:
-            raise (ContinuationRefused if continued else RemoteActionFailed)(_refusal(error, "The transfer did not finish.")) from error
+            raise (ContinuationRefused if continued else RemoteActionFailed)(_refusal(error, _("The transfer did not finish."))) from error
         except BaseException:
             self._start_afresh()
             raise
@@ -997,7 +999,7 @@ class FtpConnection(RemoteConnection):
             except LOST_ERRORS as error:
                 raise ConnectionLost(LOST_TEXT) from error
             except FTP_ERRORS as error:
-                raise RemoteActionFailed(_refusal(error, "The server did not answer.")) from error
+                raise RemoteActionFailed(_refusal(error, _("The server did not answer."))) from error
             welcome = " ".join(line[4:].strip() for line in (session.welcome or "").splitlines() if line[4:].strip())
             sock = session.sock
         software = ", ".join(part for part in (welcome, system) if part)
@@ -1007,11 +1009,11 @@ class FtpConnection(RemoteConnection):
             cipher = sock.cipher()
             encryption.append(("TLS version", sock.version() or ""))
             if cipher is not None:
-                encryption.append(("Cipher", f"{cipher[0]} ({cipher[2]} bits)"))
+                encryption.append((_("Cipher"), f"{cipher[0]} ({cipher[2]} bits)"))
             certificate = sock.getpeercert(binary_form=True)
             if certificate:
                 identity.extend(certificate_lines(certificate))
-        protocol = "FTP over TLS" if isinstance(sock, ssl.SSLSocket) else "FTP, not encrypted"
+        protocol = "FTP over TLS" if isinstance(sock, ssl.SSLSocket) else _("FTP, not encrypted")
         offers = tuple(sorted(self._features)) + tuple(f"SITE {command}" for command in self._site)
         return ServerInfo(protocol, software, tuple(encryption), tuple(identity), offers)
 
@@ -1064,7 +1066,7 @@ class FtpConnection(RemoteConnection):
                     return None
                 if isinstance(error, LOST_ERRORS):
                     raise ConnectionLost(LOST_TEXT) from error
-                raise RemoteActionFailed(_refusal(error, "The server refused to compute this checksum.")) from error
+                raise RemoteActionFailed(_refusal(error, _("The server refused to compute this checksum."))) from error
             finally:
                 answered.set()
                 watcher.join()

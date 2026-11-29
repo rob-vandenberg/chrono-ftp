@@ -12,27 +12,29 @@ from pathlib import Path
 from chrono_ftp.connections.base import RemoteConnection, parent_of
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, RemoteActionFailed
 from chrono_ftp.transfers.job import Job, Stopped
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "sidework.py 0.0.43"
+__version__ = "sidework.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.43: Initial: the deletes, moves, dates and local copies of Apply, each as one item of the queue (FF-10, D-095)
 
-TARGET_EXISTS_TEXT: str = "There is already something with this name there, so nothing was moved."
-TARGET_IS_A_LINK_TEXT: str = "There is a link with this name there, so nothing was copied: a copy would write into whatever it leads to."
-PART_DONE_TEXT: str = "{done} of {count} were done; {failed} could not be: {why}"
-NONE_DONE_TEXT: str = "None of these {count} could be done: {why}"
-NOT_A_FOLDER_TEXT: str = "a folder is in the way of this name"
+TARGET_EXISTS_TEXT: str = _("There is already something with this name there, so nothing was moved.")
+TARGET_IS_A_LINK_TEXT: str = _("There is a link with this name there, so nothing was copied: a copy would write into whatever it leads to.")
+PART_DONE_TEXT: str = _("{done} of {count} were done; {failed} could not be: {why}")
+NONE_DONE_TEXT: str = _("None of these {count} could be done: {why}")
+NOT_A_FOLDER_TEXT: str = _("a folder is in the way of this name")
 
 
 class SideWork(Enum):
     """What one item of this kind does. The text names the one action it does (OR-20)."""
 
-    DELETE = "Delete"
-    MOVE = "Move"
-    TOUCH = "Set the date"
-    COPY = "Copy"
+    DELETE = N_("Delete")
+    MOVE = N_("Move")
+    TOUCH = N_("Set the date")
+    COPY = N_("Copy")
 
 
 @dataclass(frozen=True)
@@ -97,7 +99,7 @@ def _on_the_server(connection: RemoteConnection, work: SideWork, step: Step) -> 
         _make_remote_folders(connection, step.target)
         connection.rename(step.path, step.target)
         return
-    raise RemoteActionFailed(f"{work.value} is not done on the server here.")
+    raise RemoteActionFailed(_("{work} is not done on the server here.").format(work=_(work.value)))
 
 
 def on_this_computer(work: SideWork, step: Step) -> None:

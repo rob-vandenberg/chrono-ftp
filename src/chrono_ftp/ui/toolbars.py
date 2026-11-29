@@ -11,21 +11,23 @@ from PySide6.QtWidgets import QMenu, QToolBar, QToolButton, QWidget
 
 from chrono_ftp.config.settings import ICON_SIZES, LARGE, MEDIUM, SMALL, ToolbarChoices
 from chrono_ftp.ui.menus import open_menu
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "toolbars.py 0.0.39"
+__version__ = "toolbars.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.39: Initial: show or hide each toolbar, three icon sizes, text under chosen buttons, restore the standard layout (FQ-03, D-071)
 
 SIZE_FACTORS: dict[str, float] = {SMALL: 0.75, MEDIUM: 1.0, LARGE: 1.5}  # medium is the size each toolbar had before block FQ
-SIZE_TEXTS: dict[str, str] = {SMALL: "Small Icons", MEDIUM: "Medium Icons", LARGE: "Large Icons"}
-TEXT_UNDER_TEXT: str = "Text under this button"
-TEXT_UNDER_TIP: str = "Show the name of this button under its icon"
-NO_BUTTON_TIP: str = "Right-click a button to choose this for that button"
-RESTORE_TEXT: str = "Restore the standard layout"
-RESTORE_TIP: str = "Every toolbar shown, medium icons, and no text under the buttons that have none at first"
-SHOW_TIP: str = "Show or hide this toolbar; its keys keep working while it is hidden"
+SIZE_TEXTS: dict[str, str] = {SMALL: _("Small Icons"), MEDIUM: _("Medium Icons"), LARGE: _("Large Icons")}
+TEXT_UNDER_TEXT: str = _("Text under this button")
+TEXT_UNDER_TIP: str = _("Show the name of this button under its icon")
+NO_BUTTON_TIP: str = _("Right-click a button to choose this for that button")
+RESTORE_TEXT: str = _("Restore the standard layout")
+RESTORE_TIP: str = _("Every toolbar shown, medium icons, and no text under the buttons that have none at first")
+SHOW_TIP: str = _("Show or hide this toolbar; its keys keep working while it is hidden")
 SEPARATOR: str = "/"
 
 

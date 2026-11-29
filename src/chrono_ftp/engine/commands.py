@@ -4,11 +4,13 @@ import shlex
 
 from chrono_ftp.connections.base import OLD_SUFFIX, NO_COPY_TEXT, NO_HARD_LINKS_TEXT, NO_LINKS_TEXT, Capabilities, RemoteConnection, RemoteEntry, joined, own_name, parent_of, safe_name
 from chrono_ftp.core.errors import ConnectionLost, NameTaken, RemoteActionFailed
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "commands.py 0.0.45"
+__version__ = "commands.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: Review round 3: every step of a replacing copy says in plain words what failed and that what the person had is untouched,
 #          and a copy cut short earlier says where their own file is and what to do with it
 # v0.0.45: Review round 2: a copy on the server that replaces the one name the person agreed to is made under a name of our own and
@@ -23,24 +25,24 @@ __version__ = "commands.py 0.0.45"
 #          written gets its owner's rights back before it is removed, and one that remains is said
 # v0.0.5: Initial: what runs on the server: one command, every path through shlex.quote (D-012, D-015, OR-5, OR-19)
 
-TARGET_EXISTS_TEXT: str = "There is already something with this name there."
-NO_STAR_TEXT: str = "With several files the name needs a *, which stands for each file's own name."
-NOT_A_COPY_NAME_TEXT: str = "This pattern gives {name}, which can't be a name: a name can't hold a slash."
-SAME_PLACE_TEXT: str = "A copy can't take the place of its original: please give another folder or name."
-FOLDERS_NEED_SHELL_TEXT: str = "Without a shell this server copies single files only, not folders."
-NO_COPY_ON_FTP_TEXT: str = "This FTP server can't copy on itself (it offers no SITE CPFR and CPTO). You can download and upload instead."
-NO_LINKS_ON_FTP_TEXT: str = "FTP can't make links. An SFTP connection to this server can."
-HALF_COPY_REMAINS_TEXT: str = "An unfinished copy remains at {path}; you can delete it."
+TARGET_EXISTS_TEXT: str = _("There is already something with this name there.")
+NO_STAR_TEXT: str = _("With several files the name needs a *, which stands for each file's own name.")
+NOT_A_COPY_NAME_TEXT: str = _("This pattern gives {name}, which can't be a name: a name can't hold a slash.")
+SAME_PLACE_TEXT: str = _("A copy can't take the place of its original: please give another folder or name.")
+FOLDERS_NEED_SHELL_TEXT: str = _("Without a shell this server copies single files only, not folders.")
+NO_COPY_ON_FTP_TEXT: str = _("This FTP server can't copy on itself (it offers no SITE CPFR and CPTO). You can download and upload instead.")
+NO_LINKS_ON_FTP_TEXT: str = _("FTP can't make links. An SFTP connection to this server can.")
+HALF_COPY_REMAINS_TEXT: str = _("An unfinished copy remains at {path}; you can delete it.")
 NEW_SUFFIX: str = ".chrono-ftp-new"  # a copy that is to replace something carries this name until it is whole (FI-03, G-2)
-BUSY_NEW_TEXT: str = "The name {path}, which Chrono FTP needs while it makes this copy, is taken. Remove it and try again."
-BUSY_OLD_TEXT: str = "An earlier copy of {name} did not finish. Your own {name} is still here, under the name {path}: rename it back to {name}, or remove it, and try again. Nothing of it was lost."
-NOT_MOVED_ASIDE_TEXT: str = "{path} could not be moved out of the way, so nothing was copied over it: what you had is untouched."
-NOT_IN_PLACE_TEXT: str = "The copy could not be put in the place of {path}, so nothing was copied over it: what you had is back where it was, untouched."
-BOTH_FAILED_TEXT: str = "The copy could not be put in the place of {path}, and what you had could not be put back either. Nothing of it is lost: it is here under the name {aside}."
-OLD_STAYS_TEXT: str = "The copy is in place. What was there could not be removed and stays next to it as {path}."
+BUSY_NEW_TEXT: str = _("The name {path}, which Chrono FTP needs while it makes this copy, is taken. Remove it and try again.")
+BUSY_OLD_TEXT: str = _("An earlier copy of {name} did not finish. Your own {name} is still here, under the name {path}: rename it back to {name}, or remove it, and try again. Nothing of it was lost.")
+NOT_MOVED_ASIDE_TEXT: str = _("{path} could not be moved out of the way, so nothing was copied over it: what you had is untouched.")
+NOT_IN_PLACE_TEXT: str = _("The copy could not be put in the place of {path}, so nothing was copied over it: what you had is back where it was, untouched.")
+BOTH_FAILED_TEXT: str = _("The copy could not be put in the place of {path}, and what you had could not be put back either. Nothing of it is lost: it is here under the name {aside}.")
+OLD_STAYS_TEXT: str = _("The copy is in place. What was there could not be removed and stays next to it as {path}.")
 LINK_NEW_SUFFIX: str = ".chrono-ftp-link"
 LINK_OLD_SUFFIX: str = ".chrono-ftp-old-link"
-OLD_LINK_LEFT_TEXT: str = "The link leads to its new target now. Its old version, {name}, could not be removed: {reason}"
+OLD_LINK_LEFT_TEXT: str = _("The link leads to its new target now. Its old version, {name}, could not be removed: {reason}")
 MODE_PATTERN: re.Pattern[str] = re.compile(r"[0-7]{3,4}|[ugoa]*[-+=][rwxXst]+(,[ugoa]*[-+=][rwxXst]+)*")
 
 

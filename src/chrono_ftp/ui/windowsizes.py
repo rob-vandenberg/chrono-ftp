@@ -23,31 +23,29 @@ from chrono_ftp.engine.sizes import Count
 from chrono_ftp.ui.propertiesdialog import Calculator, Stop
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WindowBase
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowsizes.py 0.0.42"
+__version__ = "windowsizes.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: Initial: block FE: Shift+Space counts the selected folders of the side with the focus into the Size column, in the background
 #          and stoppable (FE-03); the calculations of the Size and Checksum tabs of Properties, on both sides (FE-02); review round 1:
 #          each calculation on a thread of its own, stopped with its window or the main window; a count belongs to its tab and its
 #          folder: closing that tab or showing another stops it silently; while a name is being typed, Shift+Space types a space
 
-FOLDER_SIZES_TEXT: str = "Calculate Folder Sizes"
+FOLDER_SIZES_TEXT: str = _("Calculate Folder Sizes")
 FOLDER_SIZES_KEY: str = "Shift+Space"
-NO_FOLDER_SELECTED_TEXT: str = "Select one or more folders first: their sizes are counted into the Size column."
-NOT_LIVE_TEXT: str = "The connection is not live. Reconnect first."
-TYPING_TEXT: str = "A name is being typed: Shift+Space types a space into it."
-COUNTING_TEXT: str = "Counting the size of {what}… Stop Counting ends it."
-COUNTED_TEXT: str = "The Size column shows the size of {what}."
-COUNT_STOPPED_TEXT: str = "Counting the folder sizes was stopped."
-COUNT_FAILED_TEXT: str = "The folder sizes could not be counted: {reason}"
-STOP_COUNTING_TEXT: str = "Stop Counting"
-STOP_COUNTING_TIP: str = "Stops counting the folder sizes; what was counted stays in the Size column."
-
-
-def folders_text(count: int) -> str:
-    return "1 folder" if count == 1 else f"{count} folders"
+NO_FOLDER_SELECTED_TEXT: str = _("Select one or more folders first: their sizes are counted into the Size column.")
+NOT_LIVE_TEXT: str = _("The connection is not live. Reconnect first.")
+TYPING_TEXT: str = _("A name is being typed: Shift+Space types a space into it.")
+COUNTING_TEXT: Plural = Plural("Counting the size of {count} folder… Stop Counting ends it.", "Counting the size of {count} folders… Stop Counting ends it.")
+COUNTED_TEXT: Plural = Plural("The Size column shows the size of {count} folder.", "The Size column shows the size of {count} folders.")
+COUNT_STOPPED_TEXT: str = _("Counting the folder sizes was stopped.")
+COUNT_FAILED_TEXT: str = _("The folder sizes could not be counted: {reason}")
+STOP_COUNTING_TEXT: str = _("Stop Counting")
+STOP_COUNTING_TIP: str = _("Stops counting the folder sizes; what was counted stays in the Size column.")
 
 
 class SizesPart(WindowBase):
@@ -157,8 +155,8 @@ class SizesPart(WindowBase):
         stop = threading.Event()
         self.counting[side_name] = (stop, session)
         self.stop_counting.show()
-        what = folders_text(len(chosen))
-        self.status.showMessage(COUNTING_TEXT.format(what=what))
+        count = len(chosen)
+        self.status.showMessage(COUNTING_TEXT.of(count).format(count=count))
 
         def keep_going() -> bool:  # another folder or another tab: its counts would mean nothing there
             return not stop.is_set() and view.folder == folder and (session is None or self.shown is session)
@@ -183,7 +181,7 @@ class SizesPart(WindowBase):
             self.stop_counting.setVisible(bool(self.counting))
 
         def done(finished: bool) -> None:
-            ended(COUNTED_TEXT.format(what=what) if finished else COUNT_STOPPED_TEXT)
+            ended(COUNTED_TEXT.of(count).format(count=count) if finished else COUNT_STOPPED_TEXT)
 
         def failed(error: Exception) -> None:
             ended(COUNT_FAILED_TEXT.format(reason=shown_name(str(error))))

@@ -9,11 +9,13 @@ whatever the last command on the server returned, closes the window as before.
 
 import subprocess
 import sys
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "hold.py 0.0.57"
+__version__ = "hold.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: Initial: the terminal window stays open when ssh could not get through, so the person reads why (D-109)
 
 # What the packaged program is given to be this, instead of the window; from source the module itself is run.
@@ -22,8 +24,8 @@ HOLD_ARGUMENT: str = "--hold-terminal"
 # code is what the server's shell ended with, which is the person's own session ending (ssh(1), EXIT STATUS).
 SSH_FAILED: int = 255
 # ssh ends with 255 both when it can't get in and when a session it had is cut off, so the line says only what is true of both.
-FAILED_TEXT: str = "\nChrono FTP: ssh ended with an error, shown above. Press Enter to close this window."
-NOT_STARTED_TEXT: str = "\nChrono FTP: {program} could not be started: {reason}. Press Enter to close this window."
+FAILED_TEXT: str = _("\nChrono FTP: ssh ended with an error, shown above. Press Enter to close this window.")
+NOT_STARTED_TEXT: str = _("\nChrono FTP: {program} could not be started: {reason}. Press Enter to close this window.")
 
 
 def hold_command() -> list[str]:

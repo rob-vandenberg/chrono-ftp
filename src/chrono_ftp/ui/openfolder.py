@@ -5,19 +5,21 @@ from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QLabel, QLis
 
 from chrono_ftp.config.bookmarks import Bookmark
 from chrono_ftp.connections.base import shown_name
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "openfolder.py 0.0.34"
+__version__ = "openfolder.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.34: Initial: a path with its history and the bookmarks of the side (FH-02)
 
-LOCAL_TITLE: str = "Open a folder on this computer"
-REMOTE_TITLE: str = "Open a folder on {name}"
-PATH_LABEL: str = "Folder (type a path, or choose one typed before):"
-MARKS_LABEL: str = "Bookmarks (a click takes its folder, a double click opens it):"
-NO_MARKS_TEXT: str = "No bookmarks yet. Ctrl+B adds the folder shown."
-OPEN_TEXT: str = "Open"
+LOCAL_TITLE: str = _("Open a folder on this computer")
+REMOTE_TITLE: str = _("Open a folder on {name}")
+PATH_LABEL: str = _("Folder (type a path, or choose one typed before):")
+MARKS_LABEL: str = _("Bookmarks (a click takes its folder, a double click opens it):")
+NO_MARKS_TEXT: str = _("No bookmarks yet. Ctrl+B adds the folder shown.")
+OPEN_TEXT: str = _("Open")
 WIDTH_CHARACTERS: int = 60
 
 

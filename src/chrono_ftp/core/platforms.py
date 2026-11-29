@@ -9,9 +9,10 @@ import sys
 from pathlib import Path, PureWindowsPath
 
 # --- Version ------------------------------------------------------------
-__version__ = "platforms.py 0.0.56"
+__version__ = "platforms.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: The name of the settings file is kept here, beside its folder, for the language that is read before the settings module (D-112)
 # v0.0.56: Whether a process still runs is asked of this computer, because os.kill on Windows ends it instead of asking; and a
 #          file is flushed to the disk the way this computer flushes one (FW-10, FW-11)
 # v0.0.54: Initial: the platform, its folders for settings, state and data, a path in this computer's own form, and keeping a file to
@@ -23,6 +24,7 @@ FOLDER_NAME: str = "Chrono FTP" if WINDOWS else "chrono-ftp"  # what the person 
 
 OWNER_ONLY: int = 0o600  # a file only its owner may read or write
 OWNER_ONLY_FOLDER: int = 0o700
+SETTINGS_FILE_NAME: str = "settings.json"  # in config_folder()
 
 
 def _windows_folder(name: str, under: str) -> Path:

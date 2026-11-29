@@ -7,27 +7,29 @@ from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLine
 
 from chrono_ftp.engine import rights
 from chrono_ftp.engine.rights import Rights
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "rightseditor.py 0.0.37"
+__version__ = "rightseditor.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.37: Initial: the grid of boxes with "leave as it is", the octal field and its copy button (D-060); while the field holds no
 #          complete number it says so and OK waits
 
-ROWS: tuple[str, ...] = ("Owner", "Group", "Others")
-COLUMNS: tuple[str, ...] = ("Read", "Write", "Run")
+ROWS: tuple[str, ...] = (_("Owner"), _("Group"), _("Others"))
+COLUMNS: tuple[str, ...] = (_("Read"), _("Write"), _("Run"))
 SPECIAL_TEXTS: tuple[tuple[str, str], ...] = (
-    ("Set user", "A program runs as the owner of the file (setuid); a folder ignores it."),
-    ("Set group", "A program runs as the group of the file; new files in a folder take the folder's group (setgid)."),
-    ("Sticky", "In a folder, only the owner of a file may delete or rename it (sticky)."),
+    (_("Set user"), _("A program runs as the owner of the file (setuid); a folder ignores it.")),
+    (_("Set group"), _("A program runs as the group of the file; new files in a folder take the folder's group (setgid).")),
+    (_("Sticky"), _("In a folder, only the owner of a file may delete or rename it (sticky).")),
 )
-LEAVE_TIP: str = "The selected files differ here. As it is shown now, each keeps its own; a click sets it for all."
-OCTAL_TIP: str = "The rights as an octal number, such as 755 or 0644. Empty while a box says leave as it is."
-NOT_OCTAL_TIP: str = "This is not a complete octal number yet: three or four digits from 0 to 7, such as 755. OK waits for it."
-COPY_TEXT: str = "Copy"
-COPY_TIP: str = "Copy the octal number"
-RUN_TIP: str = "Run a file as a program; for a folder, open it"
+LEAVE_TIP: str = _("The selected files differ here. As it is shown now, each keeps its own; a click sets it for all.")
+OCTAL_TIP: str = _("The rights as an octal number, such as 755 or 0644. Empty while a box says leave as it is.")
+NOT_OCTAL_TIP: str = _("This is not a complete octal number yet: three or four digits from 0 to 7, such as 755. OK waits for it.")
+COPY_TEXT: str = _("Copy")
+COPY_TIP: str = _("Copy the octal number")
+RUN_TIP: str = _("Run a file as a program; for a folder, open it")
 
 
 class RightsEditor(QWidget):
@@ -65,7 +67,7 @@ class RightsEditor(QWidget):
         self.copy_button = QPushButton(COPY_TEXT)
         self.copy_button.setToolTip(COPY_TIP)
         number = QHBoxLayout()
-        number.addWidget(QLabel("Octal"))
+        number.addWidget(QLabel(_("Octal")))
         number.addWidget(self.octal)
         number.addWidget(self.copy_button)
         number.addStretch(1)

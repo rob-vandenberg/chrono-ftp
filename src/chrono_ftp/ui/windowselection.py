@@ -32,11 +32,13 @@ from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.ui.remoteside import RemoteSide
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WINDOW_TITLE, WindowBase
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowselection.py 0.0.47"
+__version__ = "windowselection.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Copy the Address of the file under the cursor on the server: on the clipboard and shown first, never with a password in it (FJ-12)
 # v0.0.45: The menu of each list also holds Copy These Files and Paste the Files Here, of block FI (FI-03)
 # v0.0.43: The menu of each list also holds Mark Differences, and the left one Synchronize with another folder on this computer (FF-12, FF-14)
@@ -50,22 +52,22 @@ __version__ = "windowselection.py 0.0.47"
 #          Listings (FG-15), Ctrl+R (FG-16)
 
 SELECT_ACTIONS: tuple[tuple[str, str, str], ...] = (  # name, text, key
-    ("select_all", "Select All", "Ctrl+A"),
-    ("invert", "Invert Selection", "Ctrl+I"),
-    ("clear", "Clear Selection", "Ctrl+Shift+A"),
-    ("same_extension", "Select the Same Extension", ""),
-    ("restore", "Restore the Previous Selection", ""),
-    ("mark", "Mark and Move Down", "Insert"),
-    ("select_mask", "Select by Mask…", "Num++"),
-    ("unselect_mask", "Unselect by Mask…", "Num+-"),
+    ("select_all", _("Select All"), "Ctrl+A"),
+    ("invert", _("Invert Selection"), "Ctrl+I"),
+    ("clear", _("Clear Selection"), "Ctrl+Shift+A"),
+    ("same_extension", _("Select the Same Extension"), ""),
+    ("restore", _("Restore the Previous Selection"), ""),
+    ("mark", _("Mark and Move Down"), "Insert"),
+    ("select_mask", _("Select by Mask…"), "Num++"),
+    ("unselect_mask", _("Unselect by Mask…"), "Num+-"),
 )
 COPY_ACTIONS: tuple[tuple[str, str, str], ...] = (
-    ("copy_path", "Copy the Folder Path", ""),
-    ("copy_names", "Copy the Selected Names", "Ctrl+Shift+C"),
-    ("copy_full", "Copy the Full Paths", ""),
+    ("copy_path", _("Copy the Folder Path"), ""),
+    ("copy_names", _("Copy the Selected Names"), "Ctrl+Shift+C"),
+    ("copy_full", _("Copy the Full Paths"), ""),
 )
-ADDRESS_ACTION: tuple[str, str, str] = ("copy_address", "Copy the Address", "")  # the right side only: a file on this computer has no address (FJ-12)
-NO_ADDRESS_TEXT: str = "Put the cursor on a file or folder on the server first: the address is made from it."
+ADDRESS_ACTION: tuple[str, str, str] = ("copy_address", _("Copy the Address"), "")  # the right side only: a file on this computer has no address (FJ-12)
+NO_ADDRESS_TEXT: str = _("Put the cursor on a file or folder on the server first: the address is made from it.")
 SORT_KEYS: tuple[tuple[str, int, bool], ...] = (  # key, column, by extension (FG-04): the classic two-pane sort keys
     ("Ctrl+F3", 0, False),
     ("Ctrl+F4", 0, True),
@@ -78,45 +80,45 @@ SORT_KEYS: tuple[tuple[str, int, bool], ...] = (  # key, column, by extension (F
 EXTENSION_KEY: str = "Ctrl+F4"  # the classic key set only: the file-manager key set leaves it free
 FIND_KEYS: dict[str, str] = {CLASSIC_KEYS: "Alt+F7"}  # Find Files; any other key set: Ctrl+F
 FILE_MANAGER_FIND_KEY: str = "Ctrl+F"
-SELECT_MENU_TEXT: str = "Select"
-COPY_MENU_TEXT: str = "Copy to Clipboard"
-ONLY_MENU_TEXT: str = "This File Only"
+SELECT_MENU_TEXT: str = _("Select")
+COPY_MENU_TEXT: str = _("Copy to Clipboard")
+ONLY_MENU_TEXT: str = _("This File Only")
 ONLY_TEXTS: dict[str, str] = {
-    "upload": "Upload This File Only",
-    "download": "Download This File Only",
-    "local_edit": "Edit This File Only",
-    "edit": "Edit This File Only",
-    "local_delete": "Delete This File Only",
-    "delete": "Delete This File Only",
-    "local_properties": "Properties of This File Only",
-    "properties": "Properties of This File Only",
+    "upload": _("Upload This File Only"),
+    "download": _("Download This File Only"),
+    "local_edit": _("Edit This File Only"),
+    "edit": _("Edit This File Only"),
+    "local_delete": _("Delete This File Only"),
+    "delete": _("Delete This File Only"),
+    "local_properties": _("Properties of This File Only"),
+    "properties": _("Properties of This File Only"),
 }
 LOCAL_ONLY: tuple[str, ...] = ("upload", "local_edit", "local_delete", "local_properties")
 REMOTE_ONLY: tuple[str, ...] = ("download", "edit", "delete", "properties")
-MOVE_ACROSS_TEXTS: dict[str, str] = {LOCAL: "Move to the Server", REMOTE: "Move to This Computer"}
-MOVE_ACROSS_WHY: str = "Select what to move, with a live connection and a folder shown on the server."
-NOTHING_UNDER_CURSOR_TEXT: str = "There is no file under the cursor."
-NOT_A_FILE_TEXT: str = "The entry under the cursor is a folder."
-NOT_LIVE_TEXT: str = "The connection is not live. Reconnect first."
-NO_FOCUSED_FILE_TEXT: str = "Put the cursor on a file first: its extension is taken."
-NOTHING_TO_RESTORE_TEXT: str = "No earlier selection in this folder to bring back."
-NOTHING_SELECTED_TEXT: str = "Nothing is selected."
-EMPTY_LIST_TEXT: str = "This folder shows no entries."
-NO_FOLDER_TEXT: str = "No folder is shown on this side."
-COPIED_TEXT: tuple[str, str] = ("Copied 1 line to the clipboard.", "Copied {count} lines to the clipboard.")
-HIDDEN_ON_TEXT: str = "Hidden files are shown now. Ctrl+Alt+H hides them again."
-HIDDEN_OFF_TEXT: str = "Hidden files are hidden now. Ctrl+Alt+H shows them again."
-COPY_HERE_TEXT: str = "Copy Here"
-MOVE_HERE_TEXT: str = "Move Here"
-CANCEL_TEXT: str = "Cancel"
-DRAG_MOVE_OFF_TEXT: str = "Moving by dragging is switched off in Settings, Panels."
-COPY_REFUSED_TEXT: str = "Not copied on the server:\n{lines}"
-PAUSE_TEXT: str = "Pause Automatic Refresh"
-PAUSE_OFF_TEXT: str = "The automatic refresh is off in Settings, Panels."
-CLEAR_CACHE_TEXT: str = "Clear Cached Listings"
-CLEARED_TEXT: str = "{name}: the folders read before are forgotten; the folder shown is read again."
-PAUSED_TEXT: str = "{name}: the automatic refresh waits until you switch it on again."
-RESUMED_TEXT: str = "{name}: the automatic refresh goes on."
+MOVE_ACROSS_TEXTS: dict[str, str] = {LOCAL: _("Move to the Server"), REMOTE: _("Move to This Computer")}
+MOVE_ACROSS_WHY: str = _("Select what to move, with a live connection and a folder shown on the server.")
+NOTHING_UNDER_CURSOR_TEXT: str = _("There is no file under the cursor.")
+NOT_A_FILE_TEXT: str = _("The entry under the cursor is a folder.")
+NOT_LIVE_TEXT: str = _("The connection is not live. Reconnect first.")
+NO_FOCUSED_FILE_TEXT: str = _("Put the cursor on a file first: its extension is taken.")
+NOTHING_TO_RESTORE_TEXT: str = _("No earlier selection in this folder to bring back.")
+NOTHING_SELECTED_TEXT: str = _("Nothing is selected.")
+EMPTY_LIST_TEXT: str = _("This folder shows no entries.")
+NO_FOLDER_TEXT: str = _("No folder is shown on this side.")
+COPIED_TEXT: Plural = Plural("Copied {count} line to the clipboard.", "Copied {count} lines to the clipboard.")
+HIDDEN_ON_TEXT: str = _("Hidden files are shown now. Ctrl+Alt+H hides them again.")
+HIDDEN_OFF_TEXT: str = _("Hidden files are hidden now. Ctrl+Alt+H shows them again.")
+COPY_HERE_TEXT: str = _("Copy Here")
+MOVE_HERE_TEXT: str = _("Move Here")
+CANCEL_TEXT: str = _("Cancel")
+DRAG_MOVE_OFF_TEXT: str = _("Moving by dragging is switched off in Settings, Panels.")
+COPY_REFUSED_TEXT: str = _("Not copied on the server:\n{lines}")
+PAUSE_TEXT: str = _("Pause Automatic Refresh")
+PAUSE_OFF_TEXT: str = _("The automatic refresh is off in Settings, Panels.")
+CLEAR_CACHE_TEXT: str = _("Clear Cached Listings")
+CLEARED_TEXT: str = _("{name}: the folders read before are forgotten; the folder shown is read again.")
+PAUSED_TEXT: str = _("{name}: the automatic refresh waits until you switch it on again.")
+RESUMED_TEXT: str = _("{name}: the automatic refresh goes on.")
 
 
 class SelectionPart(WindowBase):
@@ -130,13 +132,13 @@ class SelectionPart(WindowBase):
                 self._list_action(f"{side_name}_{name}", text, key, view, self._selection_handler(side_name, name))
             for key, column, by_extension in SORT_KEYS:
                 if column < view.files.column_count:
-                    self._list_action(f"{side_name}_sort_{key}", f"Sort by {key}", key, view, lambda view=view, column=column, by_extension=by_extension: view.sort_by(column, by_extension))
+                    self._list_action(f"{side_name}_sort_{key}", _("Sort by {key}").format(key=key), key, view, lambda view=view, column=column, by_extension=by_extension: view.sort_by(column, by_extension))
             for name, key in (("back", "Alt+Left"), ("forward", "Alt+Right")):
                 walk = self._list_action(f"{side_name}_{name}", side.navigation.buttons[name].text(), key, view, lambda side=side, name=name: self._walk(side, name))
                 side.tree.addAction(walk)  # in the folder tree too, never in the path field (OR-21)
-            refresh = self._list_action(f"{side_name}_refresh", "Refresh", "Ctrl+R", side, self._refresh_handler(side_name))  # next to F5, on the whole side as F5
+            refresh = self._list_action(f"{side_name}_refresh", _("Refresh"), "Ctrl+R", side, self._refresh_handler(side_name))  # next to F5, on the whole side as F5
             refresh.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
-            hidden = self._list_action(f"{side_name}_hidden", "Show or Hide Hidden Files", "Ctrl+Alt+H", side, self.toggle_hidden)
+            hidden = self._list_action(f"{side_name}_hidden", _("Show or Hide Hidden Files"), "Ctrl+Alt+H", side, self.toggle_hidden)
             hidden.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             side.status.hidden_clicked.connect(self.toggle_hidden)
             view.keypad_refused.connect(partial(self._keypad_refused, side_name))
@@ -375,7 +377,7 @@ class SelectionPart(WindowBase):
         clipboard = QGuiApplication.clipboard()
         clipboard.setText(text)
         count = text.count("\n") + 1
-        self.status.showMessage(COPIED_TEXT[0] if count == 1 else COPIED_TEXT[1].format(count=count))
+        self.status.showMessage(COPIED_TEXT.of(count).format(count=count))
 
     # --- hidden files (FG-09) ---------------------------------------------------------------
 

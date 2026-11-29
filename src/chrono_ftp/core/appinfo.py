@@ -4,18 +4,20 @@ import tomllib
 from importlib import metadata
 from pathlib import Path
 from typing import cast
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "appinfo.py 0.0.38"
+__version__ = "appinfo.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: The repository's address, for the update check (FP-06), and the licence text as shipped, never retyped (FP-05); both from
 #          the source tree, else from the installed package
 # v0.0.35: Initial: the program version, for the About window (D-059)
 
 PACKAGE_NAME: str = "chrono-ftp"
 UNKNOWN_VERSION: str = "unknown"
-REPOSITORY_LABEL: str = "Repository"
+REPOSITORY_LABEL: str = _("Repository")
 LICENCE_FILES: tuple[str, ...] = ("licenses/LICENSE", "LICENSE")  # where a wheel keeps it (PEP 639), and where older tools did
 
 

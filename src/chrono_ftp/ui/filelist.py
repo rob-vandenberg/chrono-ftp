@@ -16,11 +16,13 @@ from chrono_ftp.engine.listing import extension_of, natural_key, plain_key, same
 from chrono_ftp.engine.listing import size_text as size_text  # given on: the sides and the tests read them here
 from chrono_ftp.engine.listing import summary_text as summary_text
 from chrono_ftp.ui.menus import open_menu
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "filelist.py 0.0.49"
+__version__ = "filelist.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: A file rule that gives only a background gets black or white text by that background's brightness, so it stays readable
 #          on both looks (FQ-04, D-007)
 # v0.0.45: Ctrl+V that reaches the list means pasting is greyed: it says so instead of doing nothing (FI-03)
@@ -46,7 +48,7 @@ __version__ = "filelist.py 0.0.49"
 # v0.0.38: Whether a drag runs from this list or over it, so the automatic refresh waits for its end (FP-01)
 # v0.0.6: Initial: the one file list of both sides: sorting, selection kept, drag and drop, names that aren't valid UTF-8
 
-COLUMNS: tuple[str, ...] = ("Name", "Size", "Changed", "Rights", "Owner", "Group", "Link target")
+COLUMNS: tuple[str, ...] = (_("Name"), _("Size"), _("Changed"), _("Rights"), _("Owner"), _("Group"), _("Link target"))
 LOCAL_COLUMN_COUNT: int = 4  # owner and group matter on a server
 NAME_COLUMN_WIDTH: int = 260
 SIZE_COLUMN_WIDTH: int = 80
@@ -64,16 +66,16 @@ RIGHT_DRAG: str = "application/x-chrono-ftp-right-drag"  # a drag made with the 
 TYPE_AHEAD_MILLISECONDS: int = 1500  # a pause this long in typing starts the typed name afresh (FG-01)
 STANDARD_WIDTHS: dict[int, int] = {0: NAME_COLUMN_WIDTH, 1: SIZE_COLUMN_WIDTH, 2: CHANGED_COLUMN_WIDTH}
 STANDARD_OTHER_WIDTH: int = 100
-SORT_UP_TEXT: str = "Sort Ascending"
-SORT_DOWN_TEXT: str = "Sort Descending"
-HIDE_COLUMN_TEXT: str = "Hide This Column"
-NAME_STAYS_TEXT: str = "The name column always shows."
-FIT_TEXT: str = "Fit Column Widths"
-STANDARD_COLUMNS_TEXT: str = "Restore the Standard Columns"
-TYPING_TEXT: str = "Find: {typed}"
-TYPING_NEXT_TEXT: str = "Find: {typed}   (Tab: the next one)"
-AT_LEAST_TEXT: str = "at least {size}"
-AT_LEAST_TIP: str = "Some folders inside could not be read, so the folder holds at least this much."
+SORT_UP_TEXT: str = _("Sort Ascending")
+SORT_DOWN_TEXT: str = _("Sort Descending")
+HIDE_COLUMN_TEXT: str = _("Hide This Column")
+NAME_STAYS_TEXT: str = _("The name column always shows.")
+FIT_TEXT: str = _("Fit Column Widths")
+STANDARD_COLUMNS_TEXT: str = _("Restore the Standard Columns")
+TYPING_TEXT: str = _("Find: {typed}")
+TYPING_NEXT_TEXT: str = _("Find: {typed}   (Tab: the next one)")
+AT_LEAST_TEXT: str = _("at least {size}")
+AT_LEAST_TIP: str = _("Some folders inside could not be read, so the folder holds at least this much.")
 ThumbnailOf = Callable[[RemoteEntry], QIcon | None]
 
 
@@ -97,7 +99,7 @@ def rights_text(permissions: str) -> str:
 
 
 def mask_text(mask: str) -> str:
-    return f" (filter: {mask})" if mask else ""
+    return _(" (filter: {mask})").format(mask=mask) if mask else ""
 
 
 def status_text(view: "FileList") -> str:

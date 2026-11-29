@@ -27,11 +27,13 @@ from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.hashes import CHECKSUM_HEX_LENGTHS
 from chrono_ftp.core.logrules import DEBUG, NORMAL
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LocalReadFailed, LocalWriteFailed, LoginRefused, NameTaken, PasswordExpired, RefusedForNow, RemoteActionFailed
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "ssh.py 0.0.58"
+__version__ = "ssh.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.58: A server that answered and then ended the login is never told as one that could not be reached: its own reason, that it
 #          stopped answering, or that it ended the connection without a reason, with the algorithm lists as a possibility (D-111)
 # v0.0.53: Every SSH option of the connection is used: the login is built by connections/sshlogin.py, a proxy socket by
@@ -97,52 +99,52 @@ PROBE: str = f"echo {PROBE_MARK}; uname -s; id -u; for tool in " + " ".join(TOOL
 PROBE_SECONDS: float = 15.0
 FINGERPRINT_FORMS: tuple[str, ...] = ("sha256", "sha1", "md5")  # every form the window shows of a host key, newest first (FK-08)
 DEFAULT_SSH_PORT: int = 22  # the port a known_hosts line leaves out
-NO_PROXY_NAMED_TEXT: str = "This connection is set to go through a proxy, and no proxy is named. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. Name the proxy on the Proxy page of this connection."
-JUMP_KEY_WHAT: str = "the key file for the server this connection goes through"
-CERTIFICATE_WHAT: str = "the certificate file of this connection"
-FILE_NOT_READ: str = "Chrono FTP could not read {what} ({path}): {reason}. Put it right on the SSH pages of this connection, or clear it."
-CERTIFICATE_WITHOUT_KEY: str = "This connection names a certificate file and no key file. A certificate signs a key, so there is nothing for it to sign: name the key file it belongs to, or clear the certificate."
-CANNOT_GO_OUT_FROM: str = "Chrono FTP could not go out from the address {what} of this computer, so it did not connect. No network card of this computer has that address; change or clear it on the Network page of this connection."
-PROXY_COMMAND_FAILED: str = "The proxy command of this connection did not carry the connection: {said}. Put that command right on the Proxy page of this connection, or choose another way through."
-JUMP_NOT_REACHED: str = "Chrono FTP could not reach {where}, the server this connection goes through, so it did not reach the server behind it either. Check it on the Jump host page of this connection."
-SERVER_COMMAND_FAILED: str = "Chrono FTP logged in to this server, and the server command of this connection started no file transfer: {said}. Put that command right on the File transfer page of this connection, or clear it to use the server's own file transfer."
-JUMP_LOGIN_REFUSED: str = "The server this connection goes through, {where}, did not accept its login. Check the user, the key file and the password for it on the Jump host page of this connection."
-NO_PROXY_PORT_TEXT: str = "This connection is set to go through the proxy {where}, and no port is named for it. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. The usual port is 1080 for a SOCKS proxy and 3128 for an HTTP one; the people who run the proxy know which it uses."
-NO_PROXY_COMMAND_TEXT: str = "This connection is set to go through a command on this computer, and no command is named. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. Name the command on the Proxy page of this connection."
-PIN_FOR_ANOTHER_ADDRESS: str = "This connection trusts one host key of its own, and that key was kept for {said}, not for the server this connection now reaches. Use the remembered keys again on the Host key page of this connection, and Chrono FTP will ask you about this server once."
-NOT_THE_PINNED_KEY: str = "This connection trusts one host key of its own, and this server showed another one, so Chrono FTP did not connect. If you know why the server's key changed, use the remembered keys again on the Host key page of this connection."
-JUMP_NEW_TEXT: str = "The host key of the server this connection goes through is new to Chrono FTP."
-JUMP_CHANGED_TEXT: str = "The host key of the server this connection goes through has changed since you trusted it, so Chrono FTP did not connect. If you know why, remove its line from known_hosts."
+NO_PROXY_NAMED_TEXT: str = _("This connection is set to go through a proxy, and no proxy is named. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. Name the proxy on the Proxy page of this connection.")
+JUMP_KEY_WHAT: str = _("the key file for the server this connection goes through")
+CERTIFICATE_WHAT: str = _("the certificate file of this connection")
+FILE_NOT_READ: str = _("Chrono FTP could not read {what} ({path}): {reason}. Put it right on the SSH pages of this connection, or clear it.")
+CERTIFICATE_WITHOUT_KEY: str = _("This connection names a certificate file and no key file. A certificate signs a key, so there is nothing for it to sign: name the key file it belongs to, or clear the certificate.")
+CANNOT_GO_OUT_FROM: str = _("Chrono FTP could not go out from the address {what} of this computer, so it did not connect. No network card of this computer has that address; change or clear it on the Network page of this connection.")
+PROXY_COMMAND_FAILED: str = _("The proxy command of this connection did not carry the connection: {said}. Put that command right on the Proxy page of this connection, or choose another way through.")
+JUMP_NOT_REACHED: str = _("Chrono FTP could not reach {where}, the server this connection goes through, so it did not reach the server behind it either. Check it on the Jump host page of this connection.")
+SERVER_COMMAND_FAILED: str = _("Chrono FTP logged in to this server, and the server command of this connection started no file transfer: {said}. Put that command right on the File transfer page of this connection, or clear it to use the server's own file transfer.")
+JUMP_LOGIN_REFUSED: str = _("The server this connection goes through, {where}, did not accept its login. Check the user, the key file and the password for it on the Jump host page of this connection.")
+NO_PROXY_PORT_TEXT: str = _("This connection is set to go through the proxy {where}, and no port is named for it. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. The usual port is 1080 for a SOCKS proxy and 3128 for an HTTP one; the people who run the proxy know which it uses.")
+NO_PROXY_COMMAND_TEXT: str = _("This connection is set to go through a command on this computer, and no command is named. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for. Name the command on the Proxy page of this connection.")
+PIN_FOR_ANOTHER_ADDRESS: str = _("This connection trusts one host key of its own, and that key was kept for {said}, not for the server this connection now reaches. Use the remembered keys again on the Host key page of this connection, and Chrono FTP will ask you about this server once.")
+NOT_THE_PINNED_KEY: str = _("This connection trusts one host key of its own, and this server showed another one, so Chrono FTP did not connect. If you know why the server's key changed, use the remembered keys again on the Host key page of this connection.")
+JUMP_NEW_TEXT: str = _("The host key of the server this connection goes through is new to Chrono FTP.")
+JUMP_CHANGED_TEXT: str = _("The host key of the server this connection goes through has changed since you trusted it, so Chrono FTP did not connect. If you know why, remove its line from known_hosts.")
 SFTP_SUBSYSTEM: str = "sftp"  # what an SSH server calls its own file transfer service
-NO_OWN_CHANNEL_TEXT: str = "Chrono FTP can't open the file transfer the way this connection asks for it with the SSH software on this computer. Clear its server command and its packet and queue sizes to connect as every other connection does."
-BAD_KNOWN_HOSTS: str = "Chrono FTP could not read the trusted host keys in {path} ({reason}), so it did not connect: without them it can't tell whether this server is the one you trusted. Put that file right, or remove the line that is wrong."
-NO_SHARED_ALGORITHM_OURS: str = "This server accepts none of the algorithms this connection names. Clear the lists on the Algorithms page of this connection, and Chrono FTP will use the order the SSH software picks."
-NO_SHARED_ALGORITHM: str = "This server and Chrono FTP have no way of encrypting in common, so they could not agree on one. The server is probably set to allow only algorithms the SSH software on this computer does not have."
-BAD_SETTING_TEXT: str = "One of the SSH options of this connection can't be used: {said}. Change it on the SSH pages of this connection, or clear it to connect as every other connection does."
-EXPIRED_TEXT: str = "This server will not let you in until the password is changed."
-NEW_PASSWORD_REFUSED_TEXT: str = "The server did not take the new password, so your old one still stands. It may be too short or too much like the old one."
-CHANGED_TEXT: str = "This server's host key has changed since you trusted it, so Chrono FTP did not connect. If you know why, remove its line from known_hosts."
-NOT_REACHED_TEXT: str = "The server could not be reached. Please check the host and the port."
+NO_OWN_CHANNEL_TEXT: str = _("Chrono FTP can't open the file transfer the way this connection asks for it with the SSH software on this computer. Clear its server command and its packet and queue sizes to connect as every other connection does.")
+BAD_KNOWN_HOSTS: str = _("Chrono FTP could not read the trusted host keys in {path} ({reason}), so it did not connect: without them it can't tell whether this server is the one you trusted. Put that file right, or remove the line that is wrong.")
+NO_SHARED_ALGORITHM_OURS: str = _("This server accepts none of the algorithms this connection names. Clear the lists on the Algorithms page of this connection, and Chrono FTP will use the order the SSH software picks.")
+NO_SHARED_ALGORITHM: str = _("This server and Chrono FTP have no way of encrypting in common, so they could not agree on one. The server is probably set to allow only algorithms the SSH software on this computer does not have.")
+BAD_SETTING_TEXT: str = _("One of the SSH options of this connection can't be used: {said}. Change it on the SSH pages of this connection, or clear it to connect as every other connection does.")
+EXPIRED_TEXT: str = _("This server will not let you in until the password is changed.")
+NEW_PASSWORD_REFUSED_TEXT: str = _("The server did not take the new password, so your old one still stands. It may be too short or too much like the old one.")
+CHANGED_TEXT: str = _("This server's host key has changed since you trusted it, so Chrono FTP did not connect. If you know why, remove its line from known_hosts.")
+NOT_REACHED_TEXT: str = _("The server could not be reached. Please check the host and the port.")
 # The server answered, so the host and the port are right; what is known is said, and nothing more (D-111, OR-23)
-CLOSED_TEXT: str = "The server ended the connection during the login without saying why."
-CLOSED_SAID_TEXT: str = "The server ended the connection during the login: {said}"
-STOPPED_TEXT: str = "The server answered, then stopped answering during the login."
-SFTP_REFUSED_TEXT: str = "The server accepted the login, but did not start its file transfer service (SFTP): {said}"
-LISTS_HINT_TEXT: str = " This connection names its own algorithms; if the server accepts none of them it may end the connection this way. Clearing the lists on the Algorithms page lets Chrono FTP use the order the SSH software picks."
-LOGIN_TEXT: str = "The server did not accept this login. Please check the user, password or key file."
+CLOSED_TEXT: str = _("The server ended the connection during the login without saying why.")
+CLOSED_SAID_TEXT: str = _("The server ended the connection during the login: {said}")
+STOPPED_TEXT: str = _("The server answered, then stopped answering during the login.")
+SFTP_REFUSED_TEXT: str = _("The server accepted the login, but did not start its file transfer service (SFTP): {said}")
+LISTS_HINT_TEXT: str = _(" This connection names its own algorithms; if the server accepts none of them it may end the connection this way. Clearing the lists on the Algorithms page lets Chrono FTP use the order the SSH software picks.")
+LOGIN_TEXT: str = _("The server did not accept this login. Please check the user, password or key file.")
 
 
-NOT_CUT_TEXT: str = "The server would not cut the unfinished copy back to where it was to be continued."
-STOPPED_TAKING_TEXT: str = "The server stopped this file ({reply}) and does not say why; perhaps it has no room. The other files go on; you can send this one again later."
-LOST_TEXT: str = "The connection to the server was lost."
-SLOW_COMMAND_TEXT: str = "it did not answer within {seconds} seconds"
+NOT_CUT_TEXT: str = _("The server would not cut the unfinished copy back to where it was to be continued.")
+STOPPED_TAKING_TEXT: str = _("The server stopped this file ({reply}) and does not say why; perhaps it has no room. The other files go on; you can send this one again later.")
+LOST_TEXT: str = _("The connection to the server was lost.")
+SLOW_COMMAND_TEXT: str = _("it did not answer within {seconds} seconds")
 PASSWORD_READ_BYTES: int = 4096
 PASSWORD_ANSWER_SECONDS: float = 60.0  # per answer of passwd: a slow PAM or LDAP check may take a while
-PASSWORD_REFUSED_TEXT: str = "The server did not change the password and gave no reason. The old password still works."
-PASSWORD_NO_ANSWER_TEXT: str = "The server did not answer in time, so the password was left as it was."
-PASSWORD_NO_SESSION_TEXT: str = "The server opened no session to run passwd, so the password was left as it was."
-PASSWORD_FAILED_TEXT: str = "The talk with passwd broke off ({reason}), so the server did not confirm a change; your stored password was left as it was."
-PASSWORD_UNKNOWN_TEXT: str = "The server did not say whether the password changed, and it may have taken the new one. Your stored password was left as it was; if the old password is refused at the next login, type the new one there."
+PASSWORD_REFUSED_TEXT: str = _("The server did not change the password and gave no reason. The old password still works.")
+PASSWORD_NO_ANSWER_TEXT: str = _("The server did not answer in time, so the password was left as it was.")
+PASSWORD_NO_SESSION_TEXT: str = _("The server opened no session to run passwd, so the password was left as it was.")
+PASSWORD_FAILED_TEXT: str = _("The talk with passwd broke off ({reason}), so the server did not confirm a change; your stored password was left as it was.")
+PASSWORD_UNKNOWN_TEXT: str = _("The server did not say whether the password changed, and it may have taken the new one. Your stored password was left as it was; if the old password is refused at the next login, type the new one there.")
 LOST_ERRORS: tuple[type[BaseException], ...] = (asyncssh.ConnectionLost, asyncssh.SFTPConnectionLost, asyncssh.SFTPNoConnection, ConnectionError)
 CHECK_FILE_EXTENSIONS: frozenset[str] = frozenset({"check-file", "check-file-name"})  # the draft names the first; some servers the second
 CHECK_FILE_REQUEST: bytes = b"check-file-name"
@@ -154,9 +156,9 @@ GROUP_LINE: str = (  # the shell's own number ($$) and its process group, by ps 
     f'printf \'{PID_MARK}%s %s\\n\' "$$" "$chrono_ftp_group"; '
 )
 PROCESS_NUMBER: re.Pattern[str] = re.compile(r"[1-9][0-9]{0,9}")
-ODD_CHECKSUM_TEXT: str = "The server's answer to the checksum request was not a checksum."
-OTHER_CHECKSUM_TEXT: str = "This server computes {used} checksums over SFTP, not {wanted}."
-NO_CHANNEL_TEXT: str = "The server opened no further SFTP channel."
+ODD_CHECKSUM_TEXT: str = _("The server's answer to the checksum request was not a checksum.")
+OTHER_CHECKSUM_TEXT: str = _("This server computes {used} checksums over SFTP, not {wanted}.")
+NO_CHANNEL_TEXT: str = _("The server opened no further SFTP channel.")
 
 
 DF_LINE: re.Pattern[str] = re.compile(r"\s([0-9]{1,18})\s+([0-9]{1,18})\s+([0-9]{1,18})\s+[0-9]{1,3}%\s")  # blocks, used, available, capacity
@@ -432,7 +434,7 @@ class SshConnection(RemoteConnection):
             return future.result(seconds)
         except (TimeoutError, FutureTimeout) as error:
             future.cancel()
-            raise ConnectionLost("The server did not answer in time.") from error
+            raise ConnectionLost(_("The server did not answer in time.")) from error
         except CancelledError as error:
             raise ConnectionLost(LOST_TEXT) from error
 
@@ -513,7 +515,7 @@ class SshConnection(RemoteConnection):
             asked["max_pktsize"] = ssh.packet_bytes
         if ssh.queue_bytes != sshoptions.LIBRARY_CHOICE:
             asked["window"] = ssh.queue_bytes
-        writer, reader, _ = await client.open_session(**asked)
+        writer, reader, _errors = await client.open_session(**asked)
         try:
             return await asyncssh.sftp.start_sftp_client(
                 client, asyncio.get_running_loop(), str(getattr(client, "_utf8_decode_errors", "strict")), reader, writer, "utf-8", "surrogateescape", ssh.sftp_version
@@ -734,7 +736,7 @@ class SshConnection(RemoteConnection):
     @override
     def connect(self) -> None:
         ssh = self.connection.ssh
-        how = f"the key file {self.connection.key_file}" if self.connection.key_file else "a password" if self.password else "no password"
+        how = f"the key file {self.connection.key_file}" if self.connection.key_file else _("a password") if self.password else _("no password")
         self.log.asked(f"connect to {self.connection.host} port {self.connection.port} as {self.connection.user or '(no user)'} with {how}")
         self._witness.conn = None  # an earlier login of this connection says nothing about this one (D-111)
         self._logged_in = False
@@ -858,12 +860,12 @@ class SshConnection(RemoteConnection):
 
     def _client_now(self) -> asyncssh.SSHClientConnection:
         if self._client is None:
-            raise RemoteActionFailed("The connection is closed.")
+            raise RemoteActionFailed(_("The connection is closed."))
         return self._client
 
     def _sftp_now(self) -> asyncssh.SFTPClient:
         if self._sftp is None:
-            raise RemoteActionFailed("The connection is closed.")
+            raise RemoteActionFailed(_("The connection is closed."))
         return self._sftp
 
     def _sftp_call[T](self, work: Coroutine[object, object, T], *paths: str) -> T:
@@ -875,7 +877,7 @@ class SshConnection(RemoteConnection):
             self.log.failed(LOST_TEXT)
             raise ConnectionLost(LOST_TEXT) from error
         except (asyncssh.Error, OSError) as error:
-            text = str(error) or "The server refused this action."
+            text = str(error) or _("The server refused this action.")
             self.log.failed(text)
             raise RemoteActionFailed(text) from error
         except ConnectionLost as error:
@@ -970,7 +972,7 @@ class SshConnection(RemoteConnection):
         except CreateRefused as refused:
             if self.details(remote) is not None:
                 raise NameTaken(NAME_TAKEN_TEXT) from refused.__cause__
-            raise RemoteActionFailed(str(refused.__cause__) or "The server refused to make the file.") from refused.__cause__
+            raise RemoteActionFailed(str(refused.__cause__) or _("The server refused to make the file.")) from refused.__cause__
 
     async def _copy_range(self, source: str, target: str, to_server: bool, start: int, end: int, progress: Progress, limit: Limit) -> None:
         """The bytes [start, end) of source written at the same place in target, which exists: many requests at once, as a whole copy
@@ -1039,13 +1041,13 @@ class SshConnection(RemoteConnection):
             raise
         except (asyncssh.SFTPNoSpaceOnFilesystem, asyncssh.SFTPQuotaExceeded) as error:
             self.log.failed(str(error) or "no room")
-            raise RefusedForNow(NO_ROOM_TEXT.format(reply=str(error) or "no room")) from error
+            raise RefusedForNow(NO_ROOM_TEXT.format(reply=str(error) or _("no room"))) from error
         except asyncssh.SFTPFailure as error:
             self.log.failed(str(error) or "Failure")
             raise RefusedForNow(STOPPED_TAKING_TEXT.format(reply=str(error) or "Failure")) from error
         except (asyncssh.Error, OSError) as error:
             self.log.failed(str(error) or "The transfer did not finish.")
-            raise RemoteActionFailed(str(error) or "The transfer did not finish.") from error
+            raise RemoteActionFailed(str(error) or _("The transfer did not finish.")) from error
         except ChronoFtpError as error:
             self.log.failed(str(error))
             raise
@@ -1090,7 +1092,7 @@ class SshConnection(RemoteConnection):
         elif self.capabilities.has("rm"):
             result = self.run(f"rm -rf -- {shlex.quote(path)}")
             if result.status != 0:
-                raise RemoteActionFailed(result.errors.strip() or "The server refused this action.")
+                raise RemoteActionFailed(result.errors.strip() or _("The server refused this action."))
         else:
             self._sftp_call(self._sftp_now().rmtree(path), path)
 
@@ -1277,16 +1279,16 @@ class SshConnection(RemoteConnection):
             self.log.failed(str(error) or "refused to make the file")
             if self.details(target) is not None:
                 raise NameTaken(NAME_TAKEN_TEXT) from error  # made only where nothing was: something has that name now
-            raise RemoteActionFailed(str(error) or "The server refused to make the file.") from error  # not allowed here
+            raise RemoteActionFailed(str(error) or _("The server refused to make the file.")) from error  # not allowed here
         except (asyncssh.SFTPNoSpaceOnFilesystem, asyncssh.SFTPQuotaExceeded) as error:
             self.log.failed(str(error) or "no room")
-            raise RefusedForNow(NO_ROOM_TEXT.format(reply=str(error) or "no room")) from error
+            raise RefusedForNow(NO_ROOM_TEXT.format(reply=str(error) or _("no room"))) from error
         except asyncssh.SFTPFailure as error:  # what OpenSSH answers also for a full disk: it says no more; what arrived is still good
             self.log.failed(str(error) or "Failure")
             raise RefusedForNow(STOPPED_TAKING_TEXT.format(reply=str(error) or "Failure")) from error
         except (asyncssh.Error, OSError) as error:
             self.log.failed(str(error) or "The transfer did not finish.")
-            raise RemoteActionFailed(str(error) or "The transfer did not finish.") from error
+            raise RemoteActionFailed(str(error) or _("The transfer did not finish.")) from error
         except ChronoFtpError as error:
             self.log.failed(str(error))  # this computer's file, or a stop
             raise
@@ -1373,7 +1375,7 @@ class SshConnection(RemoteConnection):
         except LOST_ERRORS as error:
             raise ConnectionLost(LOST_TEXT) from error
         except (asyncssh.Error, OSError) as error:
-            raise RemoteActionFailed(str(error) or "The server could not confirm that the file is on its disk.") from error
+            raise RemoteActionFailed(str(error) or _("The server could not confirm that the file is on its disk.")) from error
 
     @override
     def cut(self, path: str, length: int) -> None:
@@ -1437,7 +1439,7 @@ class SshConnection(RemoteConnection):
         except CreateRefused as refused:
             if self.name_taken(target):
                 raise NameTaken(NAME_TAKEN_TEXT) from refused.__cause__
-            raise RemoteActionFailed(str(refused.__cause__) or "The server refused to make the copy.") from refused.__cause__
+            raise RemoteActionFailed(str(refused.__cause__) or _("The server refused to make the copy.")) from refused.__cause__
         except RemoteActionFailed as error:
             if made_here:
                 self._remove_half_copy(target, error)
@@ -1544,7 +1546,7 @@ class SshConnection(RemoteConnection):
             self.log.failed(LOST_TEXT)
             raise ConnectionLost(LOST_TEXT) from error
         except (asyncssh.Error, OSError, ValueError) as error:
-            text = str(error) or "The server refused to compute this checksum."
+            text = str(error) or _("The server refused to compute this checksum.")
             self.log.failed(text)
             raise RemoteActionFailed(text) from error
         except ChronoFtpError as error:
@@ -1635,7 +1637,7 @@ class SshConnection(RemoteConnection):
             raise ConnectionLost(LOST_TEXT) from error
         except (asyncssh.Error, OSError) as error:
             self.log.failed(str(error) or "no shell")
-            raise RemoteActionFailed(str(error) or "The server has no shell for this login.") from error
+            raise RemoteActionFailed(str(error) or _("The server has no shell for this login.")) from error
         except ConnectionLost as error:
             self.log.failed(str(error))
             raise
@@ -1665,7 +1667,7 @@ class SshConnection(RemoteConnection):
             raise ConnectionLost(LOST_TEXT) from error
         except (asyncssh.Error, OSError) as error:
             self.log.failed(str(error) or "refused")
-            raise RemoteActionFailed(str(error) or "The server refused this command.") from error
+            raise RemoteActionFailed(str(error) or _("The server refused this command.")) from error
         except RemoteActionFailed as error:
             self.log.failed(str(error))
             raise
@@ -1685,7 +1687,7 @@ class SshConnection(RemoteConnection):
             raise ConnectionLost(LOST_TEXT) from error
         except (asyncssh.Error, OSError) as error:
             self.log.failed(str(error) or "no shell")
-            raise RemoteActionFailed(str(error) or "The server has no shell for this login.") from error
+            raise RemoteActionFailed(str(error) or _("The server has no shell for this login.")) from error
         except ConnectionLost as error:
             self.log.failed(str(error))
             raise
@@ -1725,7 +1727,7 @@ class SshConnection(RemoteConnection):
             self.log.failed(LOST_TEXT)
             raise ConnectionLost(LOST_TEXT) from error
         except (asyncssh.Error, OSError) as error:
-            text = str(error) or "The server refused to read this file."
+            text = str(error) or _("The server refused to read this file.")
             self.log.failed(text)
             raise RemoteActionFailed(text) from error
         except ChronoFtpError as error:
@@ -1748,26 +1750,26 @@ class SshConnection(RemoteConnection):
 
         def both(sending: str, receiving: str) -> str:
             out, back = extra(sending), extra(receiving)
-            return out if out == back else f"{out or 'none'} to the server, {back or 'none'} from it"
+            return out if out == back else _("{out} to the server, {back} from it").format(out=out or _("none"), back=back or _("none"))
 
-        encryption: list[tuple[str, str]] = [("Cipher", both("send_cipher", "recv_cipher"))]
+        encryption: list[tuple[str, str]] = [(_("Cipher"), both("send_cipher", "recv_cipher"))]
         mac = both("send_mac", "recv_mac")
-        encryption.append(("MAC", mac if mac and mac != "none" else "part of the cipher"))
-        encryption.append(("Key exchange", self._witness.kex or "unknown"))
-        encryption.append(("Compression", both("send_compression", "recv_compression") or "none"))
+        encryption.append(("MAC", mac if mac and mac != "none" else _("part of the cipher")))
+        encryption.append((_("Key exchange"), self._witness.kex or _("unknown")))
+        encryption.append((_("Compression"), both("send_compression", "recv_compression") or _("none")))
         identity: list[tuple[str, str]] = []
         key = client.get_server_host_key()
         if key is not None:
-            identity.append(("Host key type", key.get_algorithm()))
-            identity.append(("Fingerprint (SHA-256)", key.get_fingerprint("sha256")))
+            identity.append((_("Host key type"), key.get_algorithm()))
+            identity.append((_("Fingerprint (SHA-256)"), key.get_fingerprint("sha256")))
             try:
-                identity.append(("Fingerprint (MD5)", key.get_fingerprint("md5")))
+                identity.append((_("Fingerprint (MD5)"), key.get_fingerprint("md5")))
             except ValueError:
                 pass  # a Python without MD5: the SHA-256 fingerprint says it all
         handler = getattr(sftp, "_handler", None)
         offers = tuple(name for flag, name in EXTENSIONS if getattr(handler, flag, False))
         offers += tuple(sorted(CHECK_FILE_EXTENSIONS & set(hello_extensions(sftp))))
-        return ServerInfo(f"SFTP version {sftp.version} over SSH-2", extra("server_version"), tuple(encryption), tuple(identity), offers)
+        return ServerInfo(_("SFTP version {version} over SSH-2").format(version=sftp.version), extra("server_version"), tuple(encryption), tuple(identity), offers)
 
     @override
     def free_space(self, path: str) -> FreeSpace | None:

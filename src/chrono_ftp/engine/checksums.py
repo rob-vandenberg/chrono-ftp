@@ -11,11 +11,13 @@ from dataclasses import dataclass
 
 from chrono_ftp.connections.base import CHECKSUM_ALGORITHMS, Capabilities, KeepGoing, RemoteConnection, RemoteEntry, checksum_from, joined
 from chrono_ftp.core.errors import ConnectionFailed, ConnectionLost, RemoteActionFailed
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "checksums.py 0.0.42"
+__version__ = "checksums.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: Initial: checksums through the shell, SFTP's check-file or FTP's HASH, whichever the connection offers, and of files on this
 #          computer read in pieces; the files inside folders; stopped as soon as it is told to (FE-01, FE-02); review round 1: a
 #          file the server may not read says so calmly, never in the shell's words; the answer is split on line ends only; checksums
@@ -28,17 +30,17 @@ BATCH_CHARACTERS: int = 16_000  # one command line on the server holds the paths
 BATCH_FILES: int = 100  # and at most this many: a stop is seen between batches
 SHELL: str = "shell"
 PROTOCOL: str = "protocol"
-NO_WAY_ON_FTP_TEXT: str = "This FTP server computes no checksums: it names neither HASH nor XSHA256 or the like in FEAT."
-NO_WAY_WITHOUT_SHELL_TEXT: str = "This server has no shell for this login and offers no check-file extension, so it computes no checksums."
-NO_WAY_TEXT: str = "This server has none of md5sum, sha1sum and the like, and offers no check-file extension, so it computes no checksums."
-NOT_THIS_ALGORITHM_TEXT: str = "This server can't compute {algorithm} checksums."
-NOT_A_FILE_TEXT: str = "not a regular file, so it has no checksum"
-GONE_TEXT: str = "it is no longer there"
-NOT_READABLE_TEXT: str = "Chrono FTP may not read this file"
-READ_FAILED_TEXT: str = "the server could not read this file"
-TAB_WAITS_TEXT: str = "The server takes no further login now, so the checksums go over this tab's connection, and the tab waits for them."
-UNREADABLE_TEXT: str = "it could not be read: {reason}"
-ODD_ANSWER_TEXT: str = "the server's answer could not be read"
+NO_WAY_ON_FTP_TEXT: str = _("This FTP server computes no checksums: it names neither HASH nor XSHA256 or the like in FEAT.")
+NO_WAY_WITHOUT_SHELL_TEXT: str = _("This server has no shell for this login and offers no check-file extension, so it computes no checksums.")
+NO_WAY_TEXT: str = _("This server has none of md5sum, sha1sum and the like, and offers no check-file extension, so it computes no checksums.")
+NOT_THIS_ALGORITHM_TEXT: str = _("This server can't compute {algorithm} checksums.")
+NOT_A_FILE_TEXT: str = _("not a regular file, so it has no checksum")
+GONE_TEXT: str = _("it is no longer there")
+NOT_READABLE_TEXT: str = _("Chrono FTP may not read this file")
+READ_FAILED_TEXT: str = _("the server could not read this file")
+TAB_WAITS_TEXT: str = _("The server takes no further login now, so the checksums go over this tab's connection, and the tab waits for them.")
+UNREADABLE_TEXT: str = _("it could not be read: {reason}")
+ODD_ANSWER_TEXT: str = _("the server's answer could not be read")
 OK_MARK: str = "ok"
 NO_MARK: str = "no"
 

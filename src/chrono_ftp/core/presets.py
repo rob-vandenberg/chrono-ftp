@@ -5,11 +5,13 @@ from dataclasses import dataclass, field
 
 from chrono_ftp.core.masks import mask_parts, matches_whole
 from chrono_ftp.core.transferoptions import TransferOptions
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "presets.py 0.0.41"
+__version__ = "presets.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: Initial: a preset of a name, its options and its rules; the first preset whose rules all fit is chosen, a preset without
 #          rules only by hand (D-084); ~ in a folder rule is the home folder of its side, and a rule ending in /* fits that folder too
 
@@ -68,9 +70,9 @@ def name_problem(name: str, taken: list[str]) -> str:
     """Why a name can't be a preset's name; empty when it can."""
     cleaned = name.strip()
     if not cleaned:
-        return "Please give the preset a name."
+        return _("Please give the preset a name.")
     if len(cleaned) > LONGEST_NAME:
-        return f"A name has {LONGEST_NAME} characters at most."
+        return _("A name has {count} characters at most.").format(count=LONGEST_NAME)
     if cleaned.casefold() == STANDARD_NAME.casefold() or cleaned.casefold() in (item.casefold() for item in taken):
-        return "There is a preset with this name already."
+        return _("There is a preset with this name already.")
     return ""

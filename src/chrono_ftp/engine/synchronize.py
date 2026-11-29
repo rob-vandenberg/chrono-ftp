@@ -16,38 +16,40 @@ from chrono_ftp.core.masks import EVERYTHING, Mask, parse, fits
 from chrono_ftp.core.synchronizing import Criterion, Direction, Mode, Options
 from chrono_ftp.engine import checksums, localfiles
 from chrono_ftp.engine.sizes import Count
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "synchronize.py 0.0.44"
+__version__ = "synchronize.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: The delete question is whole sentences, files and folders a sentence each, with the form for their number in each language (D-112)
 # v0.0.44: The words of a row and the reason of a choice are read by a person, not by a manual: gone over one by one (D-097)
 # v0.0.43: Initial: the directions and modes, the criteria, the timestamp precision the server reports, the checklist rows with their
 #          counts, a row reversed, moved and renamed files, the deletes and the scope, and the masks (FF-01 to FF-09, D-038 changed,
 #          D-091 to D-094)
 
-HERE: str = "this computer"
-THERE_SERVER: str = "the server"
-THERE_FOLDER: str = "the other folder"
+HERE: str = _("this computer")
+THERE_SERVER: str = _("the server")
+THERE_FOLDER: str = _("the other folder")
 OUR_SUFFIXES: tuple[str, ...] = (OLD_SUFFIX, ".chrono-ftp-part")  # our own temporary files are no content of a folder
 PRECISIONS: tuple[int, ...] = (60, 2, 1)  # the steps a listing may report dates in: minutes, two seconds, seconds
-UNREADABLE_HERE_TEXT: str = "This folder on this computer can't be read."
-UNREADABLE_THERE_TEXT: str = "This folder can't be read."
+UNREADABLE_HERE_TEXT: str = _("This folder on this computer can't be read.")
+UNREADABLE_THERE_TEXT: str = _("This folder can't be read.")
 MOST_MOVE_CANDIDATES: int = 20_000  # beyond this many one-sided files, moves are not looked for: the pairing would take too long
 
 
 class Action(Enum):
     """What a row would do. The text says which side it acts on; {here} and {there} are filled in by text_of."""
 
-    COPY_THERE = "Copy to {there}"
-    COPY_HERE = "Copy to {here}"
-    DELETE_THERE = "Delete on {there}"
-    DELETE_HERE = "Delete on {here}"
-    TOUCH_THERE = "Set the date on {there}"
-    TOUCH_HERE = "Set the date on {here}"
-    MOVE_THERE = "Move on {there}"
-    MOVE_HERE = "Move on {here}"
-    NOTHING = "Leave as it is"
+    COPY_THERE = N_("Copy to {there}")
+    COPY_HERE = N_("Copy to {here}")
+    DELETE_THERE = N_("Delete on {there}")
+    DELETE_HERE = N_("Delete on {here}")
+    TOUCH_THERE = N_("Set the date on {there}")
+    TOUCH_HERE = N_("Set the date on {here}")
+    MOVE_THERE = N_("Move on {there}")
+    MOVE_HERE = N_("Move on {here}")
+    NOTHING = N_("Leave as it is")
 
 
 COPIES: frozenset[Action] = frozenset({Action.COPY_THERE, Action.COPY_HERE})
@@ -63,18 +65,18 @@ REVERSED: dict[Action, Action] = {  # Reverse of one row (FF-05): the other side
     Action.TOUCH_THERE: Action.TOUCH_HERE,
     Action.TOUCH_HERE: Action.TOUCH_THERE,
 }
-NO_REVERSE_WHY: str = "A move happens on one side only, so there is no other way round for it; untick it to leave the file where it is."
+NO_REVERSE_WHY: str = _("A move happens on one side only, so there is no other way round for it; untick it to leave the file where it is.")
 
-ONLY_HERE_TEXT: str = "Only on this computer"
-ONLY_THERE_TEXT: str = "Only on {there}"
-NEWER_HERE_TEXT: str = "Newer on this computer"
-NEWER_THERE_TEXT: str = "Newer on {there}"
-OTHER_SIZE_TEXT: str = "Another size"
-OTHER_CONTENT_TEXT: str = "Another content"
-OTHER_DATE_TEXT: str = "The same size, another date"
-KIND_TEXT: str = "A file on one side, a folder on the other"
-UNREADABLE_TEXT: str = "This folder can't be read"
-MOVED_TEXT: str = "The same file under another name"
+ONLY_HERE_TEXT: str = _("Only on this computer")
+ONLY_THERE_TEXT: str = _("Only on {there}")
+NEWER_HERE_TEXT: str = _("Newer on this computer")
+NEWER_THERE_TEXT: str = _("Newer on {there}")
+OTHER_SIZE_TEXT: str = _("Another size")
+OTHER_CONTENT_TEXT: str = _("Another content")
+OTHER_DATE_TEXT: str = _("The same size, another date")
+KIND_TEXT: str = _("A file on one side, a folder on the other")
+UNREADABLE_TEXT: str = _("This folder can't be read")
+MOVED_TEXT: str = _("The same file under another name")
 
 
 def text_of(text: str, on_a_server: bool = True) -> str:
@@ -155,8 +157,8 @@ def joined_there(folder: str, name: str, on_a_server: bool) -> str:
 # --- the precision of the dates (FF-03) ------------------------------------------
 
 
-SAME_FOLDER_WHY: str = "That is the folder on the left itself. Pick another one."
-NESTED_WHY: str = "One of these two folders lies inside the other, so a copy would write a folder into itself and a mirror could delete it. Pick two folders that lie apart."
+SAME_FOLDER_WHY: str = _("That is the folder on the left itself. Pick another one.")
+NESTED_WHY: str = _("One of these two folders lies inside the other, so a copy would write a folder into itself and a mirror could delete it. Pick two folders that lie apart.")
 
 
 def why_not_these_two(here: str, there: str) -> str:
@@ -487,19 +489,18 @@ def turned(row: Row) -> Row:
     return replace(row, action=other)
 
 
-ONE_FILE_TEXT: str = "1 file"
-FILES_TEXT: str = "{count} files"
-ONE_FOLDER_TEXT: str = "1 folder"
-FOLDERS_TEXT: str = "{count} folders"
-DELETE_START_TEXT: str = "{what} will be deleted on {side}."
-FOLDER_GOES_WHOLE_TEXT: str = " A folder is deleted with everything in it"
-INSIDE_KNOWN_TEXT: str = ", which is {count} more here."
-INSIDE_AT_LEAST_TEXT: str = ", which is at least {count} more here."
-INSIDE_UNKNOWN_TEXT: str = ", and what is in {which} was not counted, so how much that is isn't known."
-ONE_FOLDER_UNKNOWN_TEXT: str = "it"
-SOME_FOLDERS_UNKNOWN_TEXT: str = "{count} of them"
-MASK_ALSO_TEXT: str = " A folder goes whole, so what the mask left out of this list goes with it."
-CANNOT_UNDO_TEXT: str = " This can't be brought back. Go on?"
+DELETE_FILES_TEXT: Plural = Plural("{count} file will be deleted on {side}.", "{count} files will be deleted on {side}.")
+DELETE_FOLDERS_TEXT: Plural = Plural("{count} folder will be deleted on {side}.", "{count} folders will be deleted on {side}.")
+DELETE_FOLDERS_TOO_TEXT: Plural = Plural(" {count} folder will be deleted as well.", " {count} folders will be deleted as well.")  # after the files
+BOTH_SIDES_SERVER_TEXT: str = _("the server and this computer")
+BOTH_SIDES_FOLDER_TEXT: str = _("the other folder and this computer")
+FOLDER_GOES_WHOLE_TEXT: str = _(" A folder is deleted with everything in it.")
+INSIDE_KNOWN_TEXT: Plural = Plural(" A folder is deleted with everything in it, which is {count} file more here.", " A folder is deleted with everything in it, which is {count} files more here.")
+INSIDE_AT_LEAST_TEXT: Plural = Plural(" A folder is deleted with everything in it, which is at least {count} file more here.", " A folder is deleted with everything in it, which is at least {count} files more here.")
+ONE_FOLDER_UNKNOWN_TEXT: str = _(" A folder is deleted with everything in it, and what is in it was not counted, so how much that is isn't known.")
+SOME_FOLDERS_UNKNOWN_TEXT: Plural = Plural(" A folder is deleted with everything in it, and what is in {count} of them was not counted, so how much that is isn't known.", " A folder is deleted with everything in it, and what is in {count} of them was not counted, so how much that is isn't known.")
+MASK_ALSO_TEXT: str = _(" A folder goes whole, so what the mask left out of this list goes with it.")
+CANNOT_UNDO_TEXT: str = _(" This can't be brought back. Go on?")
 
 
 def delete_warning(rows: list[Row], on_a_server: bool = True, a_mask_is_on: bool = False) -> str:
@@ -514,22 +515,22 @@ def delete_warning(rows: list[Row], on_a_server: bool = True, a_mask_is_on: bool
     counted = [row.size for row in folders if row.size is not None]
     inside = sum(count.files for count in counted)
     unknown = len(folders) - len(counted)
-    whole: list[str] = []
-    if files:
-        whole.append(ONE_FILE_TEXT if len(files) == 1 else FILES_TEXT.format(count=len(files)))
-    if folders:
-        whole.append(ONE_FOLDER_TEXT if len(folders) == 1 else FOLDERS_TEXT.format(count=len(folders)))
     there_word = THERE_SERVER if on_a_server else THERE_FOLDER
     sides = {there_word if row.action == Action.DELETE_THERE else HERE for row in deletes}
-    text = DELETE_START_TEXT.format(what=" and ".join(whole), side=" and ".join(sorted(sides)))
+    side = sides.pop() if len(sides) == 1 else BOTH_SIDES_SERVER_TEXT if on_a_server else BOTH_SIDES_FOLDER_TEXT
+    if files:
+        text = DELETE_FILES_TEXT.of(len(files)).format(count=len(files), side=side)
+        if folders:
+            text += DELETE_FOLDERS_TOO_TEXT.of(len(folders)).format(count=len(folders))
+    else:
+        text = DELETE_FOLDERS_TEXT.of(len(folders)).format(count=len(folders), side=side)
     if folders:
-        text += FOLDER_GOES_WHOLE_TEXT
         if counted and not unknown:
-            text += (INSIDE_AT_LEAST_TEXT if any(not count.complete for count in counted) else INSIDE_KNOWN_TEXT).format(count=ONE_FILE_TEXT if inside == 1 else FILES_TEXT.format(count=inside))
+            text += (INSIDE_AT_LEAST_TEXT if any(not count.complete for count in counted) else INSIDE_KNOWN_TEXT).of(inside).format(count=inside)
         elif unknown:
-            text += INSIDE_UNKNOWN_TEXT.format(which=ONE_FOLDER_UNKNOWN_TEXT if len(folders) == 1 else SOME_FOLDERS_UNKNOWN_TEXT.format(count=unknown))
+            text += ONE_FOLDER_UNKNOWN_TEXT if len(folders) == 1 else SOME_FOLDERS_UNKNOWN_TEXT.of(unknown).format(count=unknown)
         else:
-            text += "."
+            text += FOLDER_GOES_WHOLE_TEXT
         if a_mask_is_on:
             text += MASK_ALSO_TEXT
     return text + CANNOT_UNDO_TEXT

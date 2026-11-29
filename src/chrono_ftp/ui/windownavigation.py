@@ -26,11 +26,13 @@ from chrono_ftp.ui.openfolder import LOCAL_TITLE, REMOTE_TITLE, OpenFolderDialog
 from chrono_ftp.ui.session import MAY_NOT_KEEP_TEXT, Session, may_keep
 from chrono_ftp.ui.windowbase import WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windownavigation.py 0.0.53"
+__version__ = "windownavigation.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: A live tab keeps the SSH options it logged in with, so Connect sees a changed login and logs in again (FK)
 # v0.0.47: Review round 2: every action that would write something under a tab's name asks the one question of ui/session.py and is
 #          greyed with its reason on a tab opened from an address: Add Bookmark, Add the Current Folders…, Organize Bookmarks and
@@ -51,82 +53,82 @@ __version__ = "windownavigation.py 0.0.53"
 #          folder fell back to keeps its starting folder, also after the side moved up by itself
 
 PROGRAM_KEYS: dict[str, str] = {  # the keys of the program itself: a bookmark can't take one (the bookmarks window says so)
-    "Ctrl+U": "Upload",
-    "Ctrl+D": "Download",
-    "F2": "Rename",
-    "F4": "Edit",
-    "F5": "Refresh",
-    "F7": "New folder",
-    "Del": "Delete",
-    "Backspace": "the parent folder",
-    "Return": "the selected entry",
-    "Enter": "the selected entry",
-    "Ctrl+A": "Select all",
-    "Ctrl+O": "Open folder",
-    "Ctrl+B": "Add bookmark",
-    "Ctrl+.": "the same folder on the other side",
-    "Ctrl+L": "typing a path",
-    "F1": "About Chrono FTP",
-    "F9": "Properties",
-    "Shift+F4": "New file",
-    "Shift+F5": "Copy to",
-    "Alt+F6": "Link",
-    "Ctrl+Alt+E": "Open in the file manager",
-    "Ctrl+I": "Invert Selection",  # block FG
-    "Ctrl+Shift+A": "Clear Selection",
-    "Insert": "Mark and Move Down",
-    "Space": "marking in the two-pane selection mode",
-    "F6": "Move to the other side",
-    "Shift+F6": "Move on the server",
-    "Alt+F7": "Find Files",
-    "Ctrl+F": "Find Files",
-    "Ctrl+F3": "Sort by name",
-    "Ctrl+F4": "Sort by extension",
-    "Ctrl+F5": "Sort by date",
-    "Ctrl+F6": "Sort by size",
-    "Ctrl+F7": "Sort by rights",
-    "Ctrl+F8": "Sort by owner",
-    "Ctrl+F9": "Sort by group",
-    "Alt+Left": "Back",
-    "Alt+Right": "Forward",
-    "Ctrl+Shift+C": "Copy the Selected Names",
-    "Ctrl+Alt+H": "Show or Hide Hidden Files",
-    "Ctrl+R": "Refresh",
-    "Tab": "the next name that fits what was typed",
-    "Esc": "starting the typed name afresh",
-    "Shift+Space": "Calculate Folder Sizes",  # block FE
+    "Ctrl+U": _("Upload"),
+    "Ctrl+D": _("Download"),
+    "F2": _("Rename"),
+    "F4": _("Edit"),
+    "F5": _("Refresh"),
+    "F7": _("New folder"),
+    "Del": _("Delete"),
+    "Backspace": _("the parent folder"),
+    "Return": _("the selected entry"),
+    "Enter": _("the selected entry"),
+    "Ctrl+A": _("Select all"),
+    "Ctrl+O": _("Open folder"),
+    "Ctrl+B": _("Add bookmark"),
+    "Ctrl+.": _("the same folder on the other side"),
+    "Ctrl+L": _("typing a path"),
+    "F1": _("About Chrono FTP"),
+    "F9": _("Properties"),
+    "Shift+F4": _("New file"),
+    "Shift+F5": _("Copy to"),
+    "Alt+F6": _("Link"),
+    "Ctrl+Alt+E": _("Open in the file manager"),
+    "Ctrl+I": _("Invert Selection"),  # block FG
+    "Ctrl+Shift+A": _("Clear Selection"),
+    "Insert": _("Mark and Move Down"),
+    "Space": _("marking in the two-pane selection mode"),
+    "F6": _("Move to the other side"),
+    "Shift+F6": _("Move on the server"),
+    "Alt+F7": _("Find Files"),
+    "Ctrl+F": _("Find Files"),
+    "Ctrl+F3": _("Sort by name"),
+    "Ctrl+F4": _("Sort by extension"),
+    "Ctrl+F5": _("Sort by date"),
+    "Ctrl+F6": _("Sort by size"),
+    "Ctrl+F7": _("Sort by rights"),
+    "Ctrl+F8": _("Sort by owner"),
+    "Ctrl+F9": _("Sort by group"),
+    "Alt+Left": _("Back"),
+    "Alt+Right": _("Forward"),
+    "Ctrl+Shift+C": _("Copy the Selected Names"),
+    "Ctrl+Alt+H": _("Show or Hide Hidden Files"),
+    "Ctrl+R": _("Refresh"),
+    "Tab": _("the next name that fits what was typed"),
+    "Esc": _("starting the typed name afresh"),
+    "Shift+Space": _("Calculate Folder Sizes"),  # block FE
 }
 SIDE_ACTIONS: tuple[tuple[str, str, str, str], ...] = (  # name after the side, text, icon, key
-    ("open", "Open Folder…", "document-open-folder", "Ctrl+O"),
-    ("bookmark", "Add Bookmark", "bookmark-new", "Ctrl+B"),
-    ("other_side", "Same Folder on the Other Side", "view-split-left-right", "Ctrl+."),
-    ("type", "Type a Path", "edit-rename", "Ctrl+L"),
+    ("open", _("Open Folder…"), "document-open-folder", "Ctrl+O"),
+    ("bookmark", _("Add Bookmark"), "bookmark-new", "Ctrl+B"),
+    ("other_side", _("Same Folder on the Other Side"), "view-split-left-right", "Ctrl+."),
+    ("type", _("Type a Path"), "edit-rename", "Ctrl+L"),
 )
-ORGANIZE_TEXT: str = "Organize Bookmarks…"
-NO_BOOKMARKS_TEXT: str = "No bookmarks yet"
-ADD_PROFILE_TEXT: str = "Add the Current Folders…"
-ORGANIZE_PROFILES_TEXT: str = "Organize Location Profiles…"
-NO_PROFILES_TEXT: str = "No location profiles yet"
-SYNC_ON_TEXT: str = "Synchronized browsing is on for this tab: a step into or out of a folder on one side makes the same step on the other."
-SYNC_OFF_TEXT: str = "Synchronized browsing is off for this tab."
-SYNC_UNMATCHED_TEXT: str = "Synchronized browsing is now off: the other side can't make the same step, as it can't go up that far. Both sides stay where they are."
-SYNC_NOT_MADE_TEXT: str = "Synchronized browsing is now off, as the folder {path} was not made."
-SYNC_FAILED_TEXT: str = "Synchronized browsing is now off: the folder {path} on {where} could not be opened or made. {why}"
-SYNC_NO_PARENT_TEXT: str = "Synchronized browsing is now off: {where} has no folder {parent}, so it can't follow this step into {name}. Both sides stay where they are."
-SYNC_ENDED_TEXT: str = "Synchronized browsing is off for {name}, as its connection ended. You can turn it on again once it is live."
-CANT_OPEN_TEXT: str = "It can't be opened."
-MAKE_REMOTE_TEXT: str = "There is no folder {name} in {parent} on the server.\n\nMake it, so both sides stay in step? No turns synchronized browsing off."
-MAKE_LOCAL_TEXT: str = "There is no folder {name} in {parent} on this computer.\n\nMake it, so both sides stay in step? No turns synchronized browsing off."
-LOCAL_GONE_TEXT: str = "There is no folder {path} on this computer, so this side stays where it was."
-REMOTE_GONE_TEXT: str = "The folder {path} can't be opened on the server, so this side stays where it was. {why}"
-BOOKMARK_ADDED_TEXT: str = "Bookmark {name} added. Organize Bookmarks, in the Bookmarks menu, renames it, gives it a key or shows it on every connection."
-BOOKMARK_THERE_TEXT: str = "This folder is a bookmark already."
-PROFILE_ADDED_TEXT: str = "Location profile {name} added."
-PLACES_SET_ASIDE_TEXT: str = "Part of your bookmarks could not be read. A copy is kept, so nothing is lost: {path}"
-PLACES_NOT_KEPT_TEXT: str = "Your bookmarks apply now, but could not be kept for next time."
-FOLDERS_NOT_KEPT_TEXT: str = "The last folders of {name} could not be kept for next time."
-SYNC_TIP: str = "Synchronized browsing, for this tab: a step into or out of a folder on one side makes the same step on the other side. Needs a live connection."
-PROFILES_TIP: str = "Location profiles: a saved pair of a local and a remote folder; one click opens both. Needs a live connection."
+ORGANIZE_TEXT: str = _("Organize Bookmarks…")
+NO_BOOKMARKS_TEXT: str = _("No bookmarks yet")
+ADD_PROFILE_TEXT: str = _("Add the Current Folders…")
+ORGANIZE_PROFILES_TEXT: str = _("Organize Location Profiles…")
+NO_PROFILES_TEXT: str = _("No location profiles yet")
+SYNC_ON_TEXT: str = _("Synchronized browsing is on for this tab: a step into or out of a folder on one side makes the same step on the other.")
+SYNC_OFF_TEXT: str = _("Synchronized browsing is off for this tab.")
+SYNC_UNMATCHED_TEXT: str = _("Synchronized browsing is now off: the other side can't make the same step, as it can't go up that far. Both sides stay where they are.")
+SYNC_NOT_MADE_TEXT: str = _("Synchronized browsing is now off, as the folder {path} was not made.")
+SYNC_FAILED_TEXT: str = _("Synchronized browsing is now off: the folder {path} on {where} could not be opened or made. {why}")
+SYNC_NO_PARENT_TEXT: str = _("Synchronized browsing is now off: {where} has no folder {parent}, so it can't follow this step into {name}. Both sides stay where they are.")
+SYNC_ENDED_TEXT: str = _("Synchronized browsing is off for {name}, as its connection ended. You can turn it on again once it is live.")
+CANT_OPEN_TEXT: str = _("It can't be opened.")
+MAKE_REMOTE_TEXT: str = _("There is no folder {name} in {parent} on the server.\n\nMake it, so both sides stay in step? No turns synchronized browsing off.")
+MAKE_LOCAL_TEXT: str = _("There is no folder {name} in {parent} on this computer.\n\nMake it, so both sides stay in step? No turns synchronized browsing off.")
+LOCAL_GONE_TEXT: str = _("There is no folder {path} on this computer, so this side stays where it was.")
+REMOTE_GONE_TEXT: str = _("The folder {path} can't be opened on the server, so this side stays where it was. {why}")
+BOOKMARK_ADDED_TEXT: str = _("Bookmark {name} added. Organize Bookmarks, in the Bookmarks menu, renames it, gives it a key or shows it on every connection.")
+BOOKMARK_THERE_TEXT: str = _("This folder is a bookmark already.")
+PROFILE_ADDED_TEXT: str = _("Location profile {name} added.")
+PLACES_SET_ASIDE_TEXT: str = _("Part of your bookmarks could not be read. A copy is kept, so nothing is lost: {path}")
+PLACES_NOT_KEPT_TEXT: str = _("Your bookmarks apply now, but could not be kept for next time.")
+FOLDERS_NOT_KEPT_TEXT: str = _("The last folders of {name} could not be kept for next time.")
+SYNC_TIP: str = _("Synchronized browsing, for this tab: a step into or out of a folder on one side makes the same step on the other side. Needs a live connection.")
+PROFILES_TIP: str = _("Location profiles: a saved pair of a local and a remote folder; one click opens both. Needs a live connection.")
 
 
 def menu_text(name: str) -> str:
@@ -215,7 +217,7 @@ class NavigationPart(WindowBase):
         self.places = places
         try:
             if not self.places_writable:
-                raise OSError("the file of the bookmarks can't be read, so it is left as it is")
+                raise OSError(_("the file of the bookmarks can't be read, so it is left as it is"))
             saved_places.save(places)
         except OSError:
             self.status.showMessage(PLACES_NOT_KEPT_TEXT)
@@ -245,7 +247,7 @@ class NavigationPart(WindowBase):
         """These bookmarks, profiles and typed paths on the disk; the reason they could not be written, empty when they were."""
         try:
             if not self.places_writable:
-                raise OSError("the bookmarks can't be read in full, so they are left as they are")
+                raise OSError(_("the bookmarks can't be read in full, so they are left as they are"))
             saved_places.save(places)
         except OSError as error:
             return error.strerror or str(error)
@@ -493,7 +495,7 @@ class NavigationPart(WindowBase):
             return  # a location profile belongs to a connection; a tab opened from an address is in no list (FJ-11)
         local, remote = self.local_side.folder, self.remote_side.folder
         start = f"{saved_places.default_name(local, LOCAL)} - {saved_places.default_name(remote, REMOTE)}"
-        name = self._ask_text("Location profile", "Name of the profile for these two folders", shown_name(start))
+        name = self._ask_text(_("Location profile"), _("Name of the profile for these two folders"), shown_name(start))
         if name:
             self._keep_places(saved_places.with_profile(self.places, Profile(name, local, remote, "", session.connection.name)))
             self.status.showMessage(PROFILE_ADDED_TEXT.format(name=name))
@@ -572,7 +574,7 @@ class NavigationPart(WindowBase):
             except ConnectionLost:
                 raise
             except ChronoFtpError:
-                return "no parent"
+                return _("no parent")
             return "missing"
 
         def answer(found: object) -> None:
@@ -580,9 +582,9 @@ class NavigationPart(WindowBase):
                 return
             name, parent_shown = _name_and_parent(target, False)
             if found == "there":
-                self._stop_sync(session, SYNC_FAILED_TEXT.format(path=shown_name(target), where="the server", why=error), True)
+                self._stop_sync(session, SYNC_FAILED_TEXT.format(path=shown_name(target), where=_("the server"), why=error), True)
             elif found == "no parent":
-                self._stop_sync(session, SYNC_NO_PARENT_TEXT.format(where="the server", parent=parent_shown, name=name), True)
+                self._stop_sync(session, SYNC_NO_PARENT_TEXT.format(where=_("the server"), parent=parent_shown, name=name), True)
             elif QMessageBox.question(self, WINDOW_TITLE, box_text(MAKE_REMOTE_TEXT.format(name=name, parent=parent_shown))) != QMessageBox.StandardButton.Yes:
                 self._stop_sync(session, SYNC_NOT_MADE_TEXT.format(path=shown_name(target)), False)
             else:
@@ -598,7 +600,7 @@ class NavigationPart(WindowBase):
 
         def refused(error: Exception) -> None:
             if isinstance(error, ChronoFtpError) and not isinstance(error, ConnectionLost):
-                self._stop_sync(session, SYNC_FAILED_TEXT.format(path=shown_name(target), where="the server", why=shown_name(str(error))), True)
+                self._stop_sync(session, SYNC_FAILED_TEXT.format(path=shown_name(target), where=_("the server"), why=shown_name(str(error))), True)
             else:
                 self._failed(session, error)
 
@@ -621,7 +623,7 @@ class NavigationPart(WindowBase):
         if not os.path.isdir(target):
             name, parent = _name_and_parent(target, True)
             if not os.path.isdir(os.path.dirname(target)):
-                self._stop_sync(session, SYNC_NO_PARENT_TEXT.format(where="this computer", parent=parent, name=name), True)
+                self._stop_sync(session, SYNC_NO_PARENT_TEXT.format(where=_("this computer"), parent=parent, name=name), True)
                 return
             if QMessageBox.question(self, WINDOW_TITLE, box_text(MAKE_LOCAL_TEXT.format(name=name, parent=parent))) != QMessageBox.StandardButton.Yes:
                 self._stop_sync(session, SYNC_NOT_MADE_TEXT.format(path=shown_name(target)), False)
@@ -629,7 +631,7 @@ class NavigationPart(WindowBase):
             try:
                 localfiles.make_folder(os.path.dirname(target), os.path.basename(target))
             except LocalActionFailed as problem:
-                self._stop_sync(session, SYNC_FAILED_TEXT.format(path=shown_name(target), where="this computer", why=problem), True)
+                self._stop_sync(session, SYNC_FAILED_TEXT.format(path=shown_name(target), where=_("this computer"), why=problem), True)
                 return
         self.quiet_local = True
         try:
@@ -637,7 +639,7 @@ class NavigationPart(WindowBase):
         finally:
             self.quiet_local = False
         if not went:
-            self._stop_sync(session, SYNC_FAILED_TEXT.format(path=shown_name(target), where="this computer", why=CANT_OPEN_TEXT), True)
+            self._stop_sync(session, SYNC_FAILED_TEXT.format(path=shown_name(target), where=_("this computer"), why=CANT_OPEN_TEXT), True)
 
     @override
     def _sync_ends(self, session: Session) -> None:

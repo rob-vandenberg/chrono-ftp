@@ -8,11 +8,13 @@ from enum import Enum
 from chrono_ftp.connections.base import Capabilities
 from chrono_ftp.core.connection import FTP
 from chrono_ftp.core.transferoptions import RESUME_OFF, RESUME_ON, RESUME_SMART, SMART_RESUME_BYTES, TransferOptions
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "options.py 0.0.45"
+__version__ = "options.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: A conflict can be one of a copy, on this computer or on one server, where nothing is sent anywhere (FI-03)
 # v0.0.41: Append is not offered for a text file whose line endings are converted (FD-02); why resume and splitting are greyed for text;
 #          the places an action writes, so two of its items whose names become one never write over each other (D-083)
@@ -25,17 +27,17 @@ NO_CUT: str = "no cut"  # the server can't cut a file back
 SIZE_UNKNOWN: str = "size unknown"  # the size of the file there is unknown
 KIND_UNKNOWN: str = "kind unknown"  # whether it is a file or a folder is unknown
 TEXT_NO_APPEND: str = "text"  # a text file whose line endings are converted always goes whole (FD-02)
-TEXT_WHOLE_TEXT: str = "A text file whose line endings are converted always goes whole, so it is never continued or split. Binary files still are."
+TEXT_WHOLE_TEXT: str = _("A text file whose line endings are converted always goes whole, so it is never continued or split. Binary files still are.")
 RESUME: str = "resume"
 KEEP_TIMESTAMPS: str = "keep_timestamps"
 SET_RIGHTS: str = "set_rights"
 SPLIT: str = "split_large"
-NO_SPLIT_UP_TEXT: str = "FTP can't write a file at a place in the middle, so an upload over FTP always goes in one piece."
-NO_SPLIT_REST_TEXT: str = "This server can't start a file at a place in the middle (it does not offer REST), so each file comes in one piece."
-NO_REST_TEXT: str = "This server can't continue an unfinished transfer: it does not offer REST."
-NO_MFMT_TEXT: str = "This server can't set the date of a file: it does not offer MFMT."
-NO_CHMOD_TEXT: str = "This server can't set permissions: it does not offer SITE CHMOD."
-ONLY_ON_UPLOAD_TEXT: str = "Rights are set only on files that go to the server."
+NO_SPLIT_UP_TEXT: str = _("FTP can't write a file at a place in the middle, so an upload over FTP always goes in one piece.")
+NO_SPLIT_REST_TEXT: str = _("This server can't start a file at a place in the middle (it does not offer REST), so each file comes in one piece.")
+NO_REST_TEXT: str = _("This server can't continue an unfinished transfer: it does not offer REST.")
+NO_MFMT_TEXT: str = _("This server can't set the date of a file: it does not offer MFMT.")
+NO_CHMOD_TEXT: str = _("This server can't set permissions: it does not offer SITE CHMOD.")
+ONLY_ON_UPLOAD_TEXT: str = _("Rights are set only on files that go to the server.")
 
 
 class Choice(Enum):

@@ -5,11 +5,13 @@ from pathlib import Path
 from chrono_ftp.core import colours, platforms
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.engine.hold import hold_command
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "terminal.py 0.0.57"
+__version__ = "terminal.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: ssh runs under the program's own hold, so a login that fails leaves its window open with the reason (D-109)
 # v0.0.56: Windows opens a terminal too: ssh in a console window of its own, with no shell in between to quote the server command
 #          wrongly; what is missing is named either way (D-108, FW-08)
@@ -29,12 +31,12 @@ TERMINAL_PROGRAM: str = SSH_PROGRAM if platforms.WINDOWS else KONSOLE
 # CREATE_NEW_CONSOLE. Chrono FTP has no console of its own on Windows, so ssh would have nowhere to show itself; the number is named
 # here because `subprocess` only has it on Windows, and this file is read on both computers (OR-17).
 NEW_CONSOLE: int = 0x00000010
-CANT_ENTER_TEXT: str = "Chrono FTP: this folder could not be entered, so the terminal starts in your home folder:"
+CANT_ENTER_TEXT: str = _("Chrono FTP: this folder could not be entered, so the terminal starts in your home folder:")
 # What a person can act on: which program this computer has not. Naming it is the one thing they can do something about (OR-22).
 NO_TERMINAL_TEXT: str = (
-    f"There is no {SSH_PROGRAM} on this computer, and Chrono FTP opens the terminal with it. The OpenSSH Client of Windows brings it."
+    _("There is no {program} on this computer, and Chrono FTP opens the terminal with it. The OpenSSH Client of Windows brings it.").format(program=SSH_PROGRAM)
     if platforms.WINDOWS
-    else f"There is no {KONSOLE} on this computer, which is the terminal Chrono FTP opens."
+    else _("There is no {program} on this computer, which is the terminal Chrono FTP opens.").format(program=KONSOLE)
 )
 
 

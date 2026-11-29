@@ -9,11 +9,13 @@ from chrono_ftp.engine.listing import history_shown
 from chrono_ftp.ui import icons
 from chrono_ftp.ui.menus import as_drop_down
 from chrono_ftp.ui.plaintext import plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "sidebar.py 0.0.40"
+__version__ = "sidebar.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.40: Back and Forward have a drop-down with the last folders, and the history can go several steps at once (FG-10); the status
 #          line of a side, with the hidden and filtered counts to click (FG-09)
 # v0.0.39: A Thumbnails button, switched on and off (FQ-02)
@@ -25,24 +27,24 @@ __version__ = "sidebar.py 0.0.40"
 ICON_SIZE: int = 24
 ROW_GAP: int = 12  # between the walking buttons and the action buttons
 BUTTONS: tuple[tuple[str, str, str], ...] = (
-    ("back", "Back", "go-previous"),
-    ("forward", "Forward", "go-next"),
-    ("parent", "Parent folder", "go-parent-folder"),
-    ("root", "Root folder", "folder-root"),
-    ("home", "Home folder", "go-home"),
-    ("bookmarks", "Bookmarks: add this folder, open a folder, organize", "bookmarks"),
-    ("refresh", "Refresh", "view-refresh"),
-    ("filter", "Filter", "view-filter"),
-    ("thumbnails", "Thumbnails: small pictures of image files", "view-preview"),
+    ("back", _("Back"), "go-previous"),
+    ("forward", _("Forward"), "go-next"),
+    ("parent", _("Parent folder"), "go-parent-folder"),
+    ("root", _("Root folder"), "folder-root"),
+    ("home", _("Home folder"), "go-home"),
+    ("bookmarks", _("Bookmarks: add this folder, open a folder, organize"), "bookmarks"),
+    ("refresh", _("Refresh"), "view-refresh"),
+    ("filter", _("Filter"), "view-filter"),
+    ("thumbnails", _("Thumbnails: small pictures of image files"), "view-preview"),
 )
 SWITCHES: tuple[str, ...] = ("thumbnails",)  # buttons that stay pressed while their view is on
 WALKS: tuple[str, ...] = ("back", "forward")  # buttons with a drop-down of the folders they lead to (FG-10)
-HIDDEN_TEXT: str = "{count} hidden"
-HIDDEN_SHOWN_TEXT: str = "{count} hidden, shown"
-HIDDEN_TIP: str = "Hidden files, whose names start with a dot, are not shown. Click, or press Ctrl+Alt+H, to show them."
-HIDDEN_SHOWN_TIP: str = "Files whose names start with a dot are shown. Click, or press Ctrl+Alt+H, to hide them."
-FILTERED_TEXT: str = "{count} filtered"
-FILTERED_TIP: str = "Only names like {mask} are shown. Click to change the filter."
+HIDDEN_TEXT: str = _("{count} hidden")
+HIDDEN_SHOWN_TEXT: str = _("{count} hidden, shown")
+HIDDEN_TIP: str = _("Hidden files, whose names start with a dot, are not shown. Click, or press Ctrl+Alt+H, to show them.")
+HIDDEN_SHOWN_TIP: str = _("Files whose names start with a dot are shown. Click, or press Ctrl+Alt+H, to hide them.")
+FILTERED_TEXT: str = _("{count} filtered")
+FILTERED_TIP: str = _("Only names like {mask} are shown. Click to change the filter.")
 
 
 def _compact(bar: QToolBar) -> None:
@@ -73,13 +75,13 @@ class FolderHistory:
 
     def back(self, current: str, steps: int = 1) -> str:
         """steps back at once, from the drop-down of Back (FG-10); every folder passed on the way goes ahead, as one step at a time would."""
-        for _ in range(max(1, min(steps, len(self.behind)))):
+        for _step in range(max(1, min(steps, len(self.behind)))):
             self.ahead.append(current)
             current = self.behind.pop()
         return current
 
     def forward(self, current: str, steps: int = 1) -> str:
-        for _ in range(max(1, min(steps, len(self.ahead)))):
+        for _step in range(max(1, min(steps, len(self.ahead)))):
             self.behind.append(current)
             current = self.ahead.pop()
         return current

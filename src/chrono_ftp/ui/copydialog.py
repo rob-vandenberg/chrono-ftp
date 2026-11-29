@@ -11,27 +11,30 @@ from chrono_ftp.connections.base import shown_name
 from chrono_ftp.engine.copyplan import Copy
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.startabort import StartAbortButton
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "copydialog.py 0.0.45"
+__version__ = "copydialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: Review round 4: "This can't be copied" for one, "These" for more (OR-23)
 # v0.0.45: Review round 1: the window of a paste on this computer and on a server; it says beforehand which items are copied under a
 #          copy name and which can't be done and why, names the file it is busy with while it copies, and says "1 thing" as a person
 #          says it (FI-03, D-097, D-099)
 
-WINDOW_TITLE: str = "Copy Files Here"
-TO_DO_TEXTS: tuple[str, str] = ("1 thing goes to {folder}.", "{count} things go to {folder}.")
-BESIDE_TEXTS: tuple[str, str] = (' One of them is already in that folder, so it is copied beside it as "{name}".', ' {count} of them are already in that folder, so they are copied beside them, as "{name}" and so on.')
-CANT_TEXTS: tuple[str, str] = (" This can't be copied: {problems}.", " These can't be copied: {problems}.")
-NOTHING_TO_DO_TEXT: str = "There is nothing here that can be copied."
-NOTHING_YET_TEXT: str = " Nothing happens until you press Start."
-START_TIP: str = "Copies them into that folder. Nothing happens before you press this."
-NOTHING_TO_DO_WHY: str = "There is nothing to copy."
-AFTER_A_RUN_WHY: str = "These were copied already. Close this window and press Ctrl+V again for another copy."
-WORKING_TEXT: str = "Copying {number} of {count}: {name}"
-CLOSE_TEXT: str = "Close"
+WINDOW_TITLE: str = _("Copy Files Here")
+TO_DO_TEXTS: Plural = Plural("{count} thing goes to {folder}.", "{count} things go to {folder}.")
+BESIDE_ONE_TEXT: str = _(' One of them is already in that folder, so it is copied beside it as "{name}".')
+BESIDE_TEXTS: Plural = Plural(' {count} of them is already in that folder, so it is copied beside it, as "{name}" and so on.', ' {count} of them are already in that folder, so they are copied beside them, as "{name}" and so on.')
+CANT_TEXTS: Plural = Plural(" This can't be copied: {problems}.", " These can't be copied: {problems}.")
+NOTHING_TO_DO_TEXT: str = _("There is nothing here that can be copied.")
+NOTHING_YET_TEXT: str = _(" Nothing happens until you press Start.")
+START_TIP: str = _("Copies them into that folder. Nothing happens before you press this.")
+NOTHING_TO_DO_WHY: str = _("There is nothing to copy.")
+AFTER_A_RUN_WHY: str = _("These were copied already. Close this window and press Ctrl+V again for another copy.")
+WORKING_TEXT: str = _("Copying {number} of {count}: {name}")
+CLOSE_TEXT: str = _("Close")
 
 
 def problem_lines(problems: list[tuple[str, str]]) -> str:
@@ -77,11 +80,11 @@ class CopyDialog(QDialog):
             return NOTHING_TO_DO_TEXT
         beside = [plan for plan in plans if plan.beside and not plan.why_not]
         refused = [(plan.name, plan.why_not) for plan in plans if plan.why_not]
-        text = (TO_DO_TEXTS[0] if self.doable == 1 else TO_DO_TEXTS[1]).format(count=self.doable, folder=shown_name(folder)) if self.doable else NOTHING_TO_DO_TEXT
+        text = TO_DO_TEXTS.of(self.doable).format(count=self.doable, folder=shown_name(folder)) if self.doable else NOTHING_TO_DO_TEXT
         if beside:
-            text += (BESIDE_TEXTS[0] if len(beside) == 1 else BESIDE_TEXTS[1]).format(count=len(beside), name=shown_name(beside[0].name))
+            text += (BESIDE_ONE_TEXT if len(beside) == 1 else BESIDE_TEXTS.of(len(beside))).format(count=len(beside), name=shown_name(beside[0].name))
         if refused:
-            text += (CANT_TEXTS[0] if len(refused) == 1 else CANT_TEXTS[1]).format(problems=problem_lines(refused))
+            text += CANT_TEXTS.of(len(refused)).format(problems=problem_lines(refused))
         return text + (NOTHING_YET_TEXT if self.doable else "")
 
     def _start_pressed(self) -> None:

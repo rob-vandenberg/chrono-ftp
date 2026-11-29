@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # --- Version ------------------------------------------------------------
-# build_in_container.sh 0.0.48
+# build_in_container.sh 0.0.60
 # --- Version history ----------------------------------------------------
+# v0.0.60: Qt's own translations go into the program folder, so its own buttons come in the chosen language too (D-112)
 # v0.0.48: Initial: the Linux program folder, built inside the builder image; the Python packages come from the wheel
 #          folder /cache/wheels and are fetched only when one is missing, so a build downloads nothing
 #
@@ -58,6 +59,7 @@ DIST_INFO_SOURCE="$(ls -d /work/venv/lib/python3.14/site-packages/chrono_ftp-*.d
     --include-package=jeepney \
     --include-distribution-metadata=keyring \
     --include-data-dir="$DIST_INFO_SOURCE=chrono_ftp-${VERSION}.dist-info" \
+    --include-data-files="/work/venv/lib/python3.14/site-packages/PySide6/Qt/translations/qtbase_*.qm=PySide6/Qt/translations/" \
     --output-dir=/out \
     --output-filename=chrono-ftp \
     packaging/chrono_ftp_main.py

@@ -6,16 +6,18 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QPushButton, QTreeWidget, QT
 from chrono_ftp.connections.base import shown_name
 from chrono_ftp.engine.serverinfo import Report
 from chrono_ftp.ui.plaintext import plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "serverinfodialog.py 0.0.38"
+__version__ = "serverinfodialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Initial: the sections of the server information as a list, read on the tab's own thread, with Copy (FP-03)
 
-TITLE: str = "Server Information: {name}"
-READING_TEXT: str = "Asking the server…"
-NOT_READ_TEXT: str = "The server could not be asked: {reason}"
+TITLE: str = _("Server Information: {name}")
+READING_TEXT: str = _("Asking the server…")
+NOT_READ_TEXT: str = _("The server could not be asked: {reason}")
 WIDTH: int = 720
 HEIGHT: int = 560
 
@@ -30,11 +32,11 @@ class ServerInfoWindow(QDialog):
         self.tree.setHeaderHidden(True)
         self.tree.setRootIsDecorated(False)
         self.state = plain_label(READING_TEXT)
-        self.copy_button = QPushButton("Copy")
-        self.copy_button.setToolTip("Copy everything shown here, as text")
+        self.copy_button = QPushButton(_("Copy"))
+        self.copy_button.setToolTip(_("Copy everything shown here, as text"))
         self.copy_button.setEnabled(False)
         self.copy_button.clicked.connect(self.copy)
-        self.close_button = QPushButton("Close")
+        self.close_button = QPushButton(_("Close"))
         self.close_button.setDefault(True)
         self.close_button.clicked.connect(self.accept)
         bottom = QHBoxLayout()

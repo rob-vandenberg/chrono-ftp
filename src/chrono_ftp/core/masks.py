@@ -18,11 +18,13 @@ import re
 import time
 from dataclasses import dataclass
 from functools import lru_cache
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "masks.py 0.0.41"
+__version__ = "masks.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: The one mask engine (FD-01): include and exclude divided by |, folder patterns, patterns with a path, size and date conditions
 #          with absolute and relative dates; a fault gives a calm message that points at it; matches keeps the meaning it had for the
 #          file colours and the thumbnails (D-081); a whole-value rule ending in /* fits that folder itself too (D-084)
@@ -42,17 +44,17 @@ DATE_PATTERN: re.Pattern[str] = re.compile(r"([0-9]{4})-([0-9]{1,2})-([0-9]{1,2}
 RELATIVE_PATTERN: re.Pattern[str] = re.compile(r"([0-9]+)\s*([SNHDYsnhdy])([Ss]?)")
 SIZE_PATTERN: re.Pattern[str] = re.compile(r"([0-9]+)\s*([KMGTkmgt]?)")
 WORDS: dict[str, str] = {"today": "0DS", "yesterday": "1DS"}
-HELP_TEXT: str = ("Patterns such as *.txt, separated by ; — a | divides what is included from what is left out (*.txt | old*) — a pattern "
+HELP_TEXT: str = (_("Patterns such as *.txt, separated by ; — a | divides what is included from what is left out (*.txt | old*) — a pattern "
                   "ending in / is for folders (build/) — one with a / matches the path too (/var/log/*.log) — conditions for files: "
-                  ">1M, <=100K, >2025-01-01, >7D (changed within 7 days), >=today. Case does not matter.")
-FAULT_TEXT: str = "This mask can't be read at “{part}”: {why}"
-TOO_LONG_TEXT: str = f"This mask is longer than {LONGEST_MASK} characters."
-SECOND_BAR_WHY: str = "a mask has one | at most, between what is included and what is left out."
-SIZE_WHY: str = "a size is a whole number, perhaps followed by K, M, G or T, such as >1M."
-DATE_WHY: str = "a date is written as 2025-01-31 or 2025-01-31 14:30, or as a time ago such as 7D (S, N, H, D or Y)."
-NOTHING_WHY: str = "a condition needs a size or a date after it, such as >1M or >2025-01-31."
-TWICE_WHY: str = "this condition is given twice for the same pattern."
-FOLDER_CONDITION_WHY: str = "sizes and dates are conditions of files, not of a folder (a pattern ending in /)."
+                  ">1M, <=100K, >2025-01-01, >7D (changed within 7 days), >=today. Case does not matter."))
+FAULT_TEXT: str = _("This mask can't be read at “{part}”: {why}")
+TOO_LONG_TEXT: str = _("This mask is longer than {count} characters.").format(count=LONGEST_MASK)
+SECOND_BAR_WHY: str = _("a mask has one | at most, between what is included and what is left out.")
+SIZE_WHY: str = _("a size is a whole number, perhaps followed by K, M, G or T, such as >1M.")
+DATE_WHY: str = _("a date is written as 2025-01-31 or 2025-01-31 14:30, or as a time ago such as 7D (S, N, H, D or Y).")
+NOTHING_WHY: str = _("a condition needs a size or a date after it, such as >1M or >2025-01-31.")
+TWICE_WHY: str = _("this condition is given twice for the same pattern.")
+FOLDER_CONDITION_WHY: str = _("sizes and dates are conditions of files, not of a folder (a pattern ending in /).")
 
 
 class MaskError(ValueError):

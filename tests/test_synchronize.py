@@ -23,9 +23,10 @@ from tests.test_hashes import ftp_of
 from tests.test_server_actions import connected_ssh
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_synchronize.py 0.0.57"
+__version__ = "test_synchronize.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Files and folders deleted together are said in a sentence each, so each is whole to translate (D-112)
 # v0.0.57: What needs a POSIX shell or POSIX rights on this computer skips on Windows with that reason
 # v0.0.44: The words of a row and of the delete question, gone over one by one (D-097)
 # v0.0.43: Initial: block FF, synchronize (FF-01 to FF-13); review round 1: a copy on this computer replaces the file that is
@@ -200,7 +201,7 @@ def test_the_delete_question_never_says_less_than_it_does() -> None:
     assert delete_warning([]) == ""
     tree = Row("", "tree", Action.DELETE_THERE, None, folder, True, "")
     unknown = delete_warning([*one_file, tree])
-    assert "1 file and 1 folder" in unknown and "deleted with everything in it" in unknown
+    assert "1 file will be deleted on the server. 1 folder will be deleted as well." in unknown and "deleted with everything in it" in unknown
     assert "was not counted" in unknown  # never a number it does not know (G-2)
     counted = delete_warning([*one_file, Row("", "tree", Action.DELETE_THERE, None, folder, True, "", size=Count(400, 7, 2))])
     assert "7 files more here" in counted and "was not counted" not in counted

@@ -10,20 +10,22 @@ from chrono_ftp.connections.base import shown_name
 from chrono_ftp.engine.cleanup import StoredKind, clean
 from chrono_ftp.engine.serverinfo import size_text
 from chrono_ftp.ui.plaintext import box_text, plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "cleanupdialog.py 0.0.38"
+__version__ = "cleanupdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Initial: the kinds of stored data with their size and place, none ticked; Remove asks first and removes exactly what is
 #          ticked; a kind in use is greyed with its reason (FP-04, OR-20)
 
-TITLE: str = "Clean Up Stored Data"
-INTRODUCTION: str = "Chrono FTP keeps these on this computer. Tick what you want to remove; the rest stays as it is."
-REMOVE_TEXT: str = "Remove…"
-QUESTION_TEXT: str = "Remove these for good?\n\n{kinds}\n\nThis can't be undone."
-PROBLEMS_TEXT: str = "Most of it was removed, but not all:\n\n{problems}"
-NOTHING_TEXT: str = "nothing stored"
+TITLE: str = _("Clean Up Stored Data")
+INTRODUCTION: str = _("Chrono FTP keeps these on this computer. Tick what you want to remove; the rest stays as it is.")
+REMOVE_TEXT: str = _("Remove…")
+QUESTION_TEXT: str = _("Remove these for good?\n\n{kinds}\n\nThis can't be undone.")
+PROBLEMS_TEXT: str = _("Most of it was removed, but not all:\n\n{problems}")
+NOTHING_TEXT: str = _("nothing stored")
 ROLE_KEY: int = Qt.ItemDataRole.UserRole
 WIDTH: int = 760
 HEIGHT: int = 420
@@ -39,12 +41,12 @@ class CleanupWindow(QDialog):
         self.kinds: list[StoredKind] = []
         self.tree = QTreeWidget()
         self.tree.setColumnCount(3)
-        self.tree.setHeaderLabels(["What", "Size", "Where"])
+        self.tree.setHeaderLabels([_("What"), _("Size"), _("Where")])
         self.tree.setRootIsDecorated(False)
         self.tree.itemChanged.connect(self._item_changed)
         self.remove_button = QPushButton(REMOVE_TEXT)
         self.remove_button.clicked.connect(self.remove)
-        self.close_button = QPushButton("Close")
+        self.close_button = QPushButton(_("Close"))
         self.close_button.clicked.connect(self.accept)
         self.close_button.setDefault(True)  # Enter never removes anything
         buttons = QHBoxLayout()

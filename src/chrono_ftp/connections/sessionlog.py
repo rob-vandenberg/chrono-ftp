@@ -12,11 +12,13 @@ from pathlib import Path
 
 from chrono_ftp.core import platforms
 from chrono_ftp.core.logrules import DEBUG, DETAILED, MOST_KEPT, NORMAL, OFF, LogRules
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "sessionlog.py 0.0.54"
+__version__ = "sessionlog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: The state folder is the one this computer keeps state in, asked of core/platforms (FW-02)
 # v0.0.47: A connection that is in no list (a tab from a pasted address) logs under a name of its own, so two such tabs and a saved
 #          connection of that name never write into one log (FJ-11)
@@ -34,7 +36,7 @@ ANSWER: str = "<"
 NOTE: str = "."
 PROBLEM: str = "!"
 APART_MARK: str = "(from an address)"  # in the name of the log of a connection that is in no list, so it stands apart (FJ-11)
-NOT_WRITTEN_TEXT: str = "The session log could not be written: {reason}. The connection goes on without it."
+NOT_WRITTEN_TEXT: str = _("The session log could not be written: {reason}. The connection goes on without it.")
 NAME_CHARACTERS: re.Pattern[str] = re.compile(r"[^A-Za-z0-9._-]+")
 PASSWORD_COMMAND: re.Pattern[str] = re.compile(r"^(\s*(?:PASS|ACCT)\b)\s*.*$", re.IGNORECASE)  # FTP sends the password in plain text after it
 PRIVATE_KEY: re.Pattern[str] = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?(-----END [A-Z0-9 ]*PRIVATE KEY-----|$)", re.DOTALL)

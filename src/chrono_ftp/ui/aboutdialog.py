@@ -12,30 +12,32 @@ from chrono_ftp.engine import updatecheck
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.ui.bridge import Bridge
 from chrono_ftp.ui.icons import application_icon
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "aboutdialog.py 0.0.38"
+__version__ = "aboutdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Licence shows the full AGPL-3.0 text shipped with the program (FP-05); Check for Updates asks GitHub, only when pressed and
 #          on a thread of its own, and says calmly whether a newer version is there, with a link to its page (FP-06)
 # v0.0.35: Initial: the About window, opened with F1 (D-059)
 
-TITLE: str = "About Chrono FTP"
-DESCRIPTION: str = "An open-source file transfer program for Linux."
+TITLE: str = _("About Chrono FTP")
+DESCRIPTION: str = _("An open-source file transfer program for Linux.")
 LICENSE: str = "AGPL-3.0"
 ICON_SIZE: int = 48
-LICENCE_TITLE: str = "Licence of Chrono FTP"
-NO_LICENCE_TEXT: str = "The licence text is not with this copy of Chrono FTP. Chrono FTP is licensed under the GNU Affero General Public License, version 3 only; its text is at https://www.gnu.org/licenses/agpl-3.0.html"
-CHECKING_TEXT: str = "Asking GitHub…"
-NEWER_TEXT: str = "Version {newest} is available; you have {running}. <a href=\"{page}\">See what is new</a>"
-CURRENT_TEXT: str = "You have the newest version, {running}."
+LICENCE_TITLE: str = _("Licence of Chrono FTP")
+NO_LICENCE_TEXT: str = _("The licence text is not with this copy of Chrono FTP. Chrono FTP is licensed under the GNU Affero General Public License, version 3 only; its text is at https://www.gnu.org/licenses/agpl-3.0.html")
+CHECKING_TEXT: str = _("Asking GitHub…")
+NEWER_TEXT: str = _("Version {newest} is available; you have {running}. <a href=\"{page}\">See what is new</a>")
+CURRENT_TEXT: str = _("You have the newest version, {running}.")
 LICENCE_WIDTH: int = 640
 LICENCE_HEIGHT: int = 600
 
 
 def about_text() -> str:
-    return f"<b>Chrono FTP</b> version {html.escape(program_version())}<br>{DESCRIPTION}<br><br>License: {LICENSE}"
+    return _("<b>Chrono FTP</b> version {version}<br>{description}<br><br>License: {licence}").format(version=html.escape(program_version()), description=html.escape(DESCRIPTION), licence=LICENSE)
 
 
 class LicenceWindow(QDialog):
@@ -46,7 +48,7 @@ class LicenceWindow(QDialog):
         self.text.setReadOnly(True)
         self.text.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         self.text.setPlainText(licence_text() or NO_LICENCE_TEXT)
-        self.close_button = QPushButton("Close")
+        self.close_button = QPushButton(_("Close"))
         self.close_button.setDefault(True)
         self.close_button.clicked.connect(self.accept)
         bottom = QHBoxLayout()
@@ -75,13 +77,13 @@ class AboutWindow(QDialog):
         self.update_state.setOpenExternalLinks(True)
         self.update_state.setWordWrap(True)
         self.update_state.hide()
-        self.licence_button = QPushButton("Licence")
-        self.licence_button.setToolTip("The full text of the licence, GNU AGPL version 3")
+        self.licence_button = QPushButton(_("Licence"))
+        self.licence_button.setToolTip(_("The full text of the licence, GNU AGPL version 3"))
         self.licence_button.clicked.connect(self.show_licence)
-        self.update_button = QPushButton("Check for Updates")
-        self.update_button.setToolTip("Asks GitHub whether a newer version of Chrono FTP is there. Nothing is downloaded or installed.")
+        self.update_button = QPushButton(_("Check for Updates"))
+        self.update_button.setToolTip(_("Asks GitHub whether a newer version of Chrono FTP is there. Nothing is downloaded or installed."))
         self.update_button.clicked.connect(self.check_for_updates)
-        self.close_button = QPushButton("Close")
+        self.close_button = QPushButton(_("Close"))
         self.close_button.setDefault(True)  # Enter closes; Escape closes as in every window
         self.close_button.clicked.connect(self.accept)
         self.bridge: Bridge = Bridge(self)

@@ -11,24 +11,26 @@ from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, P
 from chrono_ftp.core.transferoptions import TransferOptions
 from chrono_ftp.ui.plaintext import box_text, plain_label
 from chrono_ftp.ui.transferoptionsform import TransferOptionsForm
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "presetseditor.py 0.0.41"
+__version__ = "presetseditor.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: Initial: the presets with their rules and options; New, Rename, Duplicate and Delete (D-084)
 
-INTRO_TEXT: str = (f"A preset is a named set of transfer settings. The transfer window takes the first preset whose rules all fit the "
-                   f"transfer, and shows its name; you can choose another there. A preset without rules is only chosen by hand. "
-                   f"Without a fitting preset, the settings of the Transfers page hold, named “{STANDARD_NAME}”.")
-RULES_TIP: str = "A mask of the whole value, such as *.example.com or /var/www/*; several separated by ;. Empty: any."
-NEW_TEXT: str = "New…"
-RENAME_TEXT: str = "Rename…"
-DUPLICATE_TEXT: str = "Duplicate"
-DELETE_TEXT: str = "Delete"
-NOTHING_CHOSEN_TEXT: str = "Choose a preset in the list first."
-FULL_TEXT: str = f"There are {MOST_PRESETS} presets already."
-NAME_LABEL: str = "Name of the preset:"
+INTRO_TEXT: str = _("A preset is a named set of transfer settings. The transfer window takes the first preset whose rules all fit the "
+                   "transfer, and shows its name; you can choose another there. A preset without rules is only chosen by hand. "
+                   "Without a fitting preset, the settings of the Transfers page hold, named “{standard}”.").format(standard=STANDARD_NAME)
+RULES_TIP: str = _("A mask of the whole value, such as *.example.com or /var/www/*; several separated by ;. Empty: any.")
+NEW_TEXT: str = _("New…")
+RENAME_TEXT: str = _("Rename…")
+DUPLICATE_TEXT: str = _("Duplicate")
+DELETE_TEXT: str = _("Delete")
+NOTHING_CHOSEN_TEXT: str = _("Choose a preset in the list first.")
+FULL_TEXT: str = _("There are {count} presets already.").format(count=MOST_PRESETS)
+NAME_LABEL: str = _("Name of the preset:")
 COPY_NAME: str = "{name} (copy)"
 
 
@@ -62,10 +64,10 @@ class PresetsEditor(QWidget):
             buttons.addWidget(button)
         buttons.addStretch(1)
         rules = QFormLayout()
-        rules.addRow("Host", self.host)
-        rules.addRow("User", self.user)
-        rules.addRow("Remote folder", self.remote_folder)
-        rules.addRow("Local folder", self.local_folder)
+        rules.addRow(_("Host"), self.host)
+        rules.addRow(_("User"), self.user)
+        rules.addRow(_("Remote folder"), self.remote_folder)
+        rules.addRow(_("Local folder"), self.local_folder)
         self.details = QWidget()
         details = QVBoxLayout(self.details)
         details.setContentsMargins(0, 0, 0, 0)
@@ -124,13 +126,13 @@ class PresetsEditor(QWidget):
     def _ask_name(self, start: str, taken: list[str]) -> str | None:
         """A free name typed by the person; None when they cancel. A name that can't be taken is said, and asked again."""
         while True:
-            text, given = QInputDialog.getText(self, "Preset", NAME_LABEL, QLineEdit.EchoMode.Normal, start)
+            text, given = QInputDialog.getText(self, _("Preset"), NAME_LABEL, QLineEdit.EchoMode.Normal, start)
             if not given:
                 return None
             problem = name_problem(text, taken)
             if not problem:
                 return text.strip()
-            QMessageBox.information(self, "Preset", box_text(problem))
+            QMessageBox.information(self, _("Preset"), box_text(problem))
             start = text[:LONGEST_NAME]
 
     def _add(self, preset: Preset) -> None:

@@ -33,9 +33,10 @@ from tests.ui.test_ui_sessions import connected, settled_tab, window
 from tests.ui.test_ui_transfers import settled
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_queue.py 0.0.57"
+__version__ = "test_ui_queue.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: A sentence with a number is read through its forms for one and for more (D-112)
 # v0.0.57: Beside the tabs is a place right of the last tab, which a tab bar as wide as its tabs (Windows) has too; after a delete
 #          the end of each deleted job is waited for before the fresh look it asks for, so the server never stops under that look
 # v0.0.45: The menu of a tab also holds Rename Tab, Duplicate Tab, Reconnect, Disconnect and Close Tab (FI-01)
@@ -452,7 +453,7 @@ def test_unsent_edits_keep_chrono_ftp_open_and_the_computer_on(qtbot: QtBot, win
     pick(window, choice)
     window._queue_finished([], 0)
     assert window.countdown is None and window.isVisible() and power.asked == []
-    assert window.status.currentMessage() == EDITS_TEXTS[choice][0]
+    assert window.status.currentMessage() == EDITS_TEXTS[choice].of(1).format(count=1)
 
 
 def test_an_edit_saved_during_the_countdown_still_keeps_the_computer_on(qtbot: QtBot, window: MainWindow, tmp_path: Path) -> None:
@@ -465,7 +466,7 @@ def test_an_edit_saved_during_the_countdown_still_keeps_the_computer_on(qtbot: Q
     unsent_edit(window, tmp_path, True)
     countdown.seconds = 1
     countdown.tick()
-    assert power.asked == [] and window.status.currentMessage() == EDITS_TEXTS[POWER_OFF][0]
+    assert power.asked == [] and window.status.currentMessage() == EDITS_TEXTS[POWER_OFF].of(1).format(count=1)
 
 
 def test_unsent_edits_do_not_hold_a_suspend(window: MainWindow, tmp_path: Path) -> None:

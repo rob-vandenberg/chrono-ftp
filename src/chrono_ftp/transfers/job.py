@@ -10,11 +10,13 @@ from chrono_ftp.connections.base import RemoteConnection
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.transferoptions import TransferOptions
 from chrono_ftp.transfers.options import Action, Answer, Answers, Conflict
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "job.py 0.0.43"
+__version__ = "job.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.43: A job can be side work instead of a transfer: a delete, a move, a date set or a copy on this computer (FF-10)
 # v0.0.41: The size a converted text has at the target, for a later run of the job (FD-02)
 # v0.0.13: Queue control (FC-02, FC-03): a job can be paused and knows when it continues a pause, keeps the answers given about its
@@ -29,17 +31,17 @@ PART_SUFFIX: str = ".chrono-ftp-part"  # a transfer lands here first: a stop or 
 REPORT_SECONDS: float = 0.5  # the time left is shown fresh this often, also when the percentage stays the same
 FIRST_ESTIMATE_SECONDS: float = 1.0  # before this the speed is not known well enough to promise a time
 SPEED_SECONDS: float = 2.0  # the speed shown is what arrived over about this long
-SOURCE_GONE_TEXT: str = "This file is no longer on this computer, so it was not sent."
-FOLDER_IN_THE_WAY_TEXT: str = "There is a folder with this name on the server, so this file was not sent."
+SOURCE_GONE_TEXT: str = _("This file is no longer on this computer, so it was not sent.")
+FOLDER_IN_THE_WAY_TEXT: str = _("There is a folder with this name on the server, so this file was not sent.")
 
 
 class State(Enum):
-    WAITING = "Waiting"
-    RUNNING = "Running"
-    PAUSED = "Paused"
-    DONE = "Done"
-    FAILED = "Failed"
-    STOPPED = "Stopped"
+    WAITING = N_("Waiting")
+    RUNNING = N_("Running")
+    PAUSED = N_("Paused")
+    DONE = N_("Done")
+    FAILED = N_("Failed")
+    STOPPED = N_("Stopped")
 
 
 class Stopped(Exception):

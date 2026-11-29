@@ -17,11 +17,13 @@ from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.thumbnails import Source, ThumbnailSide
 from chrono_ftp.ui.toolbars import Toolbars
 from chrono_ftp.ui.windowbase import GENERAL_ICON_SIZE, LOCK_SIZE, SETTINGS_NOT_KEPT_TEXT, WindowBase
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlooks.py 0.0.49"
+__version__ = "windowlooks.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: The look, dark, light or the desktop's: it is put in use at once, the desktop is listened to while the program runs, and the
 #          tabs and the right side, which keep a colour of their own, are told again (FQ-04)
 # v0.0.39: Review: a lost connection found by a thumbnail greys the tab whose fetch found it; pictures of the right side are decoded on
@@ -30,12 +32,12 @@ __version__ = "windowlooks.py 0.0.49"
 #          background and giving way to the person (FQ-02), the toolbars' right-click menu and its choices kept (FQ-03)
 
 TOOLBAR_LABELS: dict[str, str] = {
-    "top": "Top Bar",
-    "local_folders": "Left Side: Folder Buttons",
-    "local_files": "Left Side: File Buttons",
-    "remote_folders": "Right Side: Folder Buttons",
-    "remote_files": "Right Side: File Buttons",
-    "queue": "Queue Buttons",
+    "top": _("Top Bar"),
+    "local_folders": _("Left Side: Folder Buttons"),
+    "local_files": _("Left Side: File Buttons"),
+    "remote_folders": _("Right Side: Folder Buttons"),
+    "remote_files": _("Right Side: File Buttons"),
+    "queue": _("Queue Buttons"),
 }
 THUMBNAILS: str = "thumbnails"  # the button of each side's folder buttons
 

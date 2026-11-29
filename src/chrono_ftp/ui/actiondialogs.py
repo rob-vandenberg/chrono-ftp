@@ -9,29 +9,33 @@ from chrono_ftp.engine.rights import NEW_FOLDER_RIGHTS, Rights, rights_of
 from chrono_ftp.ui.passwordeye import PasswordEye
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.rightseditor import RightsEditor
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "actiondialogs.py 0.0.54"
+__version__ = "actiondialogs.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: Where the link has to be a hard one, OK waits while the target is something a hard link cannot point at, and the window says why (FW-04)
 # v0.0.53: The new-password window takes a sentence of its own, for a server that says the password has expired at the login (FK-06)
 # v0.0.37: Initial: the link window, Copy to, the new folder with its optional rights, and the new password (D-060, D-061, D-062);
 #          the new folder's OK waits while its octal field holds no complete number; as root the current password is not asked
 
-LINK_TITLE: str = "Link"
-LINK_HELP: str = "The link is a name that leads to another file or folder. A relative target is read from the folder of the link."
-HARD_TEXT: str = "Hard link (another name for the same file, not for folders)"
-COPY_TO_TITLE: str = "Copy to"
-PATTERN_HELP: str = "* stands for each file's own name: *.bak gives report.txt.bak, old-* gives old-report.txt."
-NEW_FOLDER_TITLE: str = "New folder"
-SET_RIGHTS_TEXT: str = "Set rights"
-PASSWORD_TITLE: str = "Change password"
-PASSWORD_HELP: str = "The server's own passwd changes the password of {login}. Chrono FTP keeps the new one in your password store, where it kept the old one."
-PASSWORDS_DIFFER_TEXT: str = "The new password and its repetition differ."
-ROOT_TIP: str = "Not needed: as root, passwd asks for no current password."
-ALREADY_GIVEN_TIP: str = "Not needed: the server was already given this password at the login."
-SAME_PASSWORD_TEXT: str = "The new password is the same as the old one."
+ITEMS_TEXT: Plural = Plural("{count} item", "{count} items")
+
+LINK_TITLE: str = _("Link")
+LINK_HELP: str = _("The link is a name that leads to another file or folder. A relative target is read from the folder of the link.")
+HARD_TEXT: str = _("Hard link (another name for the same file, not for folders)")
+COPY_TO_TITLE: str = _("Copy to")
+PATTERN_HELP: str = _("* stands for each file's own name: *.bak gives report.txt.bak, old-* gives old-report.txt.")
+NEW_FOLDER_TITLE: str = _("New folder")
+SET_RIGHTS_TEXT: str = _("Set rights")
+PASSWORD_TITLE: str = _("Change password")
+PASSWORD_HELP: str = _("The server's own passwd changes the password of {login}. Chrono FTP keeps the new one in your password store, where it kept the old one.")
+PASSWORDS_DIFFER_TEXT: str = _("The new password and its repetition differ.")
+ROOT_TIP: str = _("Not needed: as root, passwd asks for no current password.")
+ALREADY_GIVEN_TIP: str = _("Not needed: the server was already given this password at the login.")
+SAME_PASSWORD_TEXT: str = _("The new password is the same as the old one.")
 
 
 def _ok_cancel(dialog: QDialog) -> QDialogButtonBox:
@@ -80,8 +84,8 @@ class LinkDialog(QDialog):
         elif not hard_allowed:
             self.hard.setToolTip(hard_why)
         form = QFormLayout()
-        form.addRow("Link name", self.name)
-        form.addRow("Leads to", self.target)
+        form.addRow(_("Link name"), self.name)
+        form.addRow(_("Leads to"), self.target)
         form.addRow("", self.hard)
         self.buttons = _ok_cancel(self)
         self.why = QLabel(soft_why if not soft_allowed else "")
@@ -122,9 +126,9 @@ class CopyToDialog(QDialog):
         self.folder = QLineEdit(shown_name(folder))
         self.pattern = QLineEdit("*")
         form = QFormLayout()
-        form.addRow("Copy", plain_label("1 item" if count == 1 else f"{count} items"))
-        form.addRow("To the folder", self.folder)
-        form.addRow("Name", self.pattern)
+        form.addRow(_("Copy"), plain_label(ITEMS_TEXT.of(count).format(count=count)))
+        form.addRow(_("To the folder"), self.folder)
+        form.addRow(_("Name"), self.pattern)
         help_text = QLabel(PATTERN_HELP)
         help_text.setWordWrap(True)
         self.buttons = _ok_cancel(self)
@@ -157,7 +161,7 @@ class NewFolderDialog(QDialog):
         self.rights = RightsEditor(rights_of(NEW_FOLDER_RIGHTS))
         self.rights.setEnabled(False)
         form = QFormLayout()
-        form.addRow("Name of the new folder", self.name)
+        form.addRow(_("Name of the new folder"), self.name)
         form.addRow("", self.set_rights)
         form.addRow("", self.rights)
         self.buttons = _ok_cancel(self)
@@ -195,9 +199,9 @@ class PasswordDialog(QDialog):
         if as_root:
             self.old.setToolTip(ROOT_TIP if not said else ALREADY_GIVEN_TIP)  # greyed with its reason (OR-20)
         form = QFormLayout()
-        form.addRow("Current password", self.old)
-        form.addRow("New password", self.new)
-        form.addRow("New password again", self.again)
+        form.addRow(_("Current password"), self.old)
+        form.addRow(_("New password"), self.new)
+        form.addRow(_("New password again"), self.again)
         help_text = QLabel(said or PASSWORD_HELP.format(login=shown_name(login)))
         help_text.setWordWrap(True)
         self.problem = QLabel()

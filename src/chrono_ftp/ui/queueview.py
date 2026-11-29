@@ -11,11 +11,13 @@ from chrono_ftp.ui import icons
 from chrono_ftp.ui.afterqueue import CHOICE_TIPS, CHOICES, NOT_POSSIBLE_TIPS, STAY, WHEN_DONE_TIP
 from chrono_ftp.ui.filelist import size_text
 from chrono_ftp.ui.plaintext import box_text
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "queueview.py 0.0.13"
+__version__ = "queueview.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.13: Queue control (FC-02 to FC-04): buttons with hover texts for resume, pause, move up and down, run now, retry, speed limit,
 #          delete, pause all, resume all and clear finished, greyed where they don't apply; the Delete key on the list; a switch to start
 #          items by themselves; what happens when the queue is done; a column with each item's own speed limit; a paused item, one that
@@ -32,58 +34,58 @@ __version__ = "queueview.py 0.0.13"
 # v0.0.6: Names that are not valid UTF-8 are shown readable
 # v0.0.5: Initial: the transfers with their progress (D-014)
 
-COLUMNS: tuple[str, ...] = ("Name", "Direction", "Way", "State", "Progress", "Time left", "Speed", "Speed limit")
+COLUMNS: tuple[str, ...] = (_("Name"), _("Direction"), _("Way"), _("State"), _("Progress"), _("Time left"), _("Speed"), _("Speed limit"))
 SPEED_COLUMN: int = 6
 LIMIT_COLUMN: int = 7
 HELD_TEXTS: dict[str, tuple[str, str]] = {  # why an item still waits, and its hover text (OR-23)
-    HELD_PLACE: ("Waits for the same place", "Another transfer works in the same place; this item starts as soon as that one has ended."),
-    HELD_ROOM: ("Waits for a free connection", "The server takes no more connections at the moment; this item starts as soon as another transfer to it has ended."),
-    HELD_NEXT: ("Runs next", "This item starts as soon as a running transfer has ended."),
+    HELD_PLACE: (_("Waits for the same place"), _("Another transfer works in the same place; this item starts as soon as that one has ended.")),
+    HELD_ROOM: (_("Waits for a free connection"), _("The server takes no more connections at the moment; this item starts as soon as another transfer to it has ended.")),
+    HELD_NEXT: (_("Runs next"), _("This item starts as soon as a running transfer has ended.")),
 }
-AT_ONCE_TEXT: str = "Transfers at once"  # one name for the setting, here and in Settings (OR-20)
-AT_ONCE_TIP: str = "How many transfers run at the same time. Fewer lets the running ones finish first; more starts waiting items at once."
-PAUSING_TEXT: str = "Pausing"
-STOPPING_TEXT: str = "Stopping"
-FAILED_HINT: str = "Retry tries it again and continues where it can; Delete removes it from the queue."
-OWN_LIMIT_HINT: str = "This item's own speed limit. Without one, it shares the speed limit of the status bar with the other running items."
-NO_LIMIT_TEXT: str = "None"
-LIMIT_TITLE: str = "Speed Limit"
-QUEUE_LIMIT_TEXT: str = "Use the speed limit of the status bar"
+AT_ONCE_TEXT: str = _("Transfers at once")  # one name for the setting, here and in Settings (OR-20)
+AT_ONCE_TIP: str = _("How many transfers run at the same time. Fewer lets the running ones finish first; more starts waiting items at once.")
+PAUSING_TEXT: str = _("Pausing")
+STOPPING_TEXT: str = _("Stopping")
+FAILED_HINT: str = _("Retry tries it again and continues where it can; Delete removes it from the queue.")
+OWN_LIMIT_HINT: str = _("This item's own speed limit. Without one, it shares the speed limit of the status bar with the other running items.")
+NO_LIMIT_TEXT: str = _("None")
+LIMIT_TITLE: str = _("Speed Limit")
+QUEUE_LIMIT_TEXT: str = _("Use the speed limit of the status bar")
 HIGHEST_LIMIT: int = 1_000_000
-START_TEXT: str = "Start items by themselves"
-START_TIP: str = "When this is off, a new item waits in the queue, paused, until you start it with Resume"
-WHEN_DONE_TEXT: str = "When done"
-CLOSED_TAB_TEXT: str = "Its tab is closed, so it can't go on."
-NOT_CONNECTED_TAB_TEXT: str = "Its tab is not connected. Reconnect it first."
-STOP_ALL_TEXT: str = "Stop every transfer that runs, waits or is paused"
+START_TEXT: str = _("Start items by themselves")
+START_TIP: str = _("When this is off, a new item waits in the queue, paused, until you start it with Resume")
+WHEN_DONE_TEXT: str = _("When done")
+CLOSED_TAB_TEXT: str = _("Its tab is closed, so it can't go on.")
+NOT_CONNECTED_TAB_TEXT: str = _("Its tab is not connected. Reconnect it first.")
+STOP_ALL_TEXT: str = _("Stop every transfer that runs, waits or is paused")
 ICON_SIZE: int = 18
 QUEUE_ACTIONS: tuple[tuple[str, str, str, str, bool], ...] = (  # name, text, icon, hover text, text beside the icon
-    ("resume", "Resume", "media-playback-start", "Start or continue the selected items", False),
-    ("pause", "Pause", "media-playback-pause", "Pause the selected items; what arrived is kept, so Resume continues from there", False),
-    ("stop", "Stop", "process-stop", "Stop the selected items; Retry queues them again", False),
-    ("move_up", "Move Up", "arrow-up", "Move the selected items one place up among the items that wait", False),
-    ("move_down", "Move Down", "arrow-down", "Move the selected items one place down among the items that wait", False),
-    ("run_now", "Run Now", "media-skip-forward", "Run the selected item next, before the other items that wait", False),
-    ("retry", "Retry", "view-refresh", "Queue the selected stopped or failed items again; they continue where they can", False),
-    ("limit", "Speed Limit", "speedometer", "Set a speed limit for the selected items; it holds at once, also while they run", False),
-    ("delete", "Delete", "edit-delete", "Remove the selected items from the queue (Del); a running item is stopped first", False),
-    ("stop_all", "Stop All", "process-stop", STOP_ALL_TEXT, True),
-    ("pause_all", "Pause All", "media-playback-pause", "Pause every item that waits or runs", True),
-    ("resume_all", "Resume All", "media-playback-start", "Start or continue every paused item", True),
-    ("clear_finished", "Clear Finished", "edit-clear-history", "Remove every finished, stopped and failed item from the queue", True),
+    ("resume", _("Resume"), "media-playback-start", _("Start or continue the selected items"), False),
+    ("pause", _("Pause"), "media-playback-pause", _("Pause the selected items; what arrived is kept, so Resume continues from there"), False),
+    ("stop", _("Stop"), "process-stop", _("Stop the selected items; Retry queues them again"), False),
+    ("move_up", _("Move Up"), "arrow-up", _("Move the selected items one place up among the items that wait"), False),
+    ("move_down", _("Move Down"), "arrow-down", _("Move the selected items one place down among the items that wait"), False),
+    ("run_now", _("Run Now"), "media-skip-forward", _("Run the selected item next, before the other items that wait"), False),
+    ("retry", _("Retry"), "view-refresh", _("Queue the selected stopped or failed items again; they continue where they can"), False),
+    ("limit", _("Speed Limit"), "speedometer", _("Set a speed limit for the selected items; it holds at once, also while they run"), False),
+    ("delete", _("Delete"), "edit-delete", _("Remove the selected items from the queue (Del); a running item is stopped first"), False),
+    ("stop_all", _("Stop All"), "process-stop", STOP_ALL_TEXT, True),
+    ("pause_all", _("Pause All"), "media-playback-pause", _("Pause every item that waits or runs"), True),
+    ("resume_all", _("Resume All"), "media-playback-start", _("Start or continue every paused item"), True),
+    ("clear_finished", _("Clear Finished"), "edit-clear-history", _("Remove every finished, stopped and failed item from the queue"), True),
 )
 DIRECTION_COLUMN: int = 1
 STATE_COLUMN: int = 3
 PROGRESS_COLUMN: int = 4
 CELL_PADDING: int = 24  # the cell's own margins around its text
-LONGEST_DIRECTION: str = "Download, then delete the source"
-WAITING_TEXT: str = "Waiting for your answer"
+LONGEST_DIRECTION: str = _("Download, then delete the source")
+WAITING_TEXT: str = _("Waiting for your answer")
 HEIGHT: int = 130  # until the person drags it
 LOWEST_HEIGHT: int = 70
-TITLE: str = "Transfers"
+TITLE: str = _("Transfers")
 MINUTE: int = 60
 HOUR: int = 3600
-PIN_TEXT: str = "Keep this list on the screen when no transfer is running"
+PIN_TEXT: str = _("Keep this list on the screen when no transfer is running")
 
 
 def time_text(seconds: float | None) -> str:
@@ -91,15 +93,15 @@ def time_text(seconds: float | None) -> str:
         return ""
     whole = int(seconds)
     if whole < MINUTE:
-        return f"{whole} s"
+        return _("{seconds} s").format(seconds=whole)
     if whole < HOUR:
-        return f"{whole // MINUTE} min {whole % MINUTE:02d} s"
-    return f"{whole // HOUR} h {whole % HOUR // MINUTE:02d} min"
+        return _("{minutes} min {seconds} s").format(minutes=whole // MINUTE, seconds=f"{whole % MINUTE:02d}")
+    return _("{hours} h {minutes} min").format(hours=whole // HOUR, minutes=f"{whole % HOUR // MINUTE:02d}")
 
 
 def direction_text(job: Job) -> str:
-    direction = "Upload" if job.upload else "Download"
-    return f"{direction}, then delete the source" if job.options.delete_source else direction
+    direction = _("Upload") if job.upload else _("Download")
+    return (_("Upload, then delete the source") if job.upload else _("Download, then delete the source")) if job.options.delete_source else direction
 
 
 def state_text(job: Job) -> str:
@@ -303,7 +305,7 @@ class LimitDialog(QDialog):
         buttons.rejected.connect(self.reject)
         form = QFormLayout(self)
         form.addRow("", self.follow_queue)
-        form.addRow("Speed limit", self.speed)
+        form.addRow(_("Speed limit"), self.speed)
         form.addRow(buttons)
 
     def _follow_toggled(self, on: bool) -> None:

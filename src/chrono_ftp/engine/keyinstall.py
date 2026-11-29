@@ -12,11 +12,13 @@ from chrono_ftp.connections.base import RemoteConnection, joined
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.errors import LocalActionFailed, RemoteActionFailed
 from chrono_ftp.engine.rights import mode_number
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "keyinstall.py 0.0.37"
+__version__ = "keyinstall.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.37: Initial: a public key read and checked, and added to authorized_keys only when it is not there yet; .ssh made with 700 and
 #          authorized_keys with 600, and rights that others could write put right (D-062); a comment with letters beyond ASCII is kept;
 #          a server that refuses to tell about .ssh or authorized_keys says so in its own words, never taken for missing; a temporary
@@ -29,19 +31,19 @@ FILE_RIGHTS: int = 0o600
 OTHERS_WRITE: int = 0o022  # the SSH server refuses a key file or folder that the group or others can write to
 MOST_KEY_BYTES: int = 64 * 1024  # a public key is a line; a bigger file is something else
 STANDARD_KEYS: tuple[str, ...] = ("id_ed25519.pub", "id_ecdsa.pub", "id_rsa.pub")
-PRIVATE_TEXT: str = "This is a private key. Please choose the public key: the file of the same name that ends in .pub."
-NOT_A_KEY_TEXT: str = "This file holds no public key that Chrono FTP can read."
-TOO_BIG_TEXT: str = "This file is too large to be a public key."
-NOT_READ_TEXT: str = "The key file could not be read: {reason}."
-SSH_IS_A_FILE_TEXT: str = "There is a file called .ssh in your home folder on the server, where a folder is needed, so the key was not added."
-KEYS_IS_A_FOLDER_TEXT: str = "There is a folder called authorized_keys in .ssh on the server, where a file is needed, so the key was not added."
-MADE_FOLDER_TEXT: str = "Made the folder .ssh in your home folder, which only you can open."
-FOLDER_PUT_RIGHT_TEXT: str = "Others could write to your .ssh folder, which the SSH server does not accept; now only you can."
-MADE_FILE_TEXT: str = "Made the file .ssh/authorized_keys with your key; only you can read and change it."
-ADDED_TEXT: str = "Added your key to .ssh/authorized_keys."
-ALREADY_TEXT: str = "Your key is in .ssh/authorized_keys already, so nothing was added."
-TEMPORARY_TEXT: str = "This computer could not make the temporary copy it needs ({reason}), so the key was not added."
-FILE_PUT_RIGHT_TEXT: str = "Others could write to .ssh/authorized_keys, which the SSH server does not accept; now only you can."
+PRIVATE_TEXT: str = _("This is a private key. Please choose the public key: the file of the same name that ends in .pub.")
+NOT_A_KEY_TEXT: str = _("This file holds no public key that Chrono FTP can read.")
+TOO_BIG_TEXT: str = _("This file is too large to be a public key.")
+NOT_READ_TEXT: str = _("The key file could not be read: {reason}.")
+SSH_IS_A_FILE_TEXT: str = _("There is a file called .ssh in your home folder on the server, where a folder is needed, so the key was not added.")
+KEYS_IS_A_FOLDER_TEXT: str = _("There is a folder called authorized_keys in .ssh on the server, where a file is needed, so the key was not added.")
+MADE_FOLDER_TEXT: str = _("Made the folder .ssh in your home folder, which only you can open.")
+FOLDER_PUT_RIGHT_TEXT: str = _("Others could write to your .ssh folder, which the SSH server does not accept; now only you can.")
+MADE_FILE_TEXT: str = _("Made the file .ssh/authorized_keys with your key; only you can read and change it.")
+ADDED_TEXT: str = _("Added your key to .ssh/authorized_keys.")
+ALREADY_TEXT: str = _("Your key is in .ssh/authorized_keys already, so nothing was added.")
+TEMPORARY_TEXT: str = _("This computer could not make the temporary copy it needs ({reason}), so the key was not added.")
+FILE_PUT_RIGHT_TEXT: str = _("Others could write to .ssh/authorized_keys, which the SSH server does not accept; now only you can.")
 
 
 @dataclass(frozen=True)

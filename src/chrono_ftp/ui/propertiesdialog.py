@@ -19,11 +19,13 @@ from chrono_ftp.engine.rights import Rights
 from chrono_ftp.engine.sizes import Count
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.rightseditor import RightsEditor
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "propertiesdialog.py 0.0.42"
+__version__ = "propertiesdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: The Size tab: total size, files and folders, calculated away from the window and stoppable; the Checksum tab: the algorithm,
 #          last chosen first, Calculate, the names with their checksums and Copy; both sides and several files (FE-02); review round 1:
 #          the tab says calmly when the server takes no further login and the tab's connection waits for the checksums
@@ -35,32 +37,34 @@ __version__ = "propertiesdialog.py 0.0.42"
 #          shell and with unknown rights only a complete rights value is set, and the window says so; "give folders Run" is off at first
 #          and follows only the Read boxes switched on in this change; "inside" alone changes nothing
 
-WINDOW_TITLE: str = "Properties"
-DIFFERS_TEXT: str = "(differs)"
-UNKNOWN_TEXT: str = "(unknown)"
-INSIDE_TEXT: str = "Also everything inside the selected folders"
-FOLDERS_X_TEXT: str = "Give folders Run (open) where they get Read"
-FOLDERS_X_TIP: str = "Folders inside get Run for owner, group or others where you switch Read on here, so they can still be opened; files are left without it."
-WHOLE_RIGHTS_NOTE: str = "The server did not tell the current rights, so they can only be set as a whole: every box, or a full octal number."
-WHOLE_RIGHTS_TEXT: str = "The server did not tell the rights of every selected file, and without a shell a box can't be changed alone: please set every box, or type a full octal number such as 644."
-NOT_A_NAME_TEXT: str = "{name} can't be a {what} name."
-LINK_RIGHTS_TEXT: str = "A link has no rights of its own: change those of the file it leads to."
-GENERAL_TAB_TEXT: str = "General"
-SIZE_TAB_TEXT: str = "Size"
-CHECKSUM_TAB_TEXT: str = "Checksum"
-CALCULATE_TEXT: str = "Calculate"
-STOP_TEXT: str = "Stop"
-COPY_TEXT: str = "Copy"
-NOT_YET_TEXT: str = "Not calculated yet"
-CALCULATING_TEXT: str = "Calculating…"
-STOPPED_TEXT: str = "Stopped: these are the numbers so far."
-AT_LEAST_TEXT: str = "Some folders could not be read in full, so these are the least the selection holds."
-SIZE_NOTE_TEXT: str = "The sizes of the files together; a link counts as a file and is never followed."
-CHECKSUMS_DONE_TEXT: str = "{done} of {count} files. Copy gives the lines as the *sum tools write them."
-CHECKSUMS_SOME_FAILED_TEXT: str = "{done} of {count} files; {failed} could not be done, each says why."
-CHECKSUMS_STOPPED_TEXT: str = "Stopped after {done} files."
-CHECKSUMS_RUNNING_TEXT: str = "Calculating… {done} files so far."
-CHECKSUM_COLUMNS: tuple[str, str] = ("Name", "Checksum")
+WINDOW_TITLE: str = _("Properties")
+DIFFERS_TEXT: str = _("(differs)")
+UNKNOWN_TEXT: str = _("(unknown)")
+FILES_TEXT: Plural = Plural("{count} file", "{count} files")
+FOLDERS_TEXT: Plural = Plural("{count} folder", "{count} folders")
+INSIDE_TEXT: str = _("Also everything inside the selected folders")
+FOLDERS_X_TEXT: str = _("Give folders Run (open) where they get Read")
+FOLDERS_X_TIP: str = _("Folders inside get Run for owner, group or others where you switch Read on here, so they can still be opened; files are left without it.")
+WHOLE_RIGHTS_NOTE: str = _("The server did not tell the current rights, so they can only be set as a whole: every box, or a full octal number.")
+WHOLE_RIGHTS_TEXT: str = _("The server did not tell the rights of every selected file, and without a shell a box can't be changed alone: please set every box, or type a full octal number such as 644.")
+NOT_A_NAME_TEXT: str = _("{name} can't be a {what} name.")
+LINK_RIGHTS_TEXT: str = _("A link has no rights of its own: change those of the file it leads to.")
+GENERAL_TAB_TEXT: str = _("General")
+SIZE_TAB_TEXT: str = _("Size")
+CHECKSUM_TAB_TEXT: str = _("Checksum")
+CALCULATE_TEXT: str = _("Calculate")
+STOP_TEXT: str = _("Stop")
+COPY_TEXT: str = _("Copy")
+NOT_YET_TEXT: str = _("Not calculated yet")
+CALCULATING_TEXT: str = _("Calculating…")
+STOPPED_TEXT: str = _("Stopped: these are the numbers so far.")
+AT_LEAST_TEXT: str = _("Some folders could not be read in full, so these are the least the selection holds.")
+SIZE_NOTE_TEXT: str = _("The sizes of the files together; a link counts as a file and is never followed.")
+CHECKSUMS_DONE_TEXT: str = _("{done} of {count} files. Copy gives the lines as the *sum tools write them.")
+CHECKSUMS_SOME_FAILED_TEXT: str = _("{done} of {count} files; {failed} could not be done, each says why.")
+CHECKSUMS_STOPPED_TEXT: str = _("Stopped after {done} files.")
+CHECKSUMS_RUNNING_TEXT: str = _("Calculating… {done} files so far.")
+CHECKSUM_COLUMNS: tuple[str, str] = (_("Name"), _("Checksum"))
 Stop = Callable[[], None]  # stops a calculation that runs; harmless once it ended
 
 
@@ -148,9 +152,9 @@ class SizeTab(QWidget):
         self.calculate = QPushButton(CALCULATE_TEXT)
         self.calculate.setAutoDefault(False)  # Enter in the window applies it, never a calculation
         form = QFormLayout()
-        form.addRow("Size", self.size_value)
-        form.addRow("Files", self.files)
-        form.addRow("Folders", self.folders)
+        form.addRow(_("Size"), self.size_value)
+        form.addRow(_("Files"), self.files)
+        form.addRow(_("Folders"), self.folders)
         row = QHBoxLayout()
         row.addStretch(1)
         row.addWidget(self.calculate)
@@ -235,7 +239,7 @@ class ChecksumTab(QWidget):
         self.copy.setAutoDefault(False)
         self.copy.setEnabled(False)
         top = QHBoxLayout()
-        top.addWidget(QLabel("Algorithm"))
+        top.addWidget(QLabel(_("Algorithm")))
         top.addWidget(self.algorithm, 1)
         top.addWidget(self.calculate)
         bottom = QHBoxLayout()
@@ -334,24 +338,24 @@ class PropertiesDialog(QDialog):
         self.summary: Summary = summary
         self.abilities: Abilities = abilities
         form = QFormLayout()
-        name = shown_name(summary.name) if summary.name is not None else f"{summary.files} files and {summary.folders} folders" if summary.folders and summary.files else f"{summary.count} {'folders' if summary.folders else 'files'}"
-        form.addRow("Name", plain_label(name))
-        form.addRow("Location", plain_label(shown_name(location)))
-        form.addRow("Kind", plain_label(summary.kind))
+        name = shown_name(summary.name) if summary.name is not None else _("{files} and {folders}").format(files=FILES_TEXT.of(summary.files).format(count=summary.files), folders=FOLDERS_TEXT.of(summary.folders).format(count=summary.folders)) if summary.folders and summary.files else (FOLDERS_TEXT if summary.folders else FILES_TEXT).of(summary.count).format(count=summary.count)
+        form.addRow(_("Name"), plain_label(name))
+        form.addRow(_("Location"), plain_label(shown_name(location)))
+        form.addRow(_("Kind"), plain_label(summary.kind))
         if summary.files:
-            form.addRow("Size", plain_label(size_text(summary.size) + (" (the files, without what is in the folders)" if summary.folders else "")))
-        form.addRow("Modified", plain_label(DIFFERS_TEXT if summary.modified_differs else _when(summary.modified)))
+            form.addRow(_("Size"), plain_label(size_text(summary.size) + (_(" (the files, without what is in the folders)") if summary.folders else "")))
+        form.addRow(_("Modified"), plain_label(DIFFERS_TEXT if summary.modified_differs else _when(summary.modified)))
         if summary.links:
-            form.addRow("Link target", plain_label(DIFFERS_TEXT if summary.link_target is None else shown_name(summary.link_target)))
+            form.addRow(_("Link target"), plain_label(DIFFERS_TEXT if summary.link_target is None else shown_name(summary.link_target)))
         self.owner = self._names_field(summary.owner, abilities.owners, abilities.owner, abilities.owner_why)
         self.group = self._names_field(summary.group, abilities.groups, abilities.group, abilities.group_why)
-        form.addRow("Owner", self.owner)
-        form.addRow("Group", self.group)
+        form.addRow(_("Owner"), self.owner)
+        form.addRow(_("Group"), self.group)
         self.rights = RightsEditor(summary.rights)
         self.rights.setEnabled(abilities.rights)
         if not abilities.rights:
             self.rights.setToolTip(abilities.rights_why)
-        form.addRow("Rights", self.rights)
+        form.addRow(_("Rights"), self.rights)
         self.whole_note = QLabel(WHOLE_RIGHTS_NOTE)  # said before OK, not after it
         self.whole_note.setWordWrap(True)
         self.whole_note.setVisible(abilities.whole_rights and abilities.rights)

@@ -5,6 +5,8 @@ from dataclasses import asdict, dataclass, field
 from typing import cast
 
 from chrono_ftp.config.connections import config_folder, write_whole
+from chrono_ftp.core import platforms
+from chrono_ftp.core.language import DEFAULT_LANGUAGE, valid_code
 from chrono_ftp.core.hashes import CHECKSUM_ALGORITHMS, STANDARD_ALGORITHM
 from chrono_ftp.core.colours import DARK, FOLLOW_DESKTOP, LOOK_CHOICES
 from chrono_ftp.core.filecolours import MOST_RULES, ColourRule, colour_valid
@@ -15,9 +17,10 @@ from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, P
 from chrono_ftp.core.transferoptions import NAME_CASES, RESUME_MODES, TRANSFER_MODES, TransferOptions, rights_valid
 
 # --- Version ------------------------------------------------------------
-__version__ = "settings.py 0.0.52"
+__version__ = "settings.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: The language the program is shown in, checked on load: an unknown code gives US English (D-112)
 # v0.0.52: Only a new installation follows the desktop; one that already existed, which has a settings file or window places,
 #          keeps the dark look it had, because an update must not change colours nobody asked to change; the look a new installation
 #          starts with is written down at its first start, so it cannot change by itself at the next one (D-105)
@@ -45,7 +48,7 @@ __version__ = "settings.py 0.0.52"
 # v0.0.6: Hidden files; the window's sizes are remembered
 # v0.0.5: Initial: the settings of the program; a bad value gives the standard one (OR-15)
 
-FILE_NAME: str = "settings.json"
+FILE_NAME: str = platforms.SETTINGS_FILE_NAME
 WINDOW_FILE_NAME: str = "window.json"
 TREE_LEFT: str = "left"
 TREE_ABOVE: str = "above"
@@ -136,6 +139,7 @@ class Settings:
     open_connection_folders: tuple[str, ...] = ()  # the folders of the connection list that stand open, so the window looks as it was left (FJ-03)
     new_connection_from: str = ""  # the connection a new one starts with; empty: a new connection starts with empty fields (FJ-06)
     look: str = FOLLOW_DESKTOP  # dark, light, or the look of the desktop, which is where a new installation starts (FQ-04)
+    language: str = DEFAULT_LANGUAGE  # the code of the language the program is shown in, from the next start on (D-112)
 
 
 def remember_mask(history: tuple[str, ...], mask: str) -> tuple[str, ...]:
@@ -409,6 +413,7 @@ def load() -> Settings:
         open_connection_folders=_connection_names(data.get("open_connection_folders"), MOST_OPEN_FOLDERS),
         new_connection_from=from_name if isinstance(from_name := data.get("new_connection_from"), str) and len(from_name) <= LONGEST_CONNECTION_NAME else "",
         look=choice("look", LOOK_CHOICES, _standard_look()),
+        language=code if isinstance(code := data.get("language"), str) and valid_code(code) else DEFAULT_LANGUAGE,
     )
 
 

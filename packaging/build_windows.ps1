@@ -1,6 +1,7 @@
 # --- Version ------------------------------------------------------------
-# build_windows.ps1 0.0.54
+# build_windows.ps1 0.0.60
 # --- Version history ----------------------------------------------------
+# v0.0.60: Qt's own translations go into the program folder, so its own buttons come in the chosen language too (D-112)
 # v0.0.54: Initial: the Windows program folder and setup.exe (FW-06)
 #
 # Builds dist\chrono-ftp_<version>_x64_setup.exe: Nuitka makes the program folder (Python, Qt and the program; nothing
@@ -32,6 +33,7 @@ if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
     --include-qt-plugins=sensible `
     --include-package=chrono_ftp `
     --include-package-data=chrono_ftp `
+    --include-data-files="$Venv\Lib\site-packages\PySide6\translations\qtbase_*.qm=PySide6\translations\" `
     --include-distribution-metadata=chrono-ftp `
     --windows-console-mode=disable `
     --windows-icon-from-ico="$Root\src\chrono_ftp\ui\resources\icons\chrono-ftp.ico" `

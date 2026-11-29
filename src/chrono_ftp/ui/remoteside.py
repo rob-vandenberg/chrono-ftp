@@ -13,11 +13,13 @@ from chrono_ftp.engine.browsing import typed_remote_path
 from chrono_ftp.ui.sidebar import FolderHistory, NavigationBar, SideStatus, action_bar, button_row
 from chrono_ftp.ui.filelist import COLUMNS, FROM_LOCAL, FROM_OUTSIDE, FROM_REMOTE, FileList, status_text
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "remoteside.py 0.0.49"
+__version__ = "remoteside.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: The right side takes the program's palette of the moment, so a change of look reaches every colour it does not set itself (FQ-04)
 # v0.0.41: The active filter shows next to the path; a click changes it, its button clears it (FD-06)
 # v0.0.40: The status line shows the selection totals, or what was typed to find a name, with the hidden and filtered counts (FG-01,
@@ -34,14 +36,14 @@ __version__ = "remoteside.py 0.0.49"
 # v0.0.5: The folder tree and file list of a live connection in its colour, loaded in the background (D-007, D-019)
 # v0.0.3: Initial: the right side, always a server: plain grey while there is no connection (OR-1, OR-3)
 
-NOT_CONNECTED_TEXT: str = "Not connected"
+NOT_CONNECTED_TEXT: str = _("Not connected")
 TREE_WIDTH: int = 180
 LIST_WIDTH: int = 420
 PATH_ROLE: int = Qt.ItemDataRole.UserRole + 1
 LOADED_ROLE: int = Qt.ItemDataRole.UserRole + 2
 ROOT_FOLDER: str = "/"
-DROPPED_TEXT: str = "The connection was lost. Reconnect first to open a folder here."
-PATH_HINT: str = "Click a folder to open it; click the empty part, or press Ctrl+L, to type a path."
+DROPPED_TEXT: str = _("The connection was lost. Reconnect first to open a folder here.")
+PATH_HINT: str = _("Click a folder to open it; click the empty part, or press Ctrl+L, to type a path.")
 
 
 @dataclass(frozen=True)

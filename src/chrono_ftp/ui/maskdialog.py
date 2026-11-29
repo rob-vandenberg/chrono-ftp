@@ -4,29 +4,31 @@ from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QLabel, QPus
 
 from chrono_ftp.ui.maskfield import MaskField
 from chrono_ftp.ui.plaintext import plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "maskdialog.py 0.0.41"
+__version__ = "maskdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: Initial: select and unselect by mask, with folders too where ticked; the filter, with Clear; each with the masks typed
 #          before (D-085, D-086)
 
 SELECT: str = "select"
 UNSELECT: str = "unselect"
 FILTER: str = "filter"
-TITLES: dict[str, str] = {SELECT: "Select by Mask", UNSELECT: "Unselect by Mask", FILTER: "Filter"}
+TITLES: dict[str, str] = {SELECT: _("Select by Mask"), UNSELECT: _("Unselect by Mask"), FILTER: _("Filter")}
 LABELS: dict[str, str] = {
-    SELECT: "Select the files that fit this mask, such as *.txt or *.jpg; *.png:",
-    UNSELECT: "Unselect the files that fit this mask, such as *.txt or *.jpg; *.png:",
-    FILTER: "Show only the files that fit this mask, such as *.txt or | *.bak; folders always stay in view:",
+    SELECT: _("Select the files that fit this mask, such as *.txt or *.jpg; *.png:"),
+    UNSELECT: _("Unselect the files that fit this mask, such as *.txt or *.jpg; *.png:"),
+    FILTER: _("Show only the files that fit this mask, such as *.txt or | *.bak; folders always stay in view:"),
 }
-BUTTONS: dict[str, str] = {SELECT: "Select", UNSELECT: "Unselect", FILTER: "Filter"}
-FOLDERS_TEXT: str = "Folders too"
-FOLDERS_TIP: str = "Folders whose names fit the mask count as well. A pattern that ends in /, such as build/, is for folders always."
-CLEAR_TEXT: str = "Clear"
-CLEAR_TIP: str = "Show every file again"
-EMPTY_TIP: str = "Please type a mask first."
+BUTTONS: dict[str, str] = {SELECT: _("Select"), UNSELECT: _("Unselect"), FILTER: _("Filter")}
+FOLDERS_TEXT: str = _("Folders too")
+FOLDERS_TIP: str = _("Folders whose names fit the mask count as well. A pattern that ends in /, such as build/, is for folders always.")
+CLEAR_TEXT: str = _("Clear")
+CLEAR_TIP: str = _("Show every file again")
+EMPTY_TIP: str = _("Please type a mask first.")
 
 
 class MaskDialog(QDialog):

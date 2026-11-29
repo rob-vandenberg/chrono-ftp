@@ -4,26 +4,28 @@ says. There is one of each: the Synchronize window and the paste of files on thi
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QPushButton, QWidget
 
-from chrono_ftp.ui.plaintext import was
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "startabort.py 0.0.45"
+__version__ = "startabort.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: What was done and what was not are a sentence each, with the form for their number in each language (D-112)
 # v0.0.45: Review round 4: every sentence with a number reads as a person writes it, also for one and for none (OR-23)
 # v0.0.45: Initial: the Start/Abort button and the words of work on this computer, pulled out of the Synchronize window so the paste of
 #          files on this computer uses the same one (D-097, D-099)
 
-START_TEXT: str = "Start"  # the one word a person expects for starting the work (D-097)
-ABORT_TEXT: str = "Abort"  # the same button while it runs: one button, naming the one action that applies (OR-20, D-097)
-ABORT_TIP: str = "Stops after the file it is busy with; what was done stays done."
-WORKING_TEXT: str = "Doing {done} of {count}: {name}"
-ONE_DONE_TEXT: str = "Finished: the one thing was done."
-ONE_FAILED_TEXT: str = "Finished: the one thing could not be done."
-ALL_DONE_TEXT: str = "Finished: all {count} were done."
-SOME_DONE_TEXT: str = "Finished: {done} of {count} {was} done; {failed} could not be."
-NOTHING_DONE_TEXT: str = "Aborted: nothing was done; what was to come was not touched."
-ABORTED_TEXT: str = "Aborted: {done} of {count} {was_done} done, and {left} {was_left} not. What was done stays done."
+START_TEXT: str = _("Start")  # the one word a person expects for starting the work (D-097)
+ABORT_TEXT: str = _("Abort")  # the same button while it runs: one button, naming the one action that applies (OR-20, D-097)
+ABORT_TIP: str = _("Stops after the file it is busy with; what was done stays done.")
+WORKING_TEXT: str = _("Doing {done} of {count}: {name}")
+ONE_DONE_TEXT: str = _("Finished: the one thing was done.")
+ONE_FAILED_TEXT: str = _("Finished: the one thing could not be done.")
+ALL_DONE_TEXT: str = _("Finished: all {count} were done.")
+SOME_DONE_TEXT: Plural = Plural("Finished: {done} of {count} was done; {failed} could not be.", "Finished: {done} of {count} were done; {failed} could not be.")
+NOTHING_DONE_TEXT: str = _("Aborted: nothing was done; what was to come was not touched.")
+ABORTED_TEXT: Plural = Plural("Aborted: {done} of {count} was done.", "Aborted: {done} of {count} were done.")  # for done
+ABORTED_LEFT_TEXT: Plural = Plural(" {left} was not; what was done stays done.", " {left} were not; what was done stays done.")  # for left
 
 
 def finished_text(done: int, count: int, failed: int) -> str:
@@ -32,14 +34,14 @@ def finished_text(done: int, count: int, failed: int) -> str:
         return ONE_DONE_TEXT if done else ONE_FAILED_TEXT
     if not failed:
         return ALL_DONE_TEXT.format(count=count)
-    return SOME_DONE_TEXT.format(done=done, count=count, was=was(done), failed=failed)
+    return SOME_DONE_TEXT.of(done).format(done=done, count=count, failed=failed)
 
 
 def aborted_text(done: int, count: int, left: int) -> str:
     """The same for a run the person aborted."""
     if not done:
         return NOTHING_DONE_TEXT
-    return ABORTED_TEXT.format(done=done, count=count, was_done=was(done), left=left, was_left=was(left))
+    return ABORTED_TEXT.of(done).format(done=done, count=count) + ABORTED_LEFT_TEXT.of(left).format(left=left)
 
 
 class StartAbortButton(QPushButton):

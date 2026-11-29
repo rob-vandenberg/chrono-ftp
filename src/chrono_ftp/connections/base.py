@@ -12,11 +12,13 @@ from chrono_ftp.core.hashes import CHECKSUM_ALGORITHMS as CHECKSUM_ALGORITHMS
 from chrono_ftp.core.hashes import CHECKSUM_HEX_LENGTHS
 from chrono_ftp.core.logrules import DETAILED
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, LocalActionFailed, LocalReadFailed, LocalWriteFailed, NameTaken, RemoteActionFailed
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "base.py 0.0.53"
+__version__ = "base.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Its texts are marked for translation, and the kind of a new key is named in the person's own language (D-112)
 # v0.0.53: An unknown server carries every form of its fingerprint and the host it belongs to, and the kinds of identity a server can
 #          show stand here, so one place says what each is (FK-04, FK-08)
 # v0.0.42: The checksums a connection's protocol computes on the server without a shell, and the checksum of one file there (FE-01);
@@ -47,26 +49,26 @@ __version__ = "base.py 0.0.53"
 # v0.0.5: Initial: the common connection layer: panes, tabs and colours see only this (D-009)
 
 OLD_SUFFIX: str = ".chrono-ftp-old"
-NAME_TAKEN_TEXT: str = "Something has taken this name meanwhile."
-NO_RIGHTS_TEXT: str = "This server can't set permissions."
-NO_TIME_TEXT: str = "This server can't set the date of a file."
-GONE_TEXT: str = "This file is no longer on the server."
-NOT_EMPTY_TEXT: str = "This folder is not empty, so it stays."
-NO_CUT_TEXT: str = "This server can't cut a file back to its earlier length."
-SHORT_TEXT: str = "The source ended earlier than its size said while it was being copied, so the copy was not put in place. Please transfer it once more."
-NO_ROOM_TEXT: str = "The server has no room for this file ({reply}). The other files go on; you can send this one again once there is room."
-LOCAL_READ_TEXT: str = "This computer could not read the file it was sending: {reason}."
-LOCAL_WRITE_TEXT: str = "This computer could not write what arrived: {reason}."
-NO_SPLIT_TEXT: str = "This connection sends a file in one piece."
-NO_LINKS_TEXT: str = "This server can't make links over this connection."
-NO_HARD_LINKS_TEXT: str = "This server makes symbolic links only."
-NO_COPY_TEXT: str = "This server can't copy a file on itself. You can download it and upload it under the new name instead."
-HALF_COPY_LEFT_TEXT: str = "The unfinished copy {path} could not be removed; you can delete it once the connection is back."
-NO_ATOMIC_TEXT: str = "This server can't replace a name in one step."
-NO_PASSWORD_TEXT: str = "The password can be changed only on an SFTP connection with a shell."
-NO_READ_TEXT: str = "This connection can't read a file into memory."
-TOO_LARGE_TEXT: str = "This file is larger than {most} bytes, so it was not read."
-NO_CHECKSUM_TEXT: str = "This server computes no checksums over this connection."
+NAME_TAKEN_TEXT: str = _("Something has taken this name meanwhile.")
+NO_RIGHTS_TEXT: str = _("This server can't set permissions.")
+NO_TIME_TEXT: str = _("This server can't set the date of a file.")
+GONE_TEXT: str = _("This file is no longer on the server.")
+NOT_EMPTY_TEXT: str = _("This folder is not empty, so it stays.")
+NO_CUT_TEXT: str = _("This server can't cut a file back to its earlier length.")
+SHORT_TEXT: str = _("The source ended earlier than its size said while it was being copied, so the copy was not put in place. Please transfer it once more.")
+NO_ROOM_TEXT: str = _("The server has no room for this file ({reply}). The other files go on; you can send this one again once there is room.")
+LOCAL_READ_TEXT: str = _("This computer could not read the file it was sending: {reason}.")
+LOCAL_WRITE_TEXT: str = _("This computer could not write what arrived: {reason}.")
+NO_SPLIT_TEXT: str = _("This connection sends a file in one piece.")
+NO_LINKS_TEXT: str = _("This server can't make links over this connection.")
+NO_HARD_LINKS_TEXT: str = _("This server makes symbolic links only.")
+NO_COPY_TEXT: str = _("This server can't copy a file on itself. You can download it and upload it under the new name instead.")
+HALF_COPY_LEFT_TEXT: str = _("The unfinished copy {path} could not be removed; you can delete it once the connection is back.")
+NO_ATOMIC_TEXT: str = _("This server can't replace a name in one step.")
+NO_PASSWORD_TEXT: str = _("The password can be changed only on an SFTP connection with a shell.")
+NO_READ_TEXT: str = _("This connection can't read a file into memory.")
+TOO_LARGE_TEXT: str = _("This file is larger than {most} bytes, so it was not read.")
+NO_CHECKSUM_TEXT: str = _("This server computes no checksums over this connection.")
 FIND_PRINTF: str = "find-printf"  # the tool name of a find that prints the size of each file (GNU), detected with the tools (FE-02)
 KeepGoing = Callable[[], bool]  # asked before every block: False stops the work at once
 Progress = Callable[[int], None]  # bytes done since the last call; it may raise to stop the transfer
@@ -195,6 +197,7 @@ HOST_KEY_KIND: str = "host key"  # the key of the server a connection is for
 JUMP_HOST_KIND: str = "jump host key"  # the key of the server it goes through (FK-04)
 CERTIFICATE_KIND: str = "certificate"  # the certificate of an FTP server over TLS
 CONNECTION_KIND: str = "connection"  # an FTP connection that is not encrypted at all
+KIND_WORDS: dict[str, str] = {HOST_KEY_KIND: _("host key"), JUMP_HOST_KIND: _("jump host key"), CERTIFICATE_KIND: _("certificate"), CONNECTION_KIND: _("connection")}  # as the person reads them
 HOST_KEY_KINDS: frozenset[str] = frozenset({HOST_KEY_KIND, JUMP_HOST_KIND})  # the kinds that are written among the known hosts (FK-04)
 
 
@@ -202,7 +205,7 @@ class UnknownServer(ChronoFtpError):
     """The server's identity is not known yet: the person decides (OR-19). It holds what to show and what to remember."""
 
     def __init__(self, kind: str, fingerprint: str, to_remember: str, text: str = "", fingerprints: Sequence[tuple[str, str]] = (), where: str = "") -> None:
-        super().__init__(text or f"This server's {kind} is new to Chrono FTP.")
+        super().__init__(text or _("This server's {kind} is new to Chrono FTP.").format(kind=KIND_WORDS.get(kind, kind)))
         self.kind: str = kind
         self.where: str = where  # the host this key belongs to, as the person reads it: not always the server of the connection (FK-04)
         self.fingerprint: str = fingerprint

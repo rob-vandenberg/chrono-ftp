@@ -10,26 +10,28 @@ from PySide6.QtWidgets import QCheckBox, QColorDialog, QFormLayout, QHBoxLayout,
 from chrono_ftp.core import colours
 from chrono_ftp.core.filecolours import MOST_RULES, ColourRule
 from chrono_ftp.core.masks import LONGEST_MASK
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "colourrules.py 0.0.49"
+__version__ = "colourrules.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: A rule with a background and no text is shown with the text the file list gives it, black or white by that background (FQ-04)
 # v0.0.39: Initial: the list of rules with New, Delete, Move Up and Move Down, and the mask and colours of the selected rule (FQ-01, D-069)
 
 HINT_TEXT: str = (
-    "The first rule whose mask fits a name colours that file's row, on both sides. A mask such as *.log; *.tmp fits files; "
-    "one that ends in / fits folders, such as build/. A selected row shows the selection over its colours."
+    _("The first rule whose mask fits a name colours that file's row, on both sides. A mask such as *.log; *.tmp fits files; "
+    "one that ends in / fits folders, such as build/. A selected row shows the selection over its colours.")
 )
-MASK_TIP: str = "Names like these get the colours of this rule: for example *.log; *.tmp. End a part with / for folders."
-NONE_SELECTED_TIP: str = "Choose a rule in the list, or make one with New"
-FULL_TIP: str = f"There are {MOST_RULES} rules, the most there can be"
+MASK_TIP: str = _("Names like these get the colours of this rule: for example *.log; *.tmp. End a part with / for folders.")
+NONE_SELECTED_TIP: str = _("Choose a rule in the list, or make one with New")
+FULL_TIP: str = _("There are {count} rules, the most there can be").format(count=MOST_RULES)
 MASK_PLACEHOLDER: str = "*.log; *.tmp"
-NEW_RULE_TEXT: str = "(type a mask)"
+NEW_RULE_TEXT: str = _("(type a mask)")
 SWATCH_PIXELS: int = 16
-TEXT_TITLE: str = "Text colour"
-BACKGROUND_TITLE: str = "Background"
+TEXT_TITLE: str = _("Text colour")
+BACKGROUND_TITLE: str = _("Background")
 
 
 def swatch(colour: str) -> QIcon:
@@ -44,18 +46,18 @@ class ColourRulesEditor(QWidget):
         self.rules: list[ColourRule] = list(rules)
         self._showing: bool = False  # the fields are being filled from the list: no change of the rule
         self.list = QListWidget()
-        self.new_button = QPushButton("New")
-        self.delete_button = QPushButton("Delete")
-        self.up_button = QPushButton("Move Up")
-        self.down_button = QPushButton("Move Down")
+        self.new_button = QPushButton(_("New"))
+        self.delete_button = QPushButton(_("Delete"))
+        self.up_button = QPushButton(_("Move Up"))
+        self.down_button = QPushButton(_("Move Down"))
         self.mask_field = QLineEdit()
         self.mask_field.setPlaceholderText(MASK_PLACEHOLDER)
         self.mask_field.setMaxLength(LONGEST_MASK)
         self.mask_field.setToolTip(MASK_TIP)
         self.text_box = QCheckBox(TEXT_TITLE)
-        self.text_button = QPushButton("Choose…")
+        self.text_button = QPushButton(_("Choose…"))
         self.background_box = QCheckBox(BACKGROUND_TITLE)
-        self.background_button = QPushButton("Choose…")
+        self.background_button = QPushButton(_("Choose…"))
         hint = QLabel(HINT_TEXT)
         hint.setWordWrap(True)
         buttons = QHBoxLayout()
@@ -71,7 +73,7 @@ class ColourRulesEditor(QWidget):
         background_row.addWidget(self.background_button)
         background_row.addStretch(1)
         fields = QFormLayout()
-        fields.addRow("Mask", self.mask_field)
+        fields.addRow(_("Mask"), self.mask_field)
         fields.addRow("", self._row(text_row))
         fields.addRow("", self._row(background_row))
         layout = QVBoxLayout(self)
@@ -151,14 +153,14 @@ class ColourRulesEditor(QWidget):
         self.mask_field.setToolTip(MASK_TIP if chosen else NONE_SELECTED_TIP)
         self.text_button.setEnabled(chosen and bool(rule.text))
         self.text_button.setIcon(swatch(rule.text))
-        self.text_button.setToolTip("Pick the colour of the text" if chosen and rule.text else f"Tick {TEXT_TITLE} first" if chosen else NONE_SELECTED_TIP)
+        self.text_button.setToolTip(_("Pick the colour of the text") if chosen and rule.text else _("Tick {what} first").format(what=TEXT_TITLE) if chosen else NONE_SELECTED_TIP)
         self.background_button.setEnabled(chosen and bool(rule.background))
         self.background_button.setIcon(swatch(rule.background))
-        self.background_button.setToolTip("Pick the colour of the row" if chosen and rule.background else f"Tick {BACKGROUND_TITLE} first" if chosen else NONE_SELECTED_TIP)
+        self.background_button.setToolTip(_("Pick the colour of the row") if chosen and rule.background else _("Tick {what} first").format(what=BACKGROUND_TITLE) if chosen else NONE_SELECTED_TIP)
         self.up_button.setEnabled(row > 0)
         self.down_button.setEnabled(0 <= row < len(self.rules) - 1)
         self.new_button.setEnabled(len(self.rules) < MOST_RULES)
-        self.new_button.setToolTip("Make a new rule at the end of the list" if len(self.rules) < MOST_RULES else FULL_TIP)
+        self.new_button.setToolTip(_("Make a new rule at the end of the list") if len(self.rules) < MOST_RULES else FULL_TIP)
 
     def add_rule(self) -> None:
         if len(self.rules) >= MOST_RULES:

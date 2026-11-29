@@ -21,11 +21,13 @@ from chrono_ftp.transfers.conversion import chooses_items
 from chrono_ftp.transfers.rsyncway import PARTIAL_FOLDER, drop_own_partials, is_partial_folder, partial_folder_of, remove_arrived_sources, rsync_possible, with_rsync
 from chrono_ftp.transfers.sidework import SideJob, run_side_job
 from chrono_ftp.transfers.schedule import AT_ONCE, FEWEST_AT_ONCE, HELD_NEXT, HELD_PLACE, HELD_ROOM, MOST_AT_ONCE, Server, in_the_way, server_of, share
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "queue.py 0.0.43"
+__version__ = "queue.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.43: An item can be side work instead of a transfer: the deletes, moves, dates and local copies of Apply in the Synchronize
 #          window run through the queue like any other item (FF-10)
 # v0.0.41: Masks (block FD): a job with a file mask, hidden files or empty folders left out, text files or changed names is looked
@@ -85,31 +87,31 @@ LINE: tuple[State, ...] = (State.WAITING, State.PAUSED)  # the jobs that are sti
 ENDED: tuple[State, ...] = (State.DONE, State.FAILED, State.STOPPED)
 KINDS_MARK: str = "//"  # between the folders and the rest in find's answer: no path find writes can be this
 KEEPALIVE_SECONDS: float = 20.0  # while a question waits: under the idle limit of the servers that have the shortest
-CHANGED_ASIDE_TEXT: str = "{name} changed on the server just before it was replaced, so that version was kept as {kept}, next to the new one."
-DATES_TEXT: str = "The server kept its own date for {count} of these items."
-NOTES: dict[str, tuple[str, str]] = {  # what a transfer that went well has to tell, for one and for more (OR-23)
-    "unknown_dates": ("1 item was left as it was: its date is unknown, so it can't be told which is newer.", "{count} items were left as they were: their date is unknown, so it can't be told which is newer."),
-    "kept_changed": ("1 original stayed where it was, because it changed while it was sent; the copy that arrived is whole.", "{count} originals stayed where they were, because they changed while they were sent; the copies that arrived are whole."),
-    "kept_unchecked": ("1 original stayed where it was, because the copy that arrived could not be checked.", "{count} originals stayed where they were, because the copies that arrived could not be checked."),
-    "kept_not_removed": ("1 original arrived whole, but could not be removed, so it stayed where it was.", "{count} originals arrived whole, but could not be removed, so they stayed where they were."),
-    "sizes_unknown": ("The server could not tell the size of 1 file, so it could not be checked.", "The server could not tell the size of {count} files, so they could not be checked."),
-    "appeared": ("1 item appeared on the other side meanwhile and was left as it is; transfer it again to be asked about it.", "{count} items appeared on the other side meanwhile and were left as they are; transfer them again to be asked about them."),
-    "restarted": ("1 file started again from the beginning, because its unfinished copy could not be continued.", "{count} files started again from the beginning, because their unfinished copies could not be continued."),
-    "removed_unflushed": ("1 original was removed once its copy had arrived at its size and the original had not changed; this server can't confirm the copy is on its disk.", "{count} originals were removed once their copies had arrived at their sizes and the originals had not changed; this server can't confirm the copies are on its disk."),
-    "parts_left": ("1 unfinished copy from an earlier try could not be removed; it is noted as Chrono FTP's own and goes when its folder is tidied.", "{count} unfinished copies from earlier tries could not be removed; they are noted as Chrono FTP's own and go when their folders are tidied."),
-    "kept_aside": ("1 file was replaced, but its old copy could not be removed and stays next to it, named with .chrono-ftp-old at the end.", "{count} files were replaced, but their old copies could not be removed and stay next to them, named with .chrono-ftp-old at the end."),
-    "notes_left": ("1 note on this computer about a finished append could not be removed; it does no harm and goes the next time it is looked at.", "{count} notes on this computer about finished appends could not be removed; they do no harm and go the next time they are looked at."),
-    "links_left": ("1 link to a folder, or that leads nowhere, was left out: links are not followed into other folders.", "{count} links to folders, or that lead nowhere, were left out: links are not followed into other folders."),
-    "others_left": ("1 item that is neither a file nor a folder (a pipe, a socket or a device, for instance) was left out.", "{count} items that are neither a file nor a folder (pipes, sockets or devices, for instance) were left out."),
-    "continued_by_size": ("1 file was continued where it broke off; this server can confirm only its size, and that is right.", "{count} files were continued where they broke off; this server can confirm only their sizes, and those are right."),
-    "left_by_choice": ("1 item was left out, as the transfer settings ask.", "{count} items were left out, as the transfer settings ask."),
+CHANGED_ASIDE_TEXT: str = _("{name} changed on the server just before it was replaced, so that version was kept as {kept}, next to the new one.")
+DATES_TEXT: str = _("The server kept its own date for {count} of these items.")
+NOTES: dict[str, Plural] = {  # what a transfer that went well has to tell, for one and for more (OR-23)
+    "unknown_dates": Plural("{count} item was left as it was: its date is unknown, so it can't be told which is newer.", "{count} items were left as they were: their date is unknown, so it can't be told which is newer."),
+    "kept_changed": Plural("{count} original stayed where it was, because it changed while it was sent; the copy that arrived is whole.", "{count} originals stayed where they were, because they changed while they were sent; the copies that arrived are whole."),
+    "kept_unchecked": Plural("{count} original stayed where it was, because the copy that arrived could not be checked.", "{count} originals stayed where they were, because the copies that arrived could not be checked."),
+    "kept_not_removed": Plural("{count} original arrived whole, but could not be removed, so it stayed where it was.", "{count} originals arrived whole, but could not be removed, so they stayed where they were."),
+    "sizes_unknown": Plural("The server could not tell the size of {count} file, so it could not be checked.", "The server could not tell the size of {count} files, so they could not be checked."),
+    "appeared": Plural("{count} item appeared on the other side meanwhile and was left as it is; transfer it again to be asked about it.", "{count} items appeared on the other side meanwhile and were left as they are; transfer them again to be asked about them."),
+    "restarted": Plural("{count} file started again from the beginning, because its unfinished copy could not be continued.", "{count} files started again from the beginning, because their unfinished copies could not be continued."),
+    "removed_unflushed": Plural("{count} original was removed once its copy had arrived at its size and the original had not changed; this server can't confirm the copy is on its disk.", "{count} originals were removed once their copies had arrived at their sizes and the originals had not changed; this server can't confirm the copies are on its disk."),
+    "parts_left": Plural("{count} unfinished copy from an earlier try could not be removed; it is noted as Chrono FTP's own and goes when its folder is tidied.", "{count} unfinished copies from earlier tries could not be removed; they are noted as Chrono FTP's own and go when their folders are tidied."),
+    "kept_aside": Plural("{count} file was replaced, but its old copy could not be removed and stays next to it, named with .chrono-ftp-old at the end.", "{count} files were replaced, but their old copies could not be removed and stay next to them, named with .chrono-ftp-old at the end."),
+    "notes_left": Plural("{count} note on this computer about a finished append could not be removed; it does no harm and goes the next time it is looked at.", "{count} notes on this computer about finished appends could not be removed; they do no harm and go the next time they are looked at."),
+    "links_left": Plural("{count} link to a folder, or that leads nowhere, was left out: links are not followed into other folders.", "{count} links to folders, or that lead nowhere, were left out: links are not followed into other folders."),
+    "others_left": Plural("{count} item that is neither a file nor a folder (a pipe, a socket or a device, for instance) was left out.", "{count} items that are neither a file nor a folder (pipes, sockets or devices, for instance) were left out."),
+    "continued_by_size": Plural("{count} file was continued where it broke off; this server can confirm only its size, and that is right.", "{count} files were continued where they broke off; this server can confirm only their sizes, and those are right."),
+    "left_by_choice": Plural("{count} item was left out, as the transfer settings ask.", "{count} items were left out, as the transfer settings ask."),
 }
-APPEND_NOTES: dict[str, tuple[str, str]] = {  # what setting back the appends that broke off earlier has to tell (OR-23)
-    "whole": ("1 file that an append broke off in has the append's full length, so it was left as it is.", "{count} files that an append broke off in have the append's full length, so they were left as they are."),
-    "maybe part": ("1 file that an append broke off in may hold part of it; as nothing tells whether it was written to since, it was left as it is.", "{count} files that an append broke off in may hold part of it; as nothing tells whether they were written to since, they were left as they are."),
-    "set back": ("1 file that an append left half done has its old length back.", "{count} files that an append left half done have their old length back."),
-    "refused": ("1 file that an append left half done could not be cut back by the server, so it may still hold part of that append.", "{count} files that an append left half done could not be cut back by the server, so they may still hold part of that append."),
-    "left": ("1 file that an append left half done was changed since by something else, so it was left as it is; it may still hold part of that append.", "{count} files that an append left half done were changed since by something else, so they were left as they are; they may still hold part of that append."),
+APPEND_NOTES: dict[str, Plural] = {  # what setting back the appends that broke off earlier has to tell (OR-23)
+    "whole": Plural("{count} file that an append broke off in has the append's full length, so it was left as it is.", "{count} files that an append broke off in have the append's full length, so they were left as they are."),
+    "maybe part": Plural("{count} file that an append broke off in may hold part of it; as nothing tells whether it was written to since, it was left as it is.", "{count} files that an append broke off in may hold part of it; as nothing tells whether they were written to since, they were left as they are."),
+    "set back": Plural("{count} file that an append left half done has its old length back.", "{count} files that an append left half done have their old length back."),
+    "refused": Plural("{count} file that an append left half done could not be cut back by the server, so it may still hold part of that append.", "{count} files that an append left half done could not be cut back by the server, so they may still hold part of that append."),
+    "left": Plural("{count} file that an append left half done was changed since by something else, so it was left as it is; it may still hold part of that append.", "{count} files that an append left half done were changed since by something else, so they were left as they are; they may still hold part of that append."),
 }
 
 Asking = Callable[[Job, Conflict, Callable[[Answer], None]], None]  # hands a question to the window; the answer may come from any thread
@@ -394,9 +396,8 @@ def _summed(first: dict[str, int], second: dict[str, int]) -> dict[str, int]:
     return {name: first.get(name, 0) + second.get(name, 0) for name in {*first, *second}}
 
 
-def note_text(name: str, count: int, table: dict[str, tuple[str, str]] = NOTES) -> str:
-    one, many = table[name]
-    return one if count == 1 else many.format(count=count)
+def note_text(name: str, count: int, table: dict[str, Plural] = NOTES) -> str:
+    return table[name].of(count).format(count=count)
 
 
 class TransferQueue:
@@ -939,7 +940,7 @@ class TransferQueue:
         except OSError as error:  # this computer's own problem, in its words, never a bare system message
             state, message = State.FAILED, (LOCAL_READ_TEXT if job.upload else LOCAL_WRITE_TEXT).format(reason=error.strerror or str(error))
         except Exception as error:  # one job may never end the queue of all tabs
-            state, message = State.FAILED, str(error) or "The transfer did not finish."
+            state, message = State.FAILED, str(error) or _("The transfer did not finish.")
         self._talking.pop(id(job), None)
         paused: list[Job] = []
         with self._lock:

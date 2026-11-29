@@ -17,11 +17,13 @@ from chrono_ftp.ui.queueview import CLOSED_TAB_TEXT, NOT_CONNECTED_TAB_TEXT, QUE
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowqueue.py 0.0.29"
+__version__ = "windowqueue.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.29: The right-click menu of the queue opens through open_menu, which lets go of the keyboard (D-052)
 # v0.0.13: The queue's buttons and right-click menu: resume, pause, move up and down, run now, retry, speed limit, delete, pause all,
 #          resume all and clear finished, each greyed where it does not apply; the switch to start items by themselves is kept in
@@ -37,18 +39,18 @@ __version__ = "windowqueue.py 0.0.29"
 #          bar or Settings, takes effect at once and is kept (FC-01)
 # v0.0.11: Initial: moved here from mainwindow.py, unchanged (D-041)
 
-DISCONNECTED_TEXT: str = "The queue is done, so {name} was disconnected. Reconnect brings it back."
-CALLED_OFF_TEXT: str = "The queue has work again, so the step after it was called off."
-STOPPED_TEXT: str = "The queue was stopped, so nothing more happens."
-WHEN_DONE_MARK_TEXT: str = "When done: {choice}"
-WHEN_DONE_MARK_TIP: str = "Chosen in the queue. It happens once nothing is waiting, running or paused any more, and only when the last item ended by itself; then the choice goes back to Stay."
+DISCONNECTED_TEXT: str = _("The queue is done, so {name} was disconnected. Reconnect brings it back.")
+CALLED_OFF_TEXT: str = _("The queue has work again, so the step after it was called off.")
+STOPPED_TEXT: str = _("The queue was stopped, so nothing more happens.")
+WHEN_DONE_MARK_TEXT: str = _("When done: {choice}")
+WHEN_DONE_MARK_TIP: str = _("Chosen in the queue. It happens once nothing is waiting, running or paused any more, and only when the last item ended by itself; then the choice goes back to Stay.")
 NOT_ALLOWED_TEXTS: dict[str, str] = {
-    SUSPEND: "The computer does not allow suspending now, so it stays on.",
-    POWER_OFF: "The computer does not allow shutting down now, so it stays on.",
+    SUSPEND: _("The computer does not allow suspending now, so it stays on."),
+    POWER_OFF: _("The computer does not allow shutting down now, so it stays on."),
 }
-EDITS_TEXTS: dict[str, tuple[str, str]] = {
-    CLOSE: ("The queue is done, but 1 edited file is not on the server yet, so Chrono FTP stays open.", "The queue is done, but {count} edited files are not on the server yet, so Chrono FTP stays open."),
-    POWER_OFF: ("The queue is done, but 1 edited file is not on the server yet, so the computer stays on.", "The queue is done, but {count} edited files are not on the server yet, so the computer stays on."),
+EDITS_TEXTS: dict[str, Plural] = {
+    CLOSE: Plural("The queue is done, but {count} edited file is not on the server yet, so Chrono FTP stays open.", "The queue is done, but {count} edited files are not on the server yet, so Chrono FTP stays open."),
+    POWER_OFF: Plural("The queue is done, but {count} edited file is not on the server yet, so the computer stays on.", "The queue is done, but {count} edited files are not on the server yet, so the computer stays on."),
 }
 
 
@@ -323,7 +325,7 @@ class QueuePart(WindowBase):
         unsent = sum(1 for edited in self.edited.values() if edited.pending)
         if choice not in (CLOSE, POWER_OFF) or not unsent:
             return False
-        self.status.showMessage(EDITS_TEXTS[choice][0 if unsent == 1 else 1].format(count=unsent))
+        self.status.showMessage(EDITS_TEXTS[choice].of(unsent).format(count=unsent))
         return True
 
     def _after_countdown(self, choice: str) -> None:

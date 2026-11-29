@@ -25,11 +25,13 @@ from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.ui.propertiesdialog import Abilities, Change, PropertiesDialog
 from chrono_ftp.ui.session import Session, may_keep, no_progress
 from chrono_ftp.ui.windowbase import NOT_A_NAME_TEXT, WINDOW_TITLE, WindowBase
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowproperties.py 0.0.54"
+__version__ = "windowproperties.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: The local link window asks what a hard link cannot point at, and says why a symbolic link is not being made (FW-04)
 # v0.0.47: The password changed on the server is kept here only where this tab's details may be kept at all, which a tab opened from an
 #          address never allows (FJ-11, OR-19)
@@ -44,42 +46,53 @@ __version__ = "windowproperties.py 0.0.54"
 #          the window's thread; this computer's users and groups are read on a thread of its own; review round 5: without a shell and
 #          with unknown rights the window asks for a complete rights value; review round 6: as root no current password is asked
 
-ON_FTP_OWNER_TEXT: str = "FTP can't change the owner or group of a file."
-NO_SHELL_OWNER_TEXT: str = "Changing the owner or group needs a shell on the server."
-NOT_ROOT_TEXT: str = "Only root can give a file to another user."
-NOT_MINE_TEXT: str = "Only the owner of a file, or root, can change its group."
-NO_RIGHTS_TEXT: str = "This server can't change rights."
-INSIDE_NEEDS_SHELL_TEXT: str = "Changing everything inside needs a shell on the server: then it is one command there."
-LINK_SELECTED_TEXT: str = "A link is selected: a change would go through it to what it leads to. Select the file or folder itself."
-RIGHTS_LEFT_TEXT: str = "These kept their rights, the others were changed:\n{lines}"
-RIGHTS_REFUSED_LINE: str = "{name}: {reason}"
-RIGHTS_UNKNOWN_TEXT: str = "the server did not tell its rights"
-NAMES_FALLBACK_TEXT: str = "The server did not tell its users and groups ({reason}); the names seen in this folder are offered."
-LOCAL_REFUSED_TEXT: str = "These could not be changed:\n{lines}"
-LOCAL_INSIDE_TEXT: str = "This changes {what} of everything inside {names} on this computer. Go ahead?"
-RUN_ON_SERVER_TEXT: str = "This will run on the server:\n\n{lines}\n\nGo ahead?"
-COPY_NAME_TEXT: str = "Name of the copy, in the same folder"
-NEW_FILE_TITLE: str = "New file"
-NEW_FILE_LABEL: str = "Name of the new file"
-KEY_TITLE: str = "Install My Public Key"
-KEY_FILTER: str = "Public keys (*.pub);;All files (*)"
-KEY_DONE_TEXT: str = "Your public key {comment}is on {login} now.\n\n{steps}\n\nThe connection can log in with the matching private key: choose it as the key file of the connection."
-KEY_ON_FTP_TEXT: str = "A key logs in over SSH. This is an FTP connection: an SFTP connection to this server can install it."
-PASSWORD_ON_FTP_TEXT: str = "The password is changed over SSH with a shell."
-PASSWORD_NO_SHELL_TEXT: str = "Changing the password needs a shell and passwd on the server."
-PASSWORD_DONE_TEXT: str = "The password of {login} was changed. The new one is kept in your password store."
-PASSWORD_DONE_NOT_KEPT_TEXT: str = "The password of {login} was changed. Your password store could not be reached, so please type the new one at the next login."
-PASSWORD_REFUSED_TEXT: str = "The server did not change the password; the old one still works. It said:\n\n{said}"
-NOT_LIVE_TEXT: str = "The connection is not live. Reconnect first."
-NO_FILE_MANAGER_TEXT: str = f"There is no {localfiles.FILE_MANAGER} on this computer, which opens a folder in the file manager."
-COPY_REFUSED_LINE: str = "{name}: {reason}"
-COPY_NONE_TEXT: str = "nothing"
-COPY_SUMMARY_TEXT: str = "Copied to {folder}: {copied}.\n\nNot copied, the others went on:\n{refused}"
-LOST_NOTHING_CHANGED_TEXT: str = "The connection was lost meanwhile, so nothing was changed. Reconnect and try again."
-TAB_CLOSED_NOTHING_CHANGED_TEXT: str = "Its tab was closed meanwhile, so nothing was changed."
-READING_NAMES_TEXT: str = "Reading the users and groups of the server…"
-TEMPORARY_TEXT: str = "This computer could not make a temporary file for it ({reason}), so nothing was made on the server."
-FILE_MANAGER_FAILED_TEXT: str = "The file manager could not be started: {reason}."
+ON_FTP_OWNER_TEXT: str = _("FTP can't change the owner or group of a file.")
+NO_SHELL_OWNER_TEXT: str = _("Changing the owner or group needs a shell on the server.")
+NOT_ROOT_TEXT: str = _("Only root can give a file to another user.")
+NOT_MINE_TEXT: str = _("Only the owner of a file, or root, can change its group.")
+NO_RIGHTS_TEXT: str = _("This server can't change rights.")
+INSIDE_NEEDS_SHELL_TEXT: str = _("Changing everything inside needs a shell on the server: then it is one command there.")
+LINK_SELECTED_TEXT: str = _("A link is selected: a change would go through it to what it leads to. Select the file or folder itself.")
+RIGHTS_LEFT_TEXT: str = _("These kept their rights, the others were changed:\n{lines}")
+RIGHTS_REFUSED_LINE: str = _("{name}: {reason}")
+RIGHTS_UNKNOWN_TEXT: str = _("the server did not tell its rights")
+NAMES_FALLBACK_TEXT: str = _("The server did not tell its users and groups ({reason}); the names seen in this folder are offered.")
+LOCAL_REFUSED_TEXT: str = _("These could not be changed:\n{lines}")
+LOCAL_INSIDE_TEXT: str = _("This changes {what} of everything inside {names} on this computer. Go ahead?")
+RUN_ON_SERVER_TEXT: str = _("This will run on the server:\n\n{lines}\n\nGo ahead?")
+COPY_NAME_TEXT: str = _("Name of the copy, in the same folder")
+NEW_FILE_TITLE: str = _("New file")
+NEW_FILE_LABEL: str = _("Name of the new file")
+KEY_TITLE: str = _("Install My Public Key")
+KEY_FILTER: str = _("Public keys (*.pub);;All files (*)")
+KEY_DONE_TEXT: str = _("Your public key {comment}is on {login} now.\n\n{steps}\n\nThe connection can log in with the matching private key: choose it as the key file of the connection.")
+KEY_ON_FTP_TEXT: str = _("A key logs in over SSH. This is an FTP connection: an SFTP connection to this server can install it.")
+PASSWORD_ON_FTP_TEXT: str = _("The password is changed over SSH with a shell.")
+PASSWORD_NO_SHELL_TEXT: str = _("Changing the password needs a shell and passwd on the server.")
+PASSWORD_DONE_TEXT: str = _("The password of {login} was changed. The new one is kept in your password store.")
+PASSWORD_DONE_NOT_KEPT_TEXT: str = _("The password of {login} was changed. Your password store could not be reached, so please type the new one at the next login.")
+PASSWORD_REFUSED_TEXT: str = _("The server did not change the password; the old one still works. It said:\n\n{said}")
+NOT_LIVE_TEXT: str = _("The connection is not live. Reconnect first.")
+NO_FILE_MANAGER_TEXT: str = _("There is no {program} on this computer, which opens a folder in the file manager.").format(program=localfiles.FILE_MANAGER)
+MORE_LISTED_TEXT: str = _("\n… and {count} more")
+INSIDE_WHAT_TEXTS: dict[tuple[bool, bool, bool], str] = {  # (owner, group, rights) changed inside folders: each a whole phrase to translate
+    (True, True, True): _("the owner, the group and the rights"),
+    (True, True, False): _("the owner and the group"),
+    (True, False, True): _("the owner and the rights"),
+    (False, True, True): _("the group and the rights"),
+    (True, False, False): _("the owner"),
+    (False, True, False): _("the group"),
+    (False, False, True): _("the rights"),
+    (False, False, False): _("the rights"),
+}
+COPY_REFUSED_LINE: str = _("{name}: {reason}")
+COPY_NONE_TEXT: str = _("nothing")
+COPY_SUMMARY_TEXT: str = _("Copied to {folder}: {copied}.\n\nNot copied, the others went on:\n{refused}")
+LOST_NOTHING_CHANGED_TEXT: str = _("The connection was lost meanwhile, so nothing was changed. Reconnect and try again.")
+TAB_CLOSED_NOTHING_CHANGED_TEXT: str = _("Its tab was closed meanwhile, so nothing was changed.")
+READING_NAMES_TEXT: str = _("Reading the users and groups of the server…")
+TEMPORARY_TEXT: str = _("This computer could not make a temporary file for it ({reason}), so nothing was made on the server.")
+FILE_MANAGER_FAILED_TEXT: str = _("The file manager could not be started: {reason}.")
 MOST_LISTED: int = 12  # refusals shown in one message box; the rest are counted
 
 
@@ -236,11 +249,11 @@ class PropertiesPart(WindowBase):
             if isinstance(refused, list) and refused:
                 lines_shown = [RIGHTS_REFUSED_LINE.format(name=fitting(shown_name(str(name)), self), reason=shown_name(str(reason))) for name, reason in refused[:MOST_LISTED]]
                 more = len(refused) - len(lines_shown)
-                QMessageBox.information(self, WINDOW_TITLE, box_text(RIGHTS_LEFT_TEXT.format(lines="\n".join(lines_shown)) + (f"\n… and {more} more" if more else "")))
+                QMessageBox.information(self, WINDOW_TITLE, box_text(RIGHTS_LEFT_TEXT.format(lines="\n".join(lines_shown)) + (MORE_LISTED_TEXT.format(count=more) if more else "")))
 
         if not lines and not by_protocol:
             return
-        self.status.showMessage("Changing on the server")
+        self.status.showMessage(_("Changing on the server"))
         self._ask_live(session, work, done, refresh_after_failure=True)
 
     # --- Properties on this computer (FM-01) ----------------------------------
@@ -295,7 +308,7 @@ class PropertiesPart(WindowBase):
             return
         change = dialog.change()
         if change.inside:
-            what = " and ".join(part for part in ("the owner" if change.owner else "", "the group" if change.group else "", "the rights" if change.rights is not None or change.folder_readers else "") if part) or "the rights"
+            what = INSIDE_WHAT_TEXTS[(bool(change.owner), bool(change.group), change.rights is not None or bool(change.folder_readers))]
             folders = ", ".join(fitting(shown_name(entry.name), self) for entry in entries if entry.is_folder)
             if QMessageBox.question(self, WINDOW_TITLE, box_text(LOCAL_INSIDE_TEXT.format(what=what, names=folders))) != QMessageBox.StandardButton.Yes:
                 return
@@ -309,7 +322,7 @@ class PropertiesPart(WindowBase):
             if isinstance(refused, list) and refused:
                 listed = [shown_name(str(line)) for line in refused[:MOST_LISTED]]
                 more = len(refused) - len(listed)
-                text = LOCAL_REFUSED_TEXT.format(lines="\n".join(listed)) + (f"\n… and {more} more" if more else "")
+                text = LOCAL_REFUSED_TEXT.format(lines="\n".join(listed)) + (MORE_LISTED_TEXT.format(count=more) if more else "")
                 QMessageBox.information(self, WINDOW_TITLE, box_text(text))
 
         self._on_this_computer_in_turn(work, done)
@@ -327,7 +340,7 @@ class PropertiesPart(WindowBase):
             return
         name, chosen_rights = dialog.chosen()
         if not safe_name(name):
-            QMessageBox.information(self, "New folder", box_text(NOT_A_NAME_TEXT))
+            QMessageBox.information(self, _("New folder"), box_text(NOT_A_NAME_TEXT))
             return
         path = joined(folder, name)
 
@@ -468,11 +481,11 @@ class PropertiesPart(WindowBase):
         session, folder, chosen = screen
         if commands.why_no_copy(session.capabilities, chosen, session.connection.protocol == FTP):
             return
-        name = self._ask_text("Duplicate", COPY_NAME_TEXT, shown_name(copy_name(chosen[0].name, chosen[0].is_folder)))
+        name = self._ask_text(_("Duplicate"), COPY_NAME_TEXT, shown_name(copy_name(chosen[0].name, chosen[0].is_folder)))
         if not name:
             return
         if not safe_name(name):
-            QMessageBox.information(self, "Duplicate", box_text(NOT_A_NAME_TEXT))
+            QMessageBox.information(self, _("Duplicate"), box_text(NOT_A_NAME_TEXT))
             return
         source, target = joined(folder, chosen[0].name), joined(folder, name)
         self._ask_live(session, lambda remote: commands.copy_on_server(remote, source, target), self._then_refresh(session), refresh_after_failure=True)
@@ -492,7 +505,7 @@ class PropertiesPart(WindowBase):
         try:
             names = commands.copy_names(pattern, [entry.name for entry in chosen])
         except RemoteActionFailed as error:
-            QMessageBox.information(self, "Copy to", box_text(str(error)))
+            QMessageBox.information(self, _("Copy to"), box_text(str(error)))
             return
         pairs = [(joined(folder, entry.name), joined(target_folder, name)) for entry, name in zip(chosen, names, strict=True)]
 
@@ -516,9 +529,9 @@ class PropertiesPart(WindowBase):
                 return
             copied, refused = result
             names = ", ".join(fitting(shown_name(str(name)), self) for name in copied) or COPY_NONE_TEXT
-            lines = [COPY_REFUSED_LINE.format(name=fitting(shown_name(name), self), reason=shown_name(reason)) for name, _, reason in (str(item).partition("\0") for item in refused)]
+            lines = [COPY_REFUSED_LINE.format(name=fitting(shown_name(name), self), reason=shown_name(reason)) for name, _separator, reason in (str(item).partition("\0") for item in refused)]
             text = COPY_SUMMARY_TEXT.format(folder=fitting(shown_name(target_folder), self), copied=names, refused="\n".join(lines))
-            QMessageBox.information(self, "Copy to", box_text(text))
+            QMessageBox.information(self, _("Copy to"), box_text(text))
 
         self._ask_live(session, work, done, refresh_after_failure=True)
 

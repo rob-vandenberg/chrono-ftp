@@ -8,11 +8,13 @@ from ipaddress import IPv4Address, IPv6Address, ip_address
 from chrono_ftp.core import sshoptions
 from chrono_ftp.core.errors import ConnectionFailed
 from chrono_ftp.core.sshoptions import SshOptions
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "proxy.py 0.0.53"
+__version__ = "proxy.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Initial: a connection through a SOCKS4, SOCKS5 or HTTP proxy, made by Chrono FTP itself so no program has to be installed
 #          for it; the proxy may look the server's name up (FK-03, D-106)
 
@@ -36,18 +38,18 @@ OWN_SECONDS: float = 20.0  # as long as a login of Chrono FTP's own waits, where
 LONGEST_HTTP_ANSWER: int = 65536  # a proxy's answer to CONNECT holds a few lines; more than this is no answer of a proxy (OR-15)
 HTTP_FINE: int = 200
 
-NOT_REACHED: str = "Chrono FTP could not reach the proxy {where}, so it did not connect to the server."
-NO_ANSWER: str = "The proxy {where} did not answer as a proxy does, so Chrono FTP did not connect to the server."
-REFUSED: str = "The proxy {where} refused to carry this connection, so Chrono FTP did not connect to the server."
-LOGIN_REFUSED: str = "The proxy {where} refused the user name or the password stored for it, so Chrono FTP did not connect to the server."
-NO_LOGIN_WAY: str = "The proxy {where} wants a way of logging in that Chrono FTP does not have, so it did not connect to the server."
-NO_PROXY_LOGIN: str = "The proxy {where} wants a user name and password, and none is stored for it. Fill them in on the Proxy page of this connection."
-NAME_UNKNOWN: str = "Chrono FTP could not work out the address of {what}, so it did not connect to the server."
-ONLY_IPV6: str = "{what} has an IPv6 address only, and a SOCKS4 proxy can carry IPv4 alone. Choose SOCKS5 for this connection, or let the proxy look the name up."
-NAME_TOO_LONG: str = "The name {what} is longer than a proxy can carry, so Chrono FTP did not connect to the server."
-BIND_REFUSED: str = "Chrono FTP could not go out from the address {what} of this computer, so it did not connect to the server."
-NO_ANSWER_IN_TIME: str = "The proxy {where} took the connection and then did not answer in time, so Chrono FTP did not connect to the server."
-HTTP_REFUSED: str = "The proxy {where} answered {said} to the request to carry this connection, so Chrono FTP did not connect to the server."
+NOT_REACHED: str = _("Chrono FTP could not reach the proxy {where}, so it did not connect to the server.")
+NO_ANSWER: str = _("The proxy {where} did not answer as a proxy does, so Chrono FTP did not connect to the server.")
+REFUSED: str = _("The proxy {where} refused to carry this connection, so Chrono FTP did not connect to the server.")
+LOGIN_REFUSED: str = _("The proxy {where} refused the user name or the password stored for it, so Chrono FTP did not connect to the server.")
+NO_LOGIN_WAY: str = _("The proxy {where} wants a way of logging in that Chrono FTP does not have, so it did not connect to the server.")
+NO_PROXY_LOGIN: str = _("The proxy {where} wants a user name and password, and none is stored for it. Fill them in on the Proxy page of this connection.")
+NAME_UNKNOWN: str = _("Chrono FTP could not work out the address of {what}, so it did not connect to the server.")
+ONLY_IPV6: str = _("{what} has an IPv6 address only, and a SOCKS4 proxy can carry IPv4 alone. Choose SOCKS5 for this connection, or let the proxy look the name up.")
+NAME_TOO_LONG: str = _("The name {what} is longer than a proxy can carry, so Chrono FTP did not connect to the server.")
+BIND_REFUSED: str = _("Chrono FTP could not go out from the address {what} of this computer, so it did not connect to the server.")
+NO_ANSWER_IN_TIME: str = _("The proxy {where} took the connection and then did not answer in time, so Chrono FTP did not connect to the server.")
+HTTP_REFUSED: str = _("The proxy {where} answered {said} to the request to carry this connection, so Chrono FTP did not connect to the server.")
 
 
 def where_of(options: SshOptions) -> str:
@@ -62,7 +64,7 @@ async def _read_exactly(sock: socket.socket, count: int) -> bytes:
     while len(held) < count:
         block = await loop.sock_recv(sock, count - len(held))
         if not block:
-            raise EOFError("the proxy closed the connection")
+            raise EOFError(_("the proxy closed the connection"))
         held += block
     return held
 
@@ -215,7 +217,7 @@ async def _reached(options: SshOptions, host: str, port: int, password: str | No
         raise ConnectionFailed(NOT_REACHED.format(where=where_of(options))) from None
     last: OSError | None = None
     bind_refused = False
-    for kind, socket_type, protocol, _, place in places:
+    for kind, socket_type, protocol, _name, place in places:
         sock = socket.socket(kind, socket_type, protocol)
         try:
             sock.setblocking(False)

@@ -45,11 +45,13 @@ from chrono_ftp.ui.windowtabs import TabsPart
 from chrono_ftp.ui.windowworkspaces import WorkspacesPart
 from chrono_ftp.ui.windowtransfers import TransfersPart
 from chrono_ftp.ui.plaintext import asked, box_text
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 0.0.54"
+__version__ = "mainwindow.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: A computer without the terminal, or without symbolic links, greys the action with a reason that says what will
 #          really happen (FW-04, OR-22)
 # v0.0.53: The terminal is greyed with its reason for a connection whose way in the SSH program of this computer cannot be told
@@ -96,17 +98,17 @@ __version__ = "mainwindow.py 0.0.54"
 # v0.0.5: Tabs, actions and transfers: a tab is a connection with its own local and remote folder (D-008, D-027)
 # v0.0.3: Initial: the tab bar above both sides, local on the left, remote on the right (OR-1, D-008)
 
-ALL_TABS_TEXT: str = "All Tabs"
-ALL_TABS_TIP: str = "Every open tab; click one to go to it"
-NO_TAB_OPEN_TEXT: str = "No tab is open."
+ALL_TABS_TEXT: str = _("All Tabs")
+ALL_TABS_TIP: str = _("Every open tab; click one to go to it")
+NO_TAB_OPEN_TEXT: str = _("No tab is open.")
 NEXT_TAB_KEY: str = "Ctrl+Tab"
 PREVIOUS_TAB_KEY: str = "Ctrl+Shift+Tab"
 TAB_KEYS: int = 9  # Alt+1 to Alt+9 go to the tab at that place in the row (FI-01)
-LIMIT_TIP: str = "The highest speed of all transfers together: the running items share it. An item with a speed limit of its own keeps that one."
-UNFINISHED_TEXTS: tuple[str, str] = ("1 transfer is not finished.", "{count} transfers are not finished.")
+LIMIT_TIP: str = _("The highest speed of all transfers together: the running items share it. An item with a speed limit of its own keeps that one.")
+UNFINISHED_TEXTS: Plural = Plural("{count} transfer is not finished.", "{count} transfers are not finished.")
 
 
-TERMINAL_NOT_THIS_WAY: str = "The terminal opens with the SSH program of this computer, which can't be told the way in this connection uses (its proxy, its jump host, the address it goes out from, or the host key it trusts). Open a terminal yourself, or clear those on the SSH pages of this connection."
+TERMINAL_NOT_THIS_WAY: str = _("The terminal opens with the SSH program of this computer, which can't be told the way in this connection uses (its proxy, its jump host, the address it goes out from, or the host key it trusts). Open a terminal yourself, or clear those on the SSH pages of this connection.")
 
 
 class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, QueuePart, LocalPart, ServerPart, SynchronizePart, PropertiesPart, TransfersPart, NavigationPart, ProgramPart, LooksPart, SelectionPart, SizesPart, PastePart):
@@ -141,9 +143,9 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self.tab_bar = ConnectionTabBar()
         self.new_tab_button = QToolButton()
         self.new_tab_button.setIcon(icons.icon("tab-new"))
-        self.new_tab_button.setText("New Tab")
+        self.new_tab_button.setText(_("New Tab"))
         self.new_tab_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.new_tab_button.setToolTip("Open a connection in a new tab")
+        self.new_tab_button.setToolTip(_("Open a connection in a new tab"))
         self.all_tabs_button = QToolButton()
         self.all_tabs_button.setIcon(icons.icon("view-list-details"))
         self.all_tabs_button.setText(ALL_TABS_TEXT)
@@ -283,29 +285,29 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
     def _build_toolbar(self) -> None:
         local, remote = self.local_side, self.remote_side
         for name, text, icon_name, key, handler in (
-            ("upload", "Upload", "cloud-upload", "Ctrl+U", self.upload),
-            ("local_edit", "Edit", "document-edit", "F4", self._edit_local),
-            ("local_delete", "Delete", "edit-delete", "Del", self._delete_local),
-            ("local_rename", "Rename", "edit-rename", "F2", self._rename_local),
-            ("local_new", "New Folder", "folder-new", "F7", self.new_local_folder),
-            ("local_new_file", "New File", "document-new", "Shift+F4", self.new_local_file),
-            ("local_link", "Link…", "edit-link", "Alt+F6", self.local_link),
-            ("local_properties", "Properties", "document-properties", "F9", self.local_properties),
-            ("local_explore", "Open in File Manager", "folder-open", "Ctrl+Alt+E", self.open_in_file_manager),
+            ("upload", _("Upload"), "cloud-upload", "Ctrl+U", self.upload),
+            ("local_edit", _("Edit"), "document-edit", "F4", self._edit_local),
+            ("local_delete", _("Delete"), "edit-delete", "Del", self._delete_local),
+            ("local_rename", _("Rename"), "edit-rename", "F2", self._rename_local),
+            ("local_new", _("New Folder"), "folder-new", "F7", self.new_local_folder),
+            ("local_new_file", _("New File"), "document-new", "Shift+F4", self.new_local_file),
+            ("local_link", _("Link…"), "edit-link", "Alt+F6", self.local_link),
+            ("local_properties", _("Properties"), "document-properties", "F9", self.local_properties),
+            ("local_explore", _("Open in File Manager"), "folder-open", "Ctrl+Alt+E", self.open_in_file_manager),
         ):
             self._button(local.actions_bar, name, text, icon_name, key, handler, local.file_list)
         for name, text, icon_name, key, handler in (
-            ("download", "Download", "cloud-download", "Ctrl+D", self.download),
-            ("edit", "Edit", "document-edit", "F4", self.edit),
-            ("delete", "Delete", "edit-delete", "Del", self.delete),
-            ("rename", "Rename", "edit-rename", "F2", self.rename),
-            ("move", "Move", "edit-cut", "Shift+F6", self.move_on_server),
-            ("duplicate", "Duplicate…", "edit-copy", "", self.duplicate),
-            ("copy_to", "Copy To…", "edit-copy", "Shift+F5", self.copy_to),
-            ("properties", "Properties", "document-properties", "F9", self.remote_properties),
-            ("new_folder", "New Folder", "folder-new", "F7", self.new_remote_folder),
-            ("new_file", "New File", "document-new", "Shift+F4", self.new_remote_file),
-            ("link", "Link…", "edit-link", "Alt+F6", self.remote_link),
+            ("download", _("Download"), "cloud-download", "Ctrl+D", self.download),
+            ("edit", _("Edit"), "document-edit", "F4", self.edit),
+            ("delete", _("Delete"), "edit-delete", "Del", self.delete),
+            ("rename", _("Rename"), "edit-rename", "F2", self.rename),
+            ("move", _("Move"), "edit-cut", "Shift+F6", self.move_on_server),
+            ("duplicate", _("Duplicate…"), "edit-copy", "", self.duplicate),
+            ("copy_to", _("Copy To…"), "edit-copy", "Shift+F5", self.copy_to),
+            ("properties", _("Properties"), "document-properties", "F9", self.remote_properties),
+            ("new_folder", _("New Folder"), "folder-new", "F7", self.new_remote_folder),
+            ("new_file", _("New File"), "document-new", "Shift+F4", self.new_remote_file),
+            ("link", _("Link…"), "edit-link", "Alt+F6", self.remote_link),
         ):
             self._button(remote.actions_bar, name, text, icon_name, key, handler, remote.file_list)
         bar = self.general_bar
@@ -313,39 +315,39 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         bar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         bar.setIconSize(QSize(GENERAL_ICON_SIZE, GENERAL_ICON_SIZE))
         for name, text, icon_name, key, handler in (
-            ("sync_browsing", "Sync Browsing", "edit-link", "", self.toggle_sync_browsing),
-            ("profiles", "Location Profiles", "view-split-left-right", "", self.show_profiles),
-            ("compare", "Synchronize", "folder-sync", "", self.compare),
-            ("search", "Find Files", "edit-find", "", self.search),
-            ("terminal", "Terminal", "utilities-terminal", "", self.open_terminal),
-            ("reconnect", "Reconnect", "network-connect", "", self.reconnect),
-            ("queue", "Queue", "view-task", "", self.toggle_queue),
-            ("stop_all", "Stop All", "process-stop", "", self.stop_transfers),
-            ("settings", "Settings", "configure", "", self.open_settings),
+            ("sync_browsing", _("Sync Browsing"), "edit-link", "", self.toggle_sync_browsing),
+            ("profiles", _("Location Profiles"), "view-split-left-right", "", self.show_profiles),
+            ("compare", _("Synchronize"), "folder-sync", "", self.compare),
+            ("search", _("Find Files"), "edit-find", "", self.search),
+            ("terminal", _("Terminal"), "utilities-terminal", "", self.open_terminal),
+            ("reconnect", _("Reconnect"), "network-connect", "", self.reconnect),
+            ("queue", _("Queue"), "view-task", "", self.toggle_queue),
+            ("stop_all", _("Stop All"), "process-stop", "", self.stop_transfers),
+            ("settings", _("Settings"), "configure", "", self.open_settings),
         ):
             self._button(bar, name, text, icon_name, key, handler, None)
         self.actions_by_name["stop_all"].setToolTip(STOP_ALL_TEXT)
-        about = QAction("About Chrono FTP", self)
+        about = QAction(_("About Chrono FTP"), self)
         about.setShortcut(QKeySequence("F1"))
         about.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
         self.addAction(about)
         about.triggered.connect(self.show_about)
         self.about_action: QAction = about  # always usable, so not among the actions that are greyed by the connection
         bar.setMinimumWidth(bar.sizeHint().width())
-        refresh = QAction(icons.icon("view-refresh"), "Refresh", self)
+        refresh = QAction(icons.icon("view-refresh"), _("Refresh"), self)
         refresh.setShortcut(QKeySequence("F5"))
         refresh.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         remote.addAction(refresh)
         refresh.triggered.connect(self.refresh)
         self.actions_by_name["refresh"] = refresh
-        local_refresh = QAction("Refresh", self)
+        local_refresh = QAction(_("Refresh"), self)
         local_refresh.setShortcut(QKeySequence("F5"))
         local_refresh.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         local.addAction(local_refresh)
         local_refresh.triggered.connect(local.refresh)
-        speed = QLabel("Speed limit")
+        speed = QLabel(_("Speed limit"))
         self.limit.setRange(0, HIGHEST_LIMIT)
-        self.limit.setSpecialValueText("None")
+        self.limit.setSpecialValueText(_("None"))
         self.limit.setSuffix(" KB/s")
         self.limit.setToolTip(LIMIT_TIP)
         speed.setToolTip(LIMIT_TIP)
@@ -353,7 +355,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self.protocol_label = QLabel()
         self.lock_label = QLabel()
         self.draw_the_lock()  # and again whenever the look changes (FQ-04)
-        self.lock_label.setToolTip("This connection is encrypted")
+        self.lock_label.setToolTip(_("This connection is encrypted"))
         self.lock_label.hide()
         self.time_label = QLabel()
         self.when_done_label = QLabel()  # while a step is chosen for when the queue is done, also when the queue is hidden
@@ -364,12 +366,12 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
     @override
     def closeEvent(self, event: QCloseEvent) -> None:
         running = [job for job in self.queue.jobs if job.state in (*LINE, State.RUNNING)]
-        lines = (UNFINISHED_TEXTS[0] if len(running) == 1 else UNFINISHED_TEXTS[1].format(count=len(running))) + "\n\n" if running else ""
+        lines = (UNFINISHED_TEXTS.of(len(running)).format(count=len(running))) + "\n\n" if running else ""
         if self.edited:
             lines += self._edits_text(list(self.edited))
         if lines and self.closing_when_done and not running and not any(edited.pending for edited in self.edited.values()):
             lines = ""  # chosen as the step when the queue is done, and nothing is left unsent: no question
-        if lines and not asked(self, WINDOW_TITLE, lines + "Close Chrono FTP?", self._unsent_paths(list(self.edited))):
+        if lines and not asked(self, WINDOW_TITLE, lines + _("Close Chrono FTP?"), self._unsent_paths(list(self.edited))):
             event.ignore()
             return
         self.bridge.close()  # from here on nothing happens in this window: what its threads still answer goes nowhere

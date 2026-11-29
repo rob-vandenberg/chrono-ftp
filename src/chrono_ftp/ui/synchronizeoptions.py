@@ -7,11 +7,13 @@ from PySide6.QtWidgets import QButtonGroup, QCheckBox, QComboBox, QGridLayout, Q
 
 from chrono_ftp.engine.synchronize import THERE_FOLDER, THERE_SERVER, Criterion, Direction, Mode, Options
 from chrono_ftp.ui.maskfield import MaskField
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "synchronizeoptions.py 0.0.44"
+__version__ = "synchronizeoptions.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.44: No word on the window is one only a programmer uses: no source, no target, no checksum
 # v0.0.44: No hover text names a button that is not on the window any more
 # v0.0.44: Review by the owner: the direction says "the other folder" where there is no server (OR-1), and every choice was
@@ -19,45 +21,45 @@ __version__ = "synchronizeoptions.py 0.0.44"
 # v0.0.43: Initial: the direction and the mode, the criterion with its case choice, the deletes and the scope, and the masks with
 #          "Skip empty folders" (FF-01, FF-02, FF-08, FF-09, D-091, D-092)
 
-DIRECTION_TITLE: str = "Which way"
-MODE_TITLE: str = "What it does"
-CRITERION_TITLE: str = "When two files count as the same"
-SCOPE_TITLE: str = "What it looks at"
-MASK_TITLE: str = "Which files"
-TO_THERE_TEXT: str = "To {there}"
-TO_HERE_TEXT: str = "To this computer"
-BOTH_WAYS_TEXT: str = "Both ways"
-TO_THERE_TIP: str = "Files go from this computer to {there}; only {there} is changed."
-TO_HERE_TIP: str = "Files go from {there} to this computer; only this computer is changed."
-BOTH_TIP: str = "Whichever side has the newer file sends it to the other; both sides are changed."
-CASE_TEXT: str = "Upper and lower case are different names"
-CASE_TIP: str = "Off: README on this computer and readme on the other side are the same file."
-DELETE_TEXT: str = "Delete on the other side"
-DELETE_TIP: str = "On: the rows that delete start ticked. They are always shown either way, and Start asks before anything is deleted."
-DELETE_BOTH_WHY: str = "Both ways has no other side to delete on: each side sends files to the other."
-DELETE_TIMESTAMPS_WHY: str = "That choice only gives files the same date; it never copies and never deletes."
-EXISTING_TEXT: str = "Only files that are already on both sides"
-EXISTING_TIP: str = "Nothing new is copied; only files that both sides already have are brought up to date."
-NO_SUBFOLDERS_TEXT: str = "Don't look inside subfolders"
-SELECTED_TEXT: str = "Only what is selected on this computer"
-SELECTED_WHY: str = "Nothing is selected in the list of this computer."
-SKIP_EMPTY_TEXT: str = "Leave out empty folders"
+DIRECTION_TITLE: str = _("Which way")
+MODE_TITLE: str = _("What it does")
+CRITERION_TITLE: str = _("When two files count as the same")
+SCOPE_TITLE: str = _("What it looks at")
+MASK_TITLE: str = _("Which files")
+TO_THERE_TEXT: str = _("To {there}")
+TO_HERE_TEXT: str = _("To this computer")
+BOTH_WAYS_TEXT: str = _("Both ways")
+TO_THERE_TIP: str = _("Files go from this computer to {there}; only {there} is changed.")
+TO_HERE_TIP: str = _("Files go from {there} to this computer; only this computer is changed.")
+BOTH_TIP: str = _("Whichever side has the newer file sends it to the other; both sides are changed.")
+CASE_TEXT: str = _("Upper and lower case are different names")
+CASE_TIP: str = _("Off: README on this computer and readme on the other side are the same file.")
+DELETE_TEXT: str = _("Delete on the other side")
+DELETE_TIP: str = _("On: the rows that delete start ticked. They are always shown either way, and Start asks before anything is deleted.")
+DELETE_BOTH_WHY: str = _("Both ways has no other side to delete on: each side sends files to the other.")
+DELETE_TIMESTAMPS_WHY: str = _("That choice only gives files the same date; it never copies and never deletes.")
+EXISTING_TEXT: str = _("Only files that are already on both sides")
+EXISTING_TIP: str = _("Nothing new is copied; only files that both sides already have are brought up to date.")
+NO_SUBFOLDERS_TEXT: str = _("Don't look inside subfolders")
+SELECTED_TEXT: str = _("Only what is selected on this computer")
+SELECTED_WHY: str = _("Nothing is selected in the list of this computer.")
+SKIP_EMPTY_TEXT: str = _("Leave out empty folders")
 MASK_PLACEHOLDER: str = "*.txt; docs/ | *.bak"
 MODE_TEXTS: dict[Mode, str] = {
-    Mode.SYNCHRONIZE: "Copy what is new or newer",
-    Mode.MIRROR: "Make the side it copies to exactly like the other one",
-    Mode.TIMESTAMPS: "Only give the same date, copy nothing",
+    Mode.SYNCHRONIZE: _("Copy what is new or newer"),
+    Mode.MIRROR: _("Make the side it copies to exactly like the other one"),
+    Mode.TIMESTAMPS: _("Only give the same date, copy nothing"),
 }
 CRITERION_TEXTS: dict[Criterion, str] = {
-    Criterion.DATE: "They have the same date and the same size",
-    Criterion.SIZE: "They have the same size",
-    Criterion.CHECKSUM: "They hold exactly the same thing (both files are looked inside)",
-    Criterion.NAME: "They have the same name (nothing else is looked at)",
+    Criterion.DATE: _("They have the same date and the same size"),
+    Criterion.SIZE: _("They have the same size"),
+    Criterion.CHECKSUM: _("They hold exactly the same thing (both files are looked inside)"),
+    Criterion.NAME: _("They have the same name (nothing else is looked at)"),
 }
 MODE_TIPS: dict[Mode, str] = {
-    Mode.SYNCHRONIZE: "A newer file on the side it copies to is never written over.",
-    Mode.MIRROR: "The side it copies to ends up exactly like the other one: newer files on it are written over, and files the other side no longer has can be deleted.",
-    Mode.TIMESTAMPS: "No file is copied and no file is deleted; only dates are set.",
+    Mode.SYNCHRONIZE: _("A newer file on the side it copies to is never written over."),
+    Mode.MIRROR: _("The side it copies to ends up exactly like the other one: newer files on it are written over, and files the other side no longer has can be deleted."),
+    Mode.TIMESTAMPS: _("No file is copied and no file is deleted; only dates are set."),
 }
 
 
@@ -147,7 +149,7 @@ class SynchronizeOptions(QWidget):
             column.addWidget(box)
         files = QGroupBox(MASK_TITLE)
         line = QHBoxLayout(files)
-        line.addWidget(QLabel("Mask"))
+        line.addWidget(QLabel(_("Mask")))
         line.addWidget(self.mask_field, 1)
         line.addWidget(self.skip_empty)
         grid.addWidget(direction, 0, 0)

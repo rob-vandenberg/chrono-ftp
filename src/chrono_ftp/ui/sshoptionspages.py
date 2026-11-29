@@ -28,104 +28,106 @@ from chrono_ftp.core import sshoptions
 from chrono_ftp.core.connection import HIGHEST_PORT, LOWEST_PORT
 from chrono_ftp.core.sshoptions import SshOptions
 from chrono_ftp.ui.passwordeye import PasswordEye
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshoptionspages.py 0.0.53"
+__version__ = "sshoptionspages.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Initial: the pages of the SSH options, every one greyed with its reason on a connection that is no SSH connection (FK-01 to
 #          FK-08, OR-7, OR-20)
 
-ONLY_SSH: str = "This is for SSH connections only, and this connection is an FTP connection."  # why every field here is greyed (OR-20)
-NO_PROXY_CHOSEN: str = "This connection goes straight to its server, so there is no proxy to fill in."
-FOR_A_PROXY_SERVER: str = "This is for a SOCKS or HTTP proxy, and this connection goes through a command on this computer."
-FOR_A_COMMAND: str = "This is for a command on this computer, and this connection goes through a proxy of its own."
-HTTP_LOOKS_IT_UP: str = "An HTTP proxy always looks the server's name up itself, so there is nothing to choose here."
+ONLY_SSH: str = _("This is for SSH connections only, and this connection is an FTP connection.")  # why every field here is greyed (OR-20)
+NO_PROXY_CHOSEN: str = _("This connection goes straight to its server, so there is no proxy to fill in.")
+FOR_A_PROXY_SERVER: str = _("This is for a SOCKS or HTTP proxy, and this connection goes through a command on this computer.")
+FOR_A_COMMAND: str = _("This is for a command on this computer, and this connection goes through a proxy of its own.")
+HTTP_LOOKS_IT_UP: str = _("An HTTP proxy always looks the server's name up itself, so there is nothing to choose here.")
 
 # FK-01
-SERVER_COMMAND_LABEL: str = "Server command"
+SERVER_COMMAND_LABEL: str = _("Server command")
 SERVER_COMMAND_TIP: str = (
-    "Empty: the server's own file transfer service, which is what every connection uses. A command here is run on the server instead, and "
-    "speaks file transfer itself: sudo /usr/lib/openssh/sftp-server lets you work as root on a server where you may sudo."
+    _("Empty: the server's own file transfer service, which is what every connection uses. A command here is run on the server instead, and "
+    "speaks file transfer itself: sudo /usr/lib/openssh/sftp-server lets you work as root on a server where you may sudo.")
 )
-PROTOCOL_LABEL: str = "File transfer version"
-PROTOCOL_TIP: str = "Which version of the file transfer protocol to ask the server for. 3 is what every server speaks."
-PACKET_LABEL: str = "Largest packet"
-QUEUE_LABEL: str = "What may be on its way at once"
-SIZE_TIP: str = "0: whatever the SSH software picks, which is what every connection uses. Only change this where a server asks you to."
+PROTOCOL_LABEL: str = _("File transfer version")
+PROTOCOL_TIP: str = _("Which version of the file transfer protocol to ask the server for. 3 is what every server speaks.")
+PACKET_LABEL: str = _("Largest packet")
+QUEUE_LABEL: str = _("What may be on its way at once")
+SIZE_TIP: str = _("0: whatever the SSH software picks, which is what every connection uses. Only change this where a server asks you to.")
 
 # FK-02
-TIMEOUT_LABEL: str = "Give up after"
-TIMEOUT_TIP: str = "0: Chrono FTP's own waiting time, which is what every connection uses."
-ADDRESSES_LABEL: str = "Addresses"
-ADDRESS_WORDS: dict[str, str] = {sshoptions.ANY_ADDRESS: "Whichever the server answers on", sshoptions.IPV4: "IPv4 only", sshoptions.IPV6: "IPv6 only"}
-COMPRESSION_TEXT: str = "Compress what travels"
-COMPRESSION_TIP: str = "Useful on a slow line, and a waste of this computer's work on a fast one."
-BIND_LABEL: str = "Go out from"
-BIND_TIP: str = "An address of this computer the connection goes out from. Empty: whichever one the system picks."
+TIMEOUT_LABEL: str = _("Give up after")
+TIMEOUT_TIP: str = _("0: Chrono FTP's own waiting time, which is what every connection uses.")
+ADDRESSES_LABEL: str = _("Addresses")
+ADDRESS_WORDS: dict[str, str] = {sshoptions.ANY_ADDRESS: _("Whichever the server answers on"), sshoptions.IPV4: _("IPv4 only"), sshoptions.IPV6: _("IPv6 only")}
+COMPRESSION_TEXT: str = _("Compress what travels")
+COMPRESSION_TIP: str = _("Useful on a slow line, and a waste of this computer's work on a fast one.")
+BIND_LABEL: str = _("Go out from")
+BIND_TIP: str = _("An address of this computer the connection goes out from. Empty: whichever one the system picks.")
 
 # FK-03
-PROXY_LABEL: str = "Go through"
+PROXY_LABEL: str = _("Go through")
 PROXY_WORDS: dict[str, str] = {
-    sshoptions.NO_PROXY: "Nothing: straight to the server",
-    sshoptions.SOCKS4: "A SOCKS4 proxy",
-    sshoptions.SOCKS5: "A SOCKS5 proxy",
-    sshoptions.HTTP_PROXY: "An HTTP proxy",
-    sshoptions.PROXY_COMMAND: "A command on this computer",
+    sshoptions.NO_PROXY: _("Nothing: straight to the server"),
+    sshoptions.SOCKS4: _("A SOCKS4 proxy"),
+    sshoptions.SOCKS5: _("A SOCKS5 proxy"),
+    sshoptions.HTTP_PROXY: _("An HTTP proxy"),
+    sshoptions.PROXY_COMMAND: _("A command on this computer"),
 }
-PROXY_HOST_LABEL: str = "Proxy"
-PROXY_PORT_LABEL: str = "Its port"
+PROXY_HOST_LABEL: str = _("Proxy")
+PROXY_PORT_LABEL: str = _("Its port")
 USUAL_PORTS: dict[str, int] = {sshoptions.SOCKS4: 1080, sshoptions.SOCKS5: 1080, sshoptions.HTTP_PROXY: 3128}  # what such a proxy usually listens on
-PROXY_PORT_TIP: str = "The port the proxy listens on. The usual one is 1080 for SOCKS and 3128 for HTTP; the people who run it know which."
-PROXY_USER_LABEL: str = "User at the proxy"
-PROXY_PASSWORD_LABEL: str = "Password at the proxy"
-PROXY_COMMAND_LABEL: str = "Command"
-PROXY_COMMAND_TIP: str = "A program of this computer that makes the connection. %h is the server and %p its port."
-PROXY_NAMES_TEXT: str = "The proxy looks the server's name up"
-PROXY_NAMES_TIP: str = "On: this computer never asks who the server is, which keeps the name off this network."
+PROXY_PORT_TIP: str = _("The port the proxy listens on. The usual one is 1080 for SOCKS and 3128 for HTTP; the people who run it know which.")
+PROXY_USER_LABEL: str = _("User at the proxy")
+PROXY_PASSWORD_LABEL: str = _("Password at the proxy")
+PROXY_COMMAND_LABEL: str = _("Command")
+PROXY_COMMAND_TIP: str = _("A program of this computer that makes the connection. %h is the server and %p its port.")
+PROXY_NAMES_TEXT: str = _("The proxy looks the server's name up")
+PROXY_NAMES_TIP: str = _("On: this computer never asks who the server is, which keeps the name off this network.")
 
 # FK-04
-JUMP_LABEL: str = "Jump host"
-JUMP_TIP: str = "Empty: the connection goes straight to its server. A server here is logged in to first, and carries the connection on."
-JUMP_PORT_LABEL: str = "Its port"
-JUMP_USER_LABEL: str = "User at the jump host"
-JUMP_KEY_LABEL: str = "Key file for it"
-JUMP_PASSWORD_LABEL: str = "Password at the jump host"
+JUMP_LABEL: str = _("Jump host")
+JUMP_TIP: str = _("Empty: the connection goes straight to its server. A server here is logged in to first, and carries the connection on.")
+JUMP_PORT_LABEL: str = _("Its port")
+JUMP_USER_LABEL: str = _("User at the jump host")
+JUMP_KEY_LABEL: str = _("Key file for it")
+JUMP_PASSWORD_LABEL: str = _("Password at the jump host")
 
 # FK-05 and FK-06
-AGENT_TEXT: str = "Use the SSH agent of this desktop"
-PINNED_SHORT: str = "This connection takes no other host key while one stands here."
-FORWARD_TEXT: str = "Let the server use the agent too"
-FORWARD_TIP: str = "Only for a server you trust: anyone who is root there can use your keys while you are connected."
-QUESTIONS_TEXT: str = "Answer the server's own questions"
-QUESTIONS_TIP: str = "A server may ask for the password itself instead of taking it at the login. On: the stored password answers it."
-CERTIFICATE_LABEL: str = "Certificate file"
-CERTIFICATE_TIP: str = "A certificate that signs your key, where the server asks for one instead of the key alone."
-EXPIRED_TEXT: str = "Change an expired password at the login"
-EXPIRED_TIP: str = "Where the server says the password has expired, Chrono FTP asks you for a new one and the server takes it at the login itself."
+AGENT_TEXT: str = _("Use the SSH agent of this desktop")
+PINNED_SHORT: str = _("This connection takes no other host key while one stands here.")
+FORWARD_TEXT: str = _("Let the server use the agent too")
+FORWARD_TIP: str = _("Only for a server you trust: anyone who is root there can use your keys while you are connected.")
+QUESTIONS_TEXT: str = _("Answer the server's own questions")
+QUESTIONS_TIP: str = _("A server may ask for the password itself instead of taking it at the login. On: the stored password answers it.")
+CERTIFICATE_LABEL: str = _("Certificate file")
+CERTIFICATE_TIP: str = _("A certificate that signs your key, where the server asks for one instead of the key alone.")
+EXPIRED_TEXT: str = _("Change an expired password at the login")
+EXPIRED_TIP: str = _("Where the server says the password has expired, Chrono FTP asks you for a new one and the server takes it at the login itself.")
 
 # FK-07
 ALGORITHM_LABELS: dict[str, str] = {
-    sshlogin.KEY_EXCHANGE: "Key exchange",
-    sshlogin.CIPHERS: "Ciphers",
+    sshlogin.KEY_EXCHANGE: _("Key exchange"),
+    sshlogin.CIPHERS: _("Ciphers"),
     sshlogin.MACS: "MACs",
-    sshlogin.HOST_KEY_TYPES: "Host key types",
+    sshlogin.HOST_KEY_TYPES: _("Host key types"),
 }
-ALGORITHM_TIP: str = "Empty: the order the SSH software uses, which is what every connection uses. Several names are written one after another with commas."
-REKEY_SIZE_LABEL: str = "Make new keys after"
-REKEY_TIME_LABEL: str = "and after"
-REKEY_TIP: str = "0: whenever the SSH software decides, which is what every connection uses."
+ALGORITHM_TIP: str = _("Empty: the order the SSH software uses, which is what every connection uses. Several names are written one after another with commas.")
+REKEY_SIZE_LABEL: str = _("Make new keys after")
+REKEY_TIME_LABEL: str = _("and after")
+REKEY_TIP: str = _("0: whenever the SSH software decides, which is what every connection uses.")
 
 # FK-08
-PINNED_LABEL: str = "Host key of this connection only"
-PINNED_NONE: str = "This connection trusts the host keys Chrono FTP remembers, as every connection does."
-PINNED_TIP: str = "Set from the window that asks you about a new server. While it stands, this connection takes no other key, whatever is remembered."
-FORGET_PINNED_TEXT: str = "Use the remembered keys again"
-LIBRARY_PICKS: str = "0 (the SSH software decides)"
-OWN_TIMEOUT_TEXT: str = "0 (Chrono FTP's own)"
-STORED_TEXT: str = "Stored"  # what a password field says where one is in the credential store, as the connection's own field does
-BROWSE_TEXT: str = "Browse"
-KEY_FILES_TEXT: str = "Key files (*)"
+PINNED_LABEL: str = _("Host key of this connection only")
+PINNED_NONE: str = _("This connection trusts the host keys Chrono FTP remembers, as every connection does.")
+PINNED_TIP: str = _("Set from the window that asks you about a new server. While it stands, this connection takes no other key, whatever is remembered.")
+FORGET_PINNED_TEXT: str = _("Use the remembered keys again")
+LIBRARY_PICKS: str = _("0 (the SSH software decides)")
+OWN_TIMEOUT_TEXT: str = _("0 (Chrono FTP's own)")
+STORED_TEXT: str = _("Stored")  # what a password field says where one is in the credential store, as the connection's own field does
+BROWSE_TEXT: str = _("Browse")
+KEY_FILES_TEXT: str = _("Key files (*)")
 
 
 def _scrolled(page: QWidget) -> QScrollArea:
@@ -294,13 +296,13 @@ class SshOptionsPages:
         self._pinned: str = ""
         self.own_tips: dict[QWidget, str] = {}  # each field's own hover text, kept apart so greying never writes over it (OR-22)
         for page, label in (
-            (self._transfer_page(), "File transfer"),
-            (self._network_page(), "Network"),
-            (self._proxy_page(), "Proxy"),
-            (self._jump_page(), "Jump host"),
-            (self._login_page(), "Login"),
-            (self._algorithms_page(), "Algorithms"),
-            (self._host_key_page(), "Host key"),
+            (self._transfer_page(), _("File transfer")),
+            (self._network_page(), _("Network")),
+            (self._proxy_page(), _("Proxy")),
+            (self._jump_page(), _("Jump host")),
+            (self._login_page(), _("Login")),
+            (self._algorithms_page(), _("Algorithms")),
+            (self._host_key_page(), _("Host key")),
         ):
             tabs.addTab(page, label)
         for field in self.fields:

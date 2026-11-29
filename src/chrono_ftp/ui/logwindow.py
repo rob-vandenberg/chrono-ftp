@@ -12,17 +12,19 @@ from chrono_ftp.connections.sessionlog import SessionLog, rules
 from chrono_ftp.core.logrules import OFF
 from chrono_ftp.ui.bridge import Bridge
 from chrono_ftp.ui.plaintext import plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "logwindow.py 0.0.38"
+__version__ = "logwindow.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Initial: the Session Log window of a tab: the end of the log's file, then each new line as it comes (FP-02); review: new
 #          lines reach the window in batches, one call for all that came meanwhile, so a long listing never freezes it
 
-TITLE: str = "Session Log: {name}"
-OFF_TEXT: str = "The session log is off. You can switch it on in Settings, on the Log page."
-ON_TEXT: str = "Written to {path}"
+TITLE: str = _("Session Log: {name}")
+OFF_TEXT: str = _("The session log is off. You can switch it on in Settings, on the Log page.")
+ON_TEXT: str = _("Written to {path}")
 MOST_LINES: int = 20_000  # the window keeps this many; the file keeps everything up to its size
 FIRST_BYTES: int = 1024 * 1024  # what is read of the file when the window opens
 WIDTH: int = 900
@@ -48,7 +50,7 @@ class LogWindow(QDialog):
         self.text.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         self.state = plain_label()
         self.state.setWordWrap(True)
-        self.close_button = QPushButton("Close")
+        self.close_button = QPushButton(_("Close"))
         self.close_button.clicked.connect(self.close)
         bottom = QHBoxLayout()
         bottom.addWidget(self.state, 1)

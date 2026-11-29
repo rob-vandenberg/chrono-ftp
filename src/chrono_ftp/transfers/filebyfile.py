@@ -21,11 +21,13 @@ from chrono_ftp.transfers.job import FOLDER_IN_THE_WAY_TEXT, PART_SUFFIX, SOURCE
 from chrono_ftp.transfers.conversion import Passing, changes_names, convert_fetched, is_text, renamed as renamed_for, upload_copy
 from chrono_ftp.transfers.split import Logins, Move, Spans, move_in_parts, splits
 from chrono_ftp.transfers.options import NO_CUT, SIZE_UNKNOWN, TEXT_NO_APPEND, Action, Choice, Conflict, action_of, decided, resumable
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "filebyfile.py 0.0.56"
+__version__ = "filebyfile.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.56: A file is put on the disk the way this computer flushes one, which is not the same way on both (FW-11, FB-08)
 # v0.0.41: Masks (block FD): what the file mask, "skip hidden files" and "skip empty folders" leave out is neither counted nor sent, and
 #          told (FD-01); a text file goes whole, converted into a copy of our own on this computer, never continued, split or appended,
@@ -82,55 +84,55 @@ __version__ = "filebyfile.py 0.0.56"
 #          picked item no longer on the server fails saying so, and nothing is made here; one the server refuses to tell about says
 #          that instead
 
-FILE_IN_THE_WAY_TEXT: str = "There is a file with this name on the server, so this folder was not sent."
-FILE_HERE_TEXT: str = "There is a file with this name on this computer, so this folder was not fetched."
-FOLDER_HERE_TEXT: str = "There is a folder with this name on this computer, so this file was not fetched."
-NOT_THERE_TEXT: str = "The folder {folder} is not on the server."
-CHANGED_HERE_TEXT: str = "{name} changed on this computer while it was being sent, so the copy was not put in place. Please send it once more."
-CHANGED_THERE_TEXT: str = "{name} changed on the server while it was being fetched, so the copy was not put in place. Please fetch it once more."
-SERVER_SIZE_TEXT: str = "The server holds {name} at another size than was sent, so the copy was not put in place. Please send it once more."
-NOT_A_NAME_TEXT: str = "A name can't hold a slash."
-NO_APPEND_TEXT: str = "This server can't undo an append that breaks off, so nothing was appended."
-SAME_NAME_TEXT: str = "Another item of this transfer already has the name {name} there, so this one was not written over it and its original stays where it is."
-NO_TEXT_APPEND_TEXT: str = "A text file whose line endings are converted always comes whole, so nothing was appended."
+FILE_IN_THE_WAY_TEXT: str = _("There is a file with this name on the server, so this folder was not sent.")
+FILE_HERE_TEXT: str = _("There is a file with this name on this computer, so this folder was not fetched.")
+FOLDER_HERE_TEXT: str = _("There is a folder with this name on this computer, so this file was not fetched.")
+NOT_THERE_TEXT: str = _("The folder {folder} is not on the server.")
+CHANGED_HERE_TEXT: str = _("{name} changed on this computer while it was being sent, so the copy was not put in place. Please send it once more.")
+CHANGED_THERE_TEXT: str = _("{name} changed on the server while it was being fetched, so the copy was not put in place. Please fetch it once more.")
+SERVER_SIZE_TEXT: str = _("The server holds {name} at another size than was sent, so the copy was not put in place. Please send it once more.")
+NOT_A_NAME_TEXT: str = _("A name can't hold a slash.")
+NO_APPEND_TEXT: str = _("This server can't undo an append that breaks off, so nothing was appended.")
+SAME_NAME_TEXT: str = _("Another item of this transfer already has the name {name} there, so this one was not written over it and its original stays where it is.")
+NO_TEXT_APPEND_TEXT: str = _("A text file whose line endings are converted always comes whole, so nothing was appended.")
 MOST_NAMED: int = 5  # the job's message names this many items that were left out, and counts the rest
 MOST_FAILED: int = 100  # so many are kept with their reason; the rest only counted
-PART_KEPT_TEXT: str = "What arrived is kept, so the next try continues from there."
-PART_GONE_TEXT: str = "The next try starts from the beginning."
-APPEND_LEFT_TEXT: str = "The connection broke off during the append to {name}, which may now hold part of it. Once the connection is back, Chrono FTP looks at it and tells what it finds."
-APPEND_CHANGED_TEXT: str = "The append to {name} broke off, and something else wrote to that file meanwhile, so it was left as it is; it may hold part of the append."
-APPEND_GONE_TEXT: str = "The append to {name} broke off, and the file is no longer on the server."
-APPEND_NOT_CUT_TEXT: str = "The append to {name} broke off, and the server would not cut the file back, so it may hold part of the append."
-APPEND_UNREAD_TEXT: str = "The append to {name} broke off, and the server can't tell the file's length now; it is set back before the next transfer if it can be."
-KIND_UNKNOWN_TEXT: str = "Something named {name} is already in this folder on the server, and whether it is a file or a folder can't be seen, so it was left as it is and nothing was sent."
-CHANGED_TO_REPLACE_TEXT: str = "{name} changed on the server meanwhile, so it was not replaced. Look at it, then send yours again."
-APPEARED_THERE_TEXT: str = "{name} appeared on the server while it was being sent, so it was left as it is and nothing replaced it."
-CHANGED_HERE_NOT_REPLACED_TEXT: str = "{name} changed on this computer meanwhile, so it was not replaced. Look at it, then fetch it again."
-CHANGED_HERE_REPLACE_TEXT: str = "{name} changed on this computer meanwhile, so it was not replaced; what was fetched is kept as {kept}."
-APPEARED_HERE_TEXT: str = "{name} appeared on this computer while it was being fetched, so it was left as it is; what was fetched is kept as {kept}."
-OLD_NOT_NOTED_TEXT: str = "Chrono FTP could not note on this computer where the old {name} would wait, so it was not replaced; nothing on the server changed."
-APPEND_NOT_NOTED_TEXT: str = "Chrono FTP could not note the file's length on this computer before the append, so nothing was appended: a broken-off append could not be undone."
-UNKNOWN_THERE_TEXT: str = "This folder on the server can't be read, and whether {name} is there already could not be found out, so it was not sent."
-NO_FREE_NAME_TEXT: str = "Every temporary name for {name} is taken by other files, so it was not sent."
-LOCAL_LINK_NOWHERE_TEXT: str = "{name} on this computer is a link that leads nowhere, so it was left as it is and nothing was fetched."
-UNCHECKABLE_NAME_TEXT: str = "This name holds a character (a backslash) that a server's listing can't show safely, so whether it is there already can't be checked on the server, and it was not sent."
-UNSAFE_NAME_TEXT: str = "This name holds a character (a slash, a backslash or a NUL) that can't be handled safely here, so it was left out."
-UNREADABLE_THERE_TEXT: str = "{name} can't be read on the server, so nothing was fetched."
-GONE_THERE_TEXT: str = "{name} is no longer on the server, so nothing was fetched."
-LINK_NOWHERE_TEXT: str = "This is a link that leads nowhere, so there is nothing to fetch."
-LINK_TO_FOLDER_UP_TEXT: str = "{name} is a link to a folder. Links are not followed into other folders, so nothing was sent."
-LINK_TO_FOLDER_DOWN_TEXT: str = "{name} is a link to a folder. Links are not followed into other folders, so nothing was fetched."
-LINK_NOWHERE_UP_TEXT: str = "{name} is a link that leads nowhere, so nothing was sent."
-NOT_A_FILE_DOWN_TEXT: str = "{name} on the server is neither a file nor a folder (a pipe, a socket or a device, for instance), so nothing was fetched."
-NOT_A_FILE_THERE_TEXT: str = "{name} on the server is neither a file nor a folder (a pipe, a socket or a device, for instance), so it was left as it is and nothing was sent."
-NOT_A_FILE_HERE_TEXT: str = "{name} on this computer is neither a file nor a folder (a pipe, a socket or a device, for instance), so it was left as it is and nothing was fetched."
-NOT_A_FILE_UP_TEXT: str = "{name} is neither a file nor a folder (a pipe, a socket or a device, for instance), so nothing was sent."
+PART_KEPT_TEXT: str = _("What arrived is kept, so the next try continues from there.")
+PART_GONE_TEXT: str = _("The next try starts from the beginning.")
+APPEND_LEFT_TEXT: str = _("The connection broke off during the append to {name}, which may now hold part of it. Once the connection is back, Chrono FTP looks at it and tells what it finds.")
+APPEND_CHANGED_TEXT: str = _("The append to {name} broke off, and something else wrote to that file meanwhile, so it was left as it is; it may hold part of the append.")
+APPEND_GONE_TEXT: str = _("The append to {name} broke off, and the file is no longer on the server.")
+APPEND_NOT_CUT_TEXT: str = _("The append to {name} broke off, and the server would not cut the file back, so it may hold part of the append.")
+APPEND_UNREAD_TEXT: str = _("The append to {name} broke off, and the server can't tell the file's length now; it is set back before the next transfer if it can be.")
+KIND_UNKNOWN_TEXT: str = _("Something named {name} is already in this folder on the server, and whether it is a file or a folder can't be seen, so it was left as it is and nothing was sent.")
+CHANGED_TO_REPLACE_TEXT: str = _("{name} changed on the server meanwhile, so it was not replaced. Look at it, then send yours again.")
+APPEARED_THERE_TEXT: str = _("{name} appeared on the server while it was being sent, so it was left as it is and nothing replaced it.")
+CHANGED_HERE_NOT_REPLACED_TEXT: str = _("{name} changed on this computer meanwhile, so it was not replaced. Look at it, then fetch it again.")
+CHANGED_HERE_REPLACE_TEXT: str = _("{name} changed on this computer meanwhile, so it was not replaced; what was fetched is kept as {kept}.")
+APPEARED_HERE_TEXT: str = _("{name} appeared on this computer while it was being fetched, so it was left as it is; what was fetched is kept as {kept}.")
+OLD_NOT_NOTED_TEXT: str = _("Chrono FTP could not note on this computer where the old {name} would wait, so it was not replaced; nothing on the server changed.")
+APPEND_NOT_NOTED_TEXT: str = _("Chrono FTP could not note the file's length on this computer before the append, so nothing was appended: a broken-off append could not be undone.")
+UNKNOWN_THERE_TEXT: str = _("This folder on the server can't be read, and whether {name} is there already could not be found out, so it was not sent.")
+NO_FREE_NAME_TEXT: str = _("Every temporary name for {name} is taken by other files, so it was not sent.")
+LOCAL_LINK_NOWHERE_TEXT: str = _("{name} on this computer is a link that leads nowhere, so it was left as it is and nothing was fetched.")
+UNCHECKABLE_NAME_TEXT: str = _("This name holds a character (a backslash) that a server's listing can't show safely, so whether it is there already can't be checked on the server, and it was not sent.")
+UNSAFE_NAME_TEXT: str = _("This name holds a character (a slash, a backslash or a NUL) that can't be handled safely here, so it was left out.")
+UNREADABLE_THERE_TEXT: str = _("{name} can't be read on the server, so nothing was fetched.")
+GONE_THERE_TEXT: str = _("{name} is no longer on the server, so nothing was fetched.")
+LINK_NOWHERE_TEXT: str = _("This is a link that leads nowhere, so there is nothing to fetch.")
+LINK_TO_FOLDER_UP_TEXT: str = _("{name} is a link to a folder. Links are not followed into other folders, so nothing was sent.")
+LINK_TO_FOLDER_DOWN_TEXT: str = _("{name} is a link to a folder. Links are not followed into other folders, so nothing was fetched.")
+LINK_NOWHERE_UP_TEXT: str = _("{name} is a link that leads nowhere, so nothing was sent.")
+NOT_A_FILE_DOWN_TEXT: str = _("{name} on the server is neither a file nor a folder (a pipe, a socket or a device, for instance), so nothing was fetched.")
+NOT_A_FILE_THERE_TEXT: str = _("{name} on the server is neither a file nor a folder (a pipe, a socket or a device, for instance), so it was left as it is and nothing was sent.")
+NOT_A_FILE_HERE_TEXT: str = _("{name} on this computer is neither a file nor a folder (a pipe, a socket or a device, for instance), so it was left as it is and nothing was fetched.")
+NOT_A_FILE_UP_TEXT: str = _("{name} is neither a file nor a folder (a pipe, a socket or a device, for instance), so nothing was sent.")
 NO_HARD_LINKS: frozenset[int] = frozenset({errno.EPERM, errno.EOPNOTSUPP, errno.ENOTSUP, errno.EXDEV, errno.EMLINK, errno.ENOSYS})  # a disk without hard links
 MOST_NAMES: int = 100  # temporary names tried: name.chrono-ftp-part, name~2.chrono-ftp-part, …
-UNSEEN_LINK_TEXT: str = "{name} on the server is a link, and where it leads can't be seen over this connection, so it was left as it is. You can upload to the file it leads to instead."
-ONE_LEFT_TEXT: str = "Partly done: {name} was left out. {reason}"
-SOME_LEFT_TEXT: str = "Partly done: {count} items were left out ({names}). {name}: {reason}"
-MORE_TEXT: str = "{names} and {count} more"
+UNSEEN_LINK_TEXT: str = _("{name} on the server is a link, and where it leads can't be seen over this connection, so it was left as it is. You can upload to the file it leads to instead.")
+ONE_LEFT_TEXT: str = _("Partly done: {name} was left out. {reason}")
+SOME_LEFT_TEXT: Plural = Plural("Partly done: {count} item was left out ({names}). {name}: {reason}", "Partly done: {count} items were left out ({names}). {name}: {reason}")
+MORE_TEXT: str = _("{names} and {count} more")
 
 
 Shown = tuple[int, bool, float | None]  # the file there as a decision saw it: its size, whether that is known, its date
@@ -296,7 +298,7 @@ class FileWay:
         names = ", ".join(readable(item) for item, _reason in self.failed[:MOST_NAMED])
         if self.failed_count > MOST_NAMED:
             names = MORE_TEXT.format(names=names, count=self.failed_count - MOST_NAMED)
-        return RemoteActionFailed(SOME_LEFT_TEXT.format(count=self.failed_count, names=names, name=readable(name), reason=reason))
+        return RemoteActionFailed(SOME_LEFT_TEXT.of(self.failed_count).format(count=self.failed_count, names=names, name=readable(name), reason=reason))
 
     def recheck_agreed(self) -> None:
         """Right before rsync runs: each file the person agreed to replace must still be the one the question showed (its size and date).

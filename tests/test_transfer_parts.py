@@ -36,9 +36,10 @@ from tests.test_transfers import wait_for
 from tests.test_transfer_options import BIG, OLD_TIME, SMALL_LIMIT, SMART_SMALL, WAIT_SECONDS, Person, Server, child, down, holds_bytes, read, server, stopped_halfway, up, write
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_parts.py 0.0.57"
+__version__ = "test_transfer_parts.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: A sentence with a number is read through its forms for one and for more (D-112)
 # v0.0.57: What needs POSIX rights or /proc skips on Windows with that reason
 # v0.0.13: The removal of arrived originals is public, as the queue uses it for a move that goes on
 # v0.0.12: Initial: a note per part file, a refused continuation, a cut tail, every reason an original stays, impossible dates, the lost
@@ -633,7 +634,7 @@ def test_what_a_set_back_tells_has_a_form_for_one_and_for_more() -> None:
     assert note_text("set back", 1, APPEND_NOTES) == "1 file that an append left half done has its old length back."
     assert note_text("set back", 2, APPEND_NOTES) == "2 files that an append left half done have their old length back."
     assert note_text("left", 3, APPEND_NOTES) == "3 files that an append left half done were changed since by something else, so they were left as they are; they may still hold part of that append."
-    assert not any("(s)" in text for table in (NOTES, APPEND_NOTES) for pair in table.values() for text in pair)
+    assert not any("(s)" in text for table in (NOTES, APPEND_NOTES) for pair in table.values() for text in (pair.one, pair.many))
 
 
 def test_a_move_whose_copy_can_not_be_confirmed_on_the_servers_disk_keeps_its_original(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -22,11 +22,13 @@ from chrono_ftp.ui.logwindow import LogWindow
 from chrono_ftp.ui.serverinfodialog import ServerInfoWindow
 from chrono_ftp.ui.session import Session, may_keep
 from chrono_ftp.ui.windowbase import WindowBase
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowprogram.py 0.0.47"
+__version__ = "windowprogram.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: A tab opened from an address gets its own Session Log window, on the log that stands apart (FJ-11)
 # v0.0.47: A tab opened from an address gets its own Server Information window, never the one of a connection that carries the name
 #          that tab was given (FJ-11)
@@ -36,14 +38,14 @@ __version__ = "windowprogram.py 0.0.47"
 #          and Clean Up Stored Data (FP-04) windows; review: the automatic refresh waits while a drag runs from or onto either side,
 #          and writes one summary line to the session log, its listing only at Debug
 
-NOT_CONNECTED_UPLOAD_TEXT: str = "This tab is not connected, so nothing was uploaded. Reconnect, or switch the double-click to open in Settings, Panels."
-NOT_CONNECTED_DOWNLOAD_TEXT: str = "This tab is not connected, so nothing was downloaded. Reconnect, or switch the double-click to open in Settings, Panels."
-REFRESH_LOG_TEXT: str = "automatic refresh of {folder}: {count} entries, {changed}"
-REFRESH_LOG_FAILED_TEXT: str = "automatic refresh of {folder} failed: {reason}"
-REFRESH_FAILED_TEXT: str = "{name}: the folder could not be read again: {reason}"
-SETTINGS_REMOVED_TEXT: str = "The settings were removed: Chrono FTP uses its standard settings from now on."
-NOT_CONNECTED_TEXT: str = "this tab is not connected"
-LOST_TEXT: str = "the connection was lost"
+NOT_CONNECTED_UPLOAD_TEXT: str = _("This tab is not connected, so nothing was uploaded. Reconnect, or switch the double-click to open in Settings, Panels.")
+NOT_CONNECTED_DOWNLOAD_TEXT: str = _("This tab is not connected, so nothing was downloaded. Reconnect, or switch the double-click to open in Settings, Panels.")
+REFRESH_LOG_TEXT: str = _("automatic refresh of {folder}: {count} entries, {changed}")
+REFRESH_LOG_FAILED_TEXT: str = _("automatic refresh of {folder} failed: {reason}")
+REFRESH_FAILED_TEXT: str = _("{name}: the folder could not be read again: {reason}")
+SETTINGS_REMOVED_TEXT: str = _("The settings were removed: Chrono FTP uses its standard settings from now on.")
+NOT_CONNECTED_TEXT: str = _("this tab is not connected")
+LOST_TEXT: str = _("the connection was lost")
 MILLISECONDS: int = 1000
 
 

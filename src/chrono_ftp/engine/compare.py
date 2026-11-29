@@ -7,31 +7,33 @@ from chrono_ftp.connections.base import OLD_SUFFIX, KeepGoing, RemoteConnection,
 from chrono_ftp.core.errors import ConnectionLost, LocalActionFailed, RemoteActionFailed
 from chrono_ftp.engine import checksums, localfiles
 from chrono_ftp.transfers.queue import PART_SUFFIX
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "compare.py 0.0.42"
+__version__ = "compare.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: The checksum step: files of the same size with other dates are compared by their checksums on both sides, through the best
 #          way the connection offers, so it also works without a shell where the server computes checksums (FE-01, D-027); review
 #          round 1: a note on the way reaches the caller
 # v0.0.6: Initial: what differs between a local and a remote folder, by size and date, so it works on every connection
 
-UNREADABLE_TEXT: str = "This folder on this computer can't be read."
+UNREADABLE_TEXT: str = _("This folder on this computer can't be read.")
 DATE_MARGIN_SECONDS: float = 2.0  # some servers keep dates in steps of two seconds
 
 
 class Difference(Enum):
-    ONLY_LOCAL = "Only on this computer"
-    ONLY_REMOTE = "Only on the server"
-    NEWER_LOCAL = "Newer on this computer"
-    NEWER_REMOTE = "Newer on the server"
-    SIZE = "Other size, same date"
-    DATE = "Same size, other date"
-    KIND = "A file on one side, a folder on the other"
-    UNREADABLE = "This folder can't be read"
-    CONTENT_NEWER_LOCAL = "Other content, newer on this computer"  # the checksum step found the same size, other content
-    CONTENT_NEWER_REMOTE = "Other content, newer on the server"
+    ONLY_LOCAL = N_("Only on this computer")
+    ONLY_REMOTE = N_("Only on the server")
+    NEWER_LOCAL = N_("Newer on this computer")
+    NEWER_REMOTE = N_("Newer on the server")
+    SIZE = N_("Other size, same date")
+    DATE = N_("Same size, other date")
+    KIND = N_("A file on one side, a folder on the other")
+    UNREADABLE = N_("This folder can't be read")
+    CONTENT_NEWER_LOCAL = N_("Other content, newer on this computer")  # the checksum step found the same size, other content
+    CONTENT_NEWER_REMOTE = N_("Other content, newer on the server")
 
 
 LEFT_ALONE: frozenset[Difference] = frozenset({Difference.KIND, Difference.UNREADABLE})  # shown, never copied

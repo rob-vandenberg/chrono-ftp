@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 0.0.60: language support (D-112). Every text the person sees is marked for translation, 1,620 in all; `src/chrono_ftp/core/language.py` loads the language named by `language` in `settings.json` at the first text, so named texts come out in it too, and a missing or broken translation gives US English. Qt's own buttons follow. The template `src/chrono_ftp/translations/chrono-ftp.pot` is made by `packaging/update_translations.sh`; a translator makes `<code>.po` in PoEdit, which writes the `<code>.mo` the program reads. Sentences with a number have a form per number, and glued sentences became whole ones: an abort now reads "Aborted: 1 of 6 was done. 5 were not; what was done stays done.", and files and folders deleted together are a sentence each. No translation exists yet, so everything still shows in US English. The field to choose the language comes in 0.0.61. The Windows setup of 0.0.60 was not built.
+
 Version 0.0.59: the Connection tab of the connections window has the same margins as the tabs beside it. It kept the zero margin it had in 0.0.20, when its fields stood straight beside the splitter, after 0.0.53 put them on a tab of their own, so its labels and fields touched the tab's edges.
 
 Version 0.0.58: a server that answered and then ended the login is told as it is, never as one that could not be reached (D-111). Over SSH and FTP the program now knows whether the server's greeting arrived. A server that never answered is "could not be reached", as before; one that did gets its own reason, "stopped answering", or "ended the connection during the login without saying why", with the connection's own algorithm lists named as a possibility where it names them. A login that got through and whose file transfer service did not start says exactly that. Each login is judged on its own. The load-sensitive login test now passes under load: both ways the network can order that failure are now said truthfully.
@@ -138,7 +140,7 @@ Tested by the owner on real work: the connection and terminal colours, the start
 
 ## Next task
 
-Block FK of the private `FEATURES.md`: the SSH options (a server command such as sudo, timeout and IP version, proxy, jump host, agent and certificates, an expired password, and algorithm order), the next in the order of D-054. A server that block FJ's import refuses because it is reached through another server (ProxyJump) comes over once block FK is there.
+Version 0.0.61: Settings, General: Language, Theme, UI scaling and Row height at the top of the page, and a settings list that keeps its width (step G of the owner's ask of 2026-11-29).
 
 ## Open questions
 

@@ -23,15 +23,16 @@ from chrono_ftp.transfers.options import Answer, Choice, Conflict
 from chrono_ftp.transfers.queue import ENDED, Job, State
 from chrono_ftp.transfers.sidework import SideWork, Step, on_this_computer
 from chrono_ftp.ui.copydialog import CopyDialog, problem_lines
-from chrono_ftp.ui.plaintext import was
 from chrono_ftp.ui.overwritedialog import OverwriteDialog
 from chrono_ftp.ui.session import CopiedFiles, Relay, Session, same_server
 from chrono_ftp.ui.windowbase import WindowBase
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowpaste.py 0.0.45"
+__version__ = "windowpaste.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: What was copied and what was not are a sentence each, with the form for their number in each language (D-112)
 # v0.0.45: Review round 4: every sentence with a number in the copy window reads as a person writes it, for one and for none (OR-23)
 # v0.0.45: Review round 3: the words of a copy that replaces something come from engine/copyplan.py, one sentence per step
 # v0.0.45: Review round 2: a copy that replaces something, here or on a server, is made under a name of Chrono FTP's own and put in
@@ -42,34 +43,37 @@ __version__ = "windowpaste.py 0.0.45"
 #          otherwise they go through this computer; files of this computer pasted here are copied in a window with the one Start/Abort
 #          button, asking before anything is written over; a pasted path opens that folder (FI-03, D-097, D-099)
 
-COPY_TEXT: str = "Copy These Files"
-PASTE_TEXT: str = "Paste the Files Here"
+COPY_TEXT: str = _("Copy These Files")
+PASTE_TEXT: str = _("Paste the Files Here")
 COPY_KEY: str = "Ctrl+C"
 PASTE_KEY: str = "Ctrl+V"
-NOTHING_SELECTED_TEXT: str = "Nothing is selected."
-NOT_LIVE_TEXT: str = "The connection is not live. Reconnect first."
-NO_FOLDER_TEXT: str = "No folder is shown on this side."
-SOURCE_GONE_TEXT: str = "The tab these files came from is closed, so they can't be pasted."
-SOURCE_LOST_TEXT: str = "{name} is not connected, so its files can't be pasted. Reconnect and try again."
-COPIED_TEXTS: tuple[str, str] = ("Copied 1 item. Go to another tab and press Ctrl+V to paste it there.", "Copied {count} items. Go to another tab and press Ctrl+V to paste them there.")
-STOPPED_TEXT: str = "Stopped: nothing was copied."
-NOTHING_AGREED_TEXT: str = "Nothing was copied: everything that is there was left as it is."
-APPEARED_TEXT: str = "something with this name appeared there meanwhile, so it was left as it is"
-DONE_TEXTS: tuple[str, str] = ("Finished: {name} was copied.", "Finished: all {count} were copied.")
-SOME_TEXT: str = "Finished: {done} of {count} {was} copied.{problems}"
-NONE_TEXT: str = "Finished: nothing was copied.{problems}"
-ABORTED_TEXT: str = "Aborted: {done} of {count} {was_done} copied, and {left} {was_left} not. What was done stays done."
-NOTHING_COPIED_YET_TEXT: str = "Aborted: nothing was copied; what was to come was not touched."
-PROBLEM_TEXTS: tuple[str, str] = (" This could not be: {problems}.", " These could not be: {problems}.")
-NO_PATH_HERE_TEXT: str = "The clipboard holds no files of Chrono FTP and no folder of this computer."
-NO_PATH_THERE_TEXT: str = "The clipboard holds no files of Chrono FTP and no path on the server, which starts with a slash."
-CANT_REPLACE_TEXT: str = "this server can't put a copy over a name that is taken"
-LOST_TEXT: str = "the connection was lost, or the server refused; what was copied before that stays"
-NO_FOLDER_HERE_TEXT: str = "{path} is not a folder on this computer."
+NOTHING_SELECTED_TEXT: str = _("Nothing is selected.")
+NOT_LIVE_TEXT: str = _("The connection is not live. Reconnect first.")
+NO_FOLDER_TEXT: str = _("No folder is shown on this side.")
+SOURCE_GONE_TEXT: str = _("The tab these files came from is closed, so they can't be pasted.")
+SOURCE_LOST_TEXT: str = _("{name} is not connected, so its files can't be pasted. Reconnect and try again.")
+COPIED_TEXTS: Plural = Plural("Copied {count} item. Go to another tab and press Ctrl+V to paste it there.", "Copied {count} items. Go to another tab and press Ctrl+V to paste them there.")
+STOPPED_TEXT: str = _("Stopped: nothing was copied.")
+NOTHING_AGREED_TEXT: str = _("Nothing was copied: everything that is there was left as it is.")
+APPEARED_TEXT: str = _("something with this name appeared there meanwhile, so it was left as it is")
+DONE_ONE_TEXT: str = _("Finished: {name} was copied.")
+DONE_TEXTS: Plural = Plural("Finished: all {count} was copied.", "Finished: all {count} were copied.")
+SOME_TEXT: Plural = Plural("Finished: {done} of {count} was copied.{problems}", "Finished: {done} of {count} were copied.{problems}")
+NONE_TEXT: str = _("Finished: nothing was copied.{problems}")
+ABORTED_TEXT: Plural = Plural("Aborted: {done} of {count} was copied.", "Aborted: {done} of {count} were copied.")  # for done
+ABORTED_LEFT_TEXT: Plural = Plural(" {left} was not; what was done stays done.", " {left} were not; what was done stays done.")  # for left
+NOTHING_COPIED_YET_TEXT: str = _("Aborted: nothing was copied; what was to come was not touched.")
+PROBLEM_TEXTS: Plural = Plural(" This could not be: {problems}.", " These could not be: {problems}.")
+NO_PATH_HERE_TEXT: str = _("The clipboard holds no files of Chrono FTP and no folder of this computer.")
+NO_PATH_THERE_TEXT: str = _("The clipboard holds no files of Chrono FTP and no path on the server, which starts with a slash.")
+CANT_REPLACE_TEXT: str = _("this server can't put a copy over a name that is taken")
+LOST_TEXT: str = _("the connection was lost, or the server refused; what was copied before that stays")
+NO_FOLDER_HERE_TEXT: str = _("{path} is not a folder on this computer.")
 RELAY_FOLDER_PREFIX: str = "chrono-ftp-copy-"  # the temporary folder of a copy that goes from one server to another through this computer
-RELAY_TEXTS: tuple[str, str] = ("{name} goes to {connection} through this computer: it is fetched first and sent after.", "{count} items go to {connection} through this computer: they are fetched first and sent after.")
-RELAY_FAILED_TEXT: str = "{name} was not fetched, so nothing of it was sent to {connection}."
-RELAY_TAB_GONE_TEXT: str = "{name} was fetched, but its tab is no longer connected, so it was not sent."
+RELAY_ONE_TEXT: str = _("{name} goes to {connection} through this computer: it is fetched first and sent after.")
+RELAY_TEXTS: Plural = Plural("{count} item goes to {connection} through this computer: it is fetched first and sent after.", "{count} items go to {connection} through this computer: they are fetched first and sent after.")
+RELAY_FAILED_TEXT: str = _("{name} was not fetched, so nothing of it was sent to {connection}.")
+RELAY_TAB_GONE_TEXT: str = _("{name} was fetched, but its tab is no longer connected, so it was not sent.")
 LONGEST_PASTED_PATH: int = 4096  # the clipboard is input (OR-15)
 
 
@@ -122,7 +126,7 @@ class PastePart(WindowBase):
         text = clipboard_names([entry.name for entry in chosen], side.folder, True, side_name == LOCAL)
         QGuiApplication.clipboard().setText(text)
         self.copied = CopiedFiles(session, side.folder, tuple(chosen), text)
-        self.status.showMessage(COPIED_TEXTS[0] if len(chosen) == 1 else COPIED_TEXTS[1].format(count=len(chosen)))
+        self.status.showMessage(COPIED_TEXTS.of(len(chosen)).format(count=len(chosen)))
         self.update_actions()
 
     # --- Ctrl+V ------------------------------------------------------------------------
@@ -249,7 +253,7 @@ class PastePart(WindowBase):
                     return None
                 if choice in (Choice.YES, Choice.YES_TO_ALL) or (choice == Choice.ONLY_IF_NEWER and self._newer(plan, details)):
                     break  # it is replaced, as the person chose
-                plan = replace(plan, why_not="left as it is")  # No: this one stays out of the work
+                plan = replace(plan, why_not=_("left as it is"))  # No: this one stays out of the work
                 break
             if not plan.why_not:
                 agreed.append(plan)
@@ -298,16 +302,16 @@ class PastePart(WindowBase):
     def _ending(self, dialog: CopyDialog, count: int, done: int, problems: list[tuple[str, str]], stopped: bool, one: str = "", notes: list[str] | None = None) -> None:
         """What was done and what was not, naming every item that could not be copied and why, and what was left behind (G-2, OR-23)."""
         left = count - done - len(problems)
-        said = (PROBLEM_TEXTS[0] if len(problems) == 1 else PROBLEM_TEXTS[1]).format(problems=problem_lines(problems)) if problems else ""
+        said = PROBLEM_TEXTS.of(len(problems)).format(problems=problem_lines(problems)) if problems else ""
         if stopped and left > 0:  # an Abort after the last step stopped nothing: it finished (G-2)
             gone = left + len(problems)
-            text = (NOTHING_COPIED_YET_TEXT if not done else ABORTED_TEXT.format(done=done, count=count, was_done=was(done), left=gone, was_left=was(gone))) + said
+            text = (NOTHING_COPIED_YET_TEXT if not done else ABORTED_TEXT.of(done).format(done=done, count=count) + ABORTED_LEFT_TEXT.of(gone).format(left=gone)) + said
         elif problems and not done:
             text = NONE_TEXT.format(problems=said)
         elif problems:
-            text = SOME_TEXT.format(done=done, count=count, was=was(done), problems=said)
+            text = SOME_TEXT.of(done).format(done=done, count=count, problems=said)
         else:
-            text = DONE_TEXTS[0].format(name=shown_name(one)) if count == 1 else DONE_TEXTS[1].format(count=count)
+            text = DONE_ONE_TEXT.format(name=shown_name(one)) if count == 1 else DONE_TEXTS.of(count).format(count=count)
         for note in notes or []:
             text += " " + note
         dialog.work_ended(text)
@@ -440,7 +444,7 @@ class PastePart(WindowBase):
             self.relayed[id(job)] = Relay(target, folder, name, os.path.join(temporary, name), temporary)
             started += 1
         if started:
-            text = RELAY_TEXTS[0].format(name=shown_name(copied.names[0]), connection=shown_name(target.connection.name)) if started == 1 else RELAY_TEXTS[1].format(count=started, connection=shown_name(target.connection.name))
+            text = RELAY_ONE_TEXT.format(name=shown_name(copied.names[0]), connection=shown_name(target.connection.name)) if started == 1 else RELAY_TEXTS.of(started).format(count=started, connection=shown_name(target.connection.name))
             self.status.showMessage(text)
             self._show_queue()
 

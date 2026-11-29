@@ -70,3 +70,8 @@ One milestone per block of the private `FEATURES.md` (D-001, OR-13), in the orde
 20. FL, FTP and server details, medium: open. Implicit TLS, active or passive mode, keepalives, automatic reconnect, time zone, encoding, and link options.
 21. FN, find and edit, large: open. A richer find window, robust edit watching, editors per file type, and a built-in text editor.
 22. FO, shell tools and keeping a folder up to date, large: open. A second shell session, a console window, a command line, custom commands, commands after login, and keeping a remote folder up to date.
+
+## Language and the General settings (the owner's ask of 2026-11-29)
+
+23. Language support: done in 0.0.60. Every text the person sees can come in another language through gettext files that PoEdit edits; the chosen language loads at the start, a missing or broken one gives US English, sentences with a number have their own forms, and the template is made from the code (D-112).
+24. Settings, General: open, version 0.0.61. Language, Theme, UI scaling and Row height at the top of the General page, and a settings window whose list keeps its width.

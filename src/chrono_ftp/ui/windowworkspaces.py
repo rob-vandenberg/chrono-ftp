@@ -15,11 +15,13 @@ from chrono_ftp.ui import icons
 from chrono_ftp.ui.plaintext import asked
 from chrono_ftp.ui.session import may_keep
 from chrono_ftp.ui.windowbase import WINDOW_TITLE, WindowBase
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowworkspaces.py 0.0.47"
+__version__ = "windowworkspaces.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Review round 7: a tab opened from an address counts as no tab of a connection that carries the name it was given, so a
 #          workspace of that connection opens its own tabs (FJ-11)
 # v0.0.47: Block FJ, review round 1: a tab opened from an address is left out of a saved workspace, as it is in no connection list, and
@@ -30,34 +32,34 @@ __version__ = "windowworkspaces.py 0.0.47"
 # v0.0.45: Initial: the open tabs saved under a name and opened again in one go, renamed and deleted, and one that opens by itself at
 #          start; the menu on an empty part of the tab row (FI-02, D-100)
 
-SAVE_TEXT: str = "Save These Tabs as a Workspace…"
-OPEN_MENU_TEXT: str = "Open a Workspace"
-RENAME_MENU_TEXT: str = "Rename a Workspace"
-DELETE_MENU_TEXT: str = "Delete a Workspace"
-AT_START_MENU_TEXT: str = "Open at Start"
-NO_WORKSPACE_TEXT: str = "No Workspace"
-NO_TAB_TEXT: str = "No tab is open to save."
-ONLY_ADDRESSES_TEXT: str = "A workspace can hold only tabs of connections in your list, and every open tab was opened from an address."
-NONE_YET_TEXT: str = "You have no workspaces yet."
-SAVE_TITLE: str = "Save a Workspace"
-SAVE_LABEL: str = "Name for this workspace:"
-RENAME_TITLE: str = "Rename a Workspace"
-RENAME_LABEL: str = "New name for {name}:"
-REPLACE_TEXT: str = "A workspace called {name} is there already. Replace it?"
-TAKEN_TEXT: str = "A workspace called {name} is there already, so nothing was renamed."
-DELETE_TEXT: str = "Delete the workspace {name}? The tabs it holds stay open."
-SAVED_TEXTS: tuple[str, str] = ("Workspace {name} holds 1 tab.", "Workspace {name} holds {count} tabs.")
-NOT_KEPT_TEXT: str = "The workspaces could not be kept: {reason}"
-DELETED_TEXT: str = "Workspace {name} is gone. The tabs it held are still open."
-RENAMED_TEXT: str = "Workspace {old} is called {new} now."
-AT_START_TEXT: str = "Workspace {name} opens by itself when Chrono FTP starts."
-NO_AT_START_TEXT: str = "No workspace opens by itself when Chrono FTP starts."
-OPENED_TEXTS: tuple[str, str] = ("1 tab opened", "{count} tabs opened")
-TOO_LONG_TEXT: str = "A workspace name can be at most {count} characters, so this one was not saved. Give a shorter name."
-NOTHING_OPENED_AT_START_TEXT: str = "Workspace {name} opened no tab, so the connections window opens instead."
-ALREADY_TEXTS: tuple[str, str] = ("1 was open already", "{count} were open already")
-GONE_TEXT: str = "no longer in your connection list: {names}"
-NOTHING_OPENED_TEXT: str = "Workspace {name} holds no tab that can be opened."
+SAVE_TEXT: str = _("Save These Tabs as a Workspace…")
+OPEN_MENU_TEXT: str = _("Open a Workspace")
+RENAME_MENU_TEXT: str = _("Rename a Workspace")
+DELETE_MENU_TEXT: str = _("Delete a Workspace")
+AT_START_MENU_TEXT: str = _("Open at Start")
+NO_WORKSPACE_TEXT: str = _("No Workspace")
+NO_TAB_TEXT: str = _("No tab is open to save.")
+ONLY_ADDRESSES_TEXT: str = _("A workspace can hold only tabs of connections in your list, and every open tab was opened from an address.")
+NONE_YET_TEXT: str = _("You have no workspaces yet.")
+SAVE_TITLE: str = _("Save a Workspace")
+SAVE_LABEL: str = _("Name for this workspace:")
+RENAME_TITLE: str = _("Rename a Workspace")
+RENAME_LABEL: str = _("New name for {name}:")
+REPLACE_TEXT: str = _("A workspace called {name} is there already. Replace it?")
+TAKEN_TEXT: str = _("A workspace called {name} is there already, so nothing was renamed.")
+DELETE_TEXT: str = _("Delete the workspace {name}? The tabs it holds stay open.")
+SAVED_TEXTS: Plural = Plural("Workspace {name} holds {count} tab.", "Workspace {name} holds {count} tabs.")
+NOT_KEPT_TEXT: str = _("The workspaces could not be kept: {reason}")
+DELETED_TEXT: str = _("Workspace {name} is gone. The tabs it held are still open.")
+RENAMED_TEXT: str = _("Workspace {old} is called {new} now.")
+AT_START_TEXT: str = _("Workspace {name} opens by itself when Chrono FTP starts.")
+NO_AT_START_TEXT: str = _("No workspace opens by itself when Chrono FTP starts.")
+OPENED_TEXTS: Plural = Plural("{count} tab opened", "{count} tabs opened")
+TOO_LONG_TEXT: str = _("A workspace name can be at most {count} characters, so this one was not saved. Give a shorter name.")
+NOTHING_OPENED_AT_START_TEXT: str = _("Workspace {name} opened no tab, so the connections window opens instead.")
+ALREADY_TEXTS: Plural = Plural("{count} was open already", "{count} were open already")
+GONE_TEXT: str = _("no longer in your connection list: {names}")
+NOTHING_OPENED_TEXT: str = _("Workspace {name} holds no tab that can be opened.")
 MENU_WIDTH_CHARACTERS: int = 30  # a menu wide enough for the longest of its entries
 
 
@@ -155,7 +157,7 @@ class WorkspacesPart(WindowBase):
             return
         tabs = tuple(WorkspaceTab(session.connection.name, session.local_folder, session.remote_folder) for session in self.sessions if may_keep(session))
         if self._write(saved_workspaces.with_workspace(kept, Workspace(name, tabs))):
-            self.status.showMessage((SAVED_TEXTS[0] if len(tabs) == 1 else SAVED_TEXTS[1]).format(name=shown_name(name), count=len(tabs)))
+            self.status.showMessage(SAVED_TEXTS.of(len(tabs)).format(name=shown_name(name), count=len(tabs)))
 
     @override
     def open_workspace(self, name: str) -> int:
@@ -198,14 +200,14 @@ class WorkspacesPart(WindowBase):
         """What really happened, never more and never less (G-2)."""
         parts: list[str] = []
         if opened:
-            parts.append(OPENED_TEXTS[0] if opened == 1 else OPENED_TEXTS[1].format(count=opened))
+            parts.append(OPENED_TEXTS.of(opened).format(count=opened))
         if already:
-            parts.append(ALREADY_TEXTS[0] if already == 1 else ALREADY_TEXTS[1].format(count=already))
+            parts.append(ALREADY_TEXTS.of(already).format(count=already))
         if gone:
             parts.append(GONE_TEXT.format(names=", ".join(gone)))
         if not parts:
             return NOTHING_OPENED_TEXT.format(name=shown_name(name))
-        return f"Workspace {shown_name(name)}: " + "; ".join(parts) + "."
+        return _("Workspace {name}: {parts}.").format(name=shown_name(name), parts=_("; ").join(parts))
 
     def rename_workspace(self, name: str) -> None:
         kept = saved_workspaces.load()

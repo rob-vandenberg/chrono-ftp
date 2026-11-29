@@ -12,11 +12,13 @@ from chrono_ftp.core.presets import STANDARD_NAME, Preset
 from chrono_ftp.core.transferoptions import TransferOptions
 from chrono_ftp.ui.transferoptionsform import TransferOptionsDialog, summary_text
 from chrono_ftp.ui.plaintext import box_text, fitting, plain_label
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "transferdialog.py 0.0.41"
+__version__ = "transferdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: The preset whose rules fit the transfer is chosen and named; another can be chosen, and its settings show at once (FD-04);
 #          Transfer settings offers the masks typed before
 # v0.0.40: The move can be ticked from the start: F6 and Move Here of a right-button drag (FG-04, FG-14)
@@ -32,21 +34,25 @@ __version__ = "transferdialog.py 0.0.41"
 #          that can't be written is said so up front
 
 WIDTH: int = 560
-UPLOAD_TITLE: str = "Upload"
-DOWNLOAD_TITLE: str = "Download"
-MOVE_UP_TEXT: str = "Each file is removed from this computer once it arrived safely on the server. Folders that end up empty go too."
-MOVE_UP_UNFLUSHED_TEXT: str = "Each file is removed from this computer once it arrived on the server at its size and it did not change here meanwhile; this server can't confirm it is on its disk. Folders that end up empty go too."
-MOVE_DOWN_TEXT: str = "Each file is removed from the server once it arrived safely on this computer. Folders that end up empty go too."
-NEVER_AGAIN_TEXT: str = "Uploads and downloads then start at once, with the settings of Settings, where you can bring this window back."
-NO_LOCAL_FOLDER_TEXT: str = "This folder is not on this computer. Please choose one that is."
-NO_LOCAL_FOLDER_YET_TEXT: str = "This folder isn't on this computer yet:\n{folder}\n\nMake it?"
-NOT_MADE_HERE_TEXT: str = "The folder {folder} could not be made on this computer ({reason}), so nothing was fetched."
-NO_REMOTE_FOLDER_TEXT: str = "A folder on the server starts with a slash, such as /home."
-LOCAL_FILE_TEXT: str = "This is a file on this computer, not a folder. Please choose a folder."
-NOT_WRITABLE_HERE_TEXT: str = "Files can't be saved in this folder on this computer. Please choose another folder."
-EMPTY_TEXT: str = "Please give the folder to transfer to."
-NOT_WHOLE_PATH_TEXT: str = "Please give the whole path of the folder, starting with / (or ~ for your home folder)."
-PRESET_TIP: str = "The named set of transfer settings this transfer starts with: the first preset whose rules fit, else the settings of Settings, Transfers. Presets are made in Settings, Presets."
+UPLOAD_TITLE: str = _("Upload")
+UPLOAD_ONE_TEXT: str = _("Upload {name} to this folder on the server:")
+UPLOAD_SEVERAL_TEXT: Plural = Plural("Upload {count} item to this folder on the server:", "Upload {count} items to this folder on the server:")
+DOWNLOAD_TITLE: str = _("Download")
+DOWNLOAD_ONE_TEXT: str = _("Download {name} to this folder on this computer:")
+DOWNLOAD_SEVERAL_TEXT: Plural = Plural("Download {count} item to this folder on this computer:", "Download {count} items to this folder on this computer:")
+MOVE_UP_TEXT: str = _("Each file is removed from this computer once it arrived safely on the server. Folders that end up empty go too.")
+MOVE_UP_UNFLUSHED_TEXT: str = _("Each file is removed from this computer once it arrived on the server at its size and it did not change here meanwhile; this server can't confirm it is on its disk. Folders that end up empty go too.")
+MOVE_DOWN_TEXT: str = _("Each file is removed from the server once it arrived safely on this computer. Folders that end up empty go too.")
+NEVER_AGAIN_TEXT: str = _("Uploads and downloads then start at once, with the settings of Settings, where you can bring this window back.")
+NO_LOCAL_FOLDER_TEXT: str = _("This folder is not on this computer. Please choose one that is.")
+NO_LOCAL_FOLDER_YET_TEXT: str = _("This folder isn't on this computer yet:\n{folder}\n\nMake it?")
+NOT_MADE_HERE_TEXT: str = _("The folder {folder} could not be made on this computer ({reason}), so nothing was fetched.")
+NO_REMOTE_FOLDER_TEXT: str = _("A folder on the server starts with a slash, such as /home.")
+LOCAL_FILE_TEXT: str = _("This is a file on this computer, not a folder. Please choose a folder.")
+NOT_WRITABLE_HERE_TEXT: str = _("Files can't be saved in this folder on this computer. Please choose another folder.")
+EMPTY_TEXT: str = _("Please give the folder to transfer to.")
+NOT_WHOLE_PATH_TEXT: str = _("Please give the whole path of the folder, starting with / (or ~ for your home folder).")
+PRESET_TIP: str = _("The named set of transfer settings this transfer starts with: the first preset whose rules fit, else the settings of Settings, Transfers. Presets are made in Settings, Presets.")
 OptionsOf = Callable[[TransferOptions], tuple[TransferOptions, dict[str, str]]]  # what this connection can do of the options, and why not the rest
 
 
@@ -69,15 +75,16 @@ class TransferDialog(QDialog):
         title = UPLOAD_TITLE if upload else DOWNLOAD_TITLE
         self.setWindowTitle(title)
         self.setMinimumWidth(WIDTH)
-        what = shown_name(names[0]) if len(names) == 1 else f"{len(names)} items"
-        place = "the server" if upload else "this computer"
         self.what = plain_label()
-        self.what.setText(f"{title} {fitting(what, self.what)} to this folder on {place}:")  # a long name never pushes the window off the screen
-        self.what.setToolTip(box_text(what))
+        if len(names) == 1:
+            self.what.setText((UPLOAD_ONE_TEXT if upload else DOWNLOAD_ONE_TEXT).format(name=fitting(shown_name(names[0]), self.what)))
+        else:
+            self.what.setText((UPLOAD_SEVERAL_TEXT if upload else DOWNLOAD_SEVERAL_TEXT).of(len(names)).format(count=len(names)))  # a long name never pushes the window off the screen
+        self.what.setToolTip(box_text(shown_name(names[0]) if len(names) == 1 else self.what.text()))
         self.original_target: str = target  # a name that is not valid UTF-8 can't be shown as it is: unchanged, it keeps its real bytes
         self.target = QLineEdit(shown_name(target))
-        self.browse_button = QPushButton("Browse…")
-        self.browse_button.setToolTip("Choose the folder on the server" if upload else "Choose the folder on this computer")
+        self.browse_button = QPushButton(_("Browse…"))
+        self.browse_button.setToolTip(_("Choose the folder on the server") if upload else _("Choose the folder on this computer"))
         self.summary = plain_label(summary_text(options, upload))
         self.summary.setWordWrap(True)
         self.preset = QComboBox()
@@ -87,14 +94,14 @@ class TransferDialog(QDialog):
         self.preset.setCurrentIndex(max(0, self.preset.findData(preset)))
         self.preset.setToolTip(PRESET_TIP)
         self.preset.setVisible(bool(presets))
-        self.preset_label = QLabel("Preset")
+        self.preset_label = QLabel(_("Preset"))
         self.preset_label.setVisible(bool(presets))
-        self.settings_button = QPushButton("Transfer settings…")
-        self.settings_button.setToolTip("The settings for this transfer only; Settings keeps the ones every transfer starts with")
-        self.move_tick = QCheckBox("Delete the source once it arrived")
+        self.settings_button = QPushButton(_("Transfer settings…"))
+        self.settings_button.setToolTip(_("The settings for this transfer only; Settings keeps the ones every transfer starts with"))
+        self.move_tick = QCheckBox(_("Delete the source once it arrived"))
         self.move_tick.setToolTip((MOVE_UP_TEXT if durable else MOVE_UP_UNFLUSHED_TEXT) if upload else MOVE_DOWN_TEXT)  # only what is checked
         self.move_tick.setChecked(move)  # F6, or Move Here of a right-button drag (FG-04, FG-14)
-        self.never_again = QCheckBox("Don't show this window again")
+        self.never_again = QCheckBox(_("Don't show this window again"))
         self.never_again.setToolTip(NEVER_AGAIN_TEXT)
         self.to_make: str = ""  # a download folder here the person agreed to have made: made only when the transfer really starts
         self.problem = plain_label()

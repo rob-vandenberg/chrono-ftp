@@ -15,11 +15,13 @@ from chrono_ftp.ui.colourrules import ColourRulesEditor
 from chrono_ftp.ui.queueview import AT_ONCE_TEXT, AT_ONCE_TIP
 from chrono_ftp.ui.presetseditor import PresetsEditor
 from chrono_ftp.ui.transferoptionsform import TransferOptionsForm
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 0.0.50"
+__version__ = "settingsdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.50: OK keeps every setting this window does not show: it changes the settings it was given instead of building new ones, so the
 #          checksum algorithm, the Synchronize choices, the counted folder pairs, the order of the tabs, the open folders of the
 #          connection list and the connection New starts from are no longer lost, and neither is any setting added later
@@ -39,44 +41,44 @@ __version__ = "settingsdialog.py 0.0.50"
 # v0.0.6: Hidden files shown or not
 # v0.0.5: Initial: where the folder tree is (the owner)
 
-WINDOW_TITLE: str = "Settings"
-PAGES: tuple[str, ...] = ("General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Confirmations", "Log")
-TREE_LABELS: dict[str, str] = {TREE_LEFT: "To the left of the file list", TREE_ABOVE: "Above the file list", TREE_HIDDEN: "Hidden"}
-GO_ON_TEXT: str = "Go on with the next item"
-PAUSE_TEXT: str = "Pause the queue"
-START_TEXT: str = "Start items by themselves"
-START_TIP: str = "When this is off, a new item waits in the queue, paused, until you start it with Resume"
-KEEP_TIP: str = "A finished item stays in the queue this long, so you can see it went well. Stopped and failed items stay until you retry, delete or clear them."
-ERROR_TIP: str = "What the queue does when an item can't be transferred. Paused items go on with Resume All."
-DOUBLE_CLICK_LABELS: dict[str, str] = {OPEN: "Opens it (on the server through Edit)", TRANSFER: "Copies it to the other side"}
-REFRESH_OFF_TEXT: str = "Never by itself"
-REFRESH_TIP: str = "The server's folder on the right is read again this often while the tab is shown. Each time asks the server a little work."
-COLUMNS_TIP: str = "On: each tab keeps its own sort order and column widths. The folders are kept per tab always."
-CLOSE_TAB_TEXT: str = "Ask before closing a tab whose transfers are not finished"
-DELETE_TEXT: str = "Ask before deleting"
-DELETE_TIP: str = "On this computer files go to the Trash; on a server they are gone for good."
-DROP_TEXT: str = "Ask before a dragged file is transferred"
-DROP_TIP: str = "The transfer window shows first, or a short question where that window is switched off on the Transfers page."
-LOG_LEVEL_LABELS: dict[int, str] = {OFF: "Off", NORMAL: "Normal: each request and answer", DETAILED: "Detailed: also every line of each answer", DEBUG: "Debug: also the connection itself"}
-LOG_TIP: str = "A log per connection of what Chrono FTP asks the server and what it answers. Passwords and keys are never written."
-CLEAN_UP_TEXT: str = "Clean Up Stored Data…"
-CLEAN_UP_TIP: str = "See what Chrono FTP keeps on this computer, and remove what you choose"
+WINDOW_TITLE: str = _("Settings")
+PAGES: tuple[str, ...] = (_("General"), _("Panels"), _("Colours"), _("Transfers"), _("Presets"), _("Queue"), _("Confirmations"), _("Log"))
+TREE_LABELS: dict[str, str] = {TREE_LEFT: _("To the left of the file list"), TREE_ABOVE: _("Above the file list"), TREE_HIDDEN: _("Hidden")}
+GO_ON_TEXT: str = _("Go on with the next item")
+PAUSE_TEXT: str = _("Pause the queue")
+START_TEXT: str = _("Start items by themselves")
+START_TIP: str = _("When this is off, a new item waits in the queue, paused, until you start it with Resume")
+KEEP_TIP: str = _("A finished item stays in the queue this long, so you can see it went well. Stopped and failed items stay until you retry, delete or clear them.")
+ERROR_TIP: str = _("What the queue does when an item can't be transferred. Paused items go on with Resume All.")
+DOUBLE_CLICK_LABELS: dict[str, str] = {OPEN: _("Opens it (on the server through Edit)"), TRANSFER: _("Copies it to the other side")}
+REFRESH_OFF_TEXT: str = _("Never by itself")
+REFRESH_TIP: str = _("The server's folder on the right is read again this often while the tab is shown. Each time asks the server a little work.")
+COLUMNS_TIP: str = _("On: each tab keeps its own sort order and column widths. The folders are kept per tab always.")
+CLOSE_TAB_TEXT: str = _("Ask before closing a tab whose transfers are not finished")
+DELETE_TEXT: str = _("Ask before deleting")
+DELETE_TIP: str = _("On this computer files go to the Trash; on a server they are gone for good.")
+DROP_TEXT: str = _("Ask before a dragged file is transferred")
+DROP_TIP: str = _("The transfer window shows first, or a short question where that window is switched off on the Transfers page.")
+LOG_LEVEL_LABELS: dict[int, str] = {OFF: _("Off"), NORMAL: _("Normal: each request and answer"), DETAILED: _("Detailed: also every line of each answer"), DEBUG: _("Debug: also the connection itself")}
+LOG_TIP: str = _("A log per connection of what Chrono FTP asks the server and what it answers. Passwords and keys are never written.")
+CLEAN_UP_TEXT: str = _("Clean Up Stored Data…")
+CLEAN_UP_TIP: str = _("See what Chrono FTP keeps on this computer, and remove what you choose")
 PAGE_LIST_CHARACTERS: int = 14
-THUMBNAIL_SIZE_TIP: str = "A larger file gets no thumbnail, so a picture is never a long wait. Thumbnails are kept in memory only."
-KEY_SET_LABELS: dict[str, str] = {CLASSIC_KEYS: "Classic two-pane keys", FILE_MANAGER_KEYS: "File manager keys"}
-KEY_SET_TIP: str = "Classic two-pane keys: Alt+F7 finds files and Ctrl+F4 sorts by extension. File manager keys: Ctrl+F finds files. The other keys are the same in both."
-TITLE_LABELS: dict[str, str] = {TITLE_SHORT: "The last folder of the server", TITLE_FULL: "The whole path on the server", TITLE_NONE: "No path"}
-TITLE_TIP: str = "What the title bar shows after the name and version of Chrono FTP"
-SIZE_LABELS: dict[str, str] = {SHORT: "Short: 1.2 MB", KILOBYTES: "Kilobytes: 1,206 KB", BYTES: "Bytes: 1,234,567"}
-TWO_PANE_TEXT: str = "Two-pane selection: a click or an arrow key moves without selecting"
-TWO_PANE_TIP: str = "Insert or Space marks the file under the cursor, Ctrl+click marks too. An action works on the marked files, or on the file under the cursor when nothing is marked."
-NATURAL_TEXT: str = "Natural order of names: file2 before file10"
-NATURAL_TIP: str = "Folders always come first, ordered by their names."
-DRAG_MOVE_TEXT: str = "Offer Move Here after dragging with the right mouse button"
-DRAG_MOVE_TIP: str = "Dragging with the right mouse button ends with a small menu: Copy Here, Move Here or Cancel. Dragging with the left button is not changed."
-THUMBNAIL_MASK_TIP: str = "The names that get a thumbnail in the Thumbnails view; other files keep their normal icon. Empty: no thumbnails."
-LOOK_LABELS: dict[str, str] = {FOLLOW_DESKTOP: "The same as my desktop", DARK: "Dark", LIGHT: "Light"}
-LOOK_TIP: str = "The colours of the window. The same as my desktop: Chrono FTP turns light or dark along with your desktop, while it is open; where your desktop says nothing about it, Chrono FTP stays dark. The colours you gave a connection, and the colours of your file rules, stay as you chose them."
+THUMBNAIL_SIZE_TIP: str = _("A larger file gets no thumbnail, so a picture is never a long wait. Thumbnails are kept in memory only.")
+KEY_SET_LABELS: dict[str, str] = {CLASSIC_KEYS: _("Classic two-pane keys"), FILE_MANAGER_KEYS: _("File manager keys")}
+KEY_SET_TIP: str = _("Classic two-pane keys: Alt+F7 finds files and Ctrl+F4 sorts by extension. File manager keys: Ctrl+F finds files. The other keys are the same in both.")
+TITLE_LABELS: dict[str, str] = {TITLE_SHORT: _("The last folder of the server"), TITLE_FULL: _("The whole path on the server"), TITLE_NONE: _("No path")}
+TITLE_TIP: str = _("What the title bar shows after the name and version of Chrono FTP")
+SIZE_LABELS: dict[str, str] = {SHORT: _("Short: 1.2 MB"), KILOBYTES: _("Kilobytes: 1,206 KB"), BYTES: _("Bytes: 1,234,567")}
+TWO_PANE_TEXT: str = _("Two-pane selection: a click or an arrow key moves without selecting")
+TWO_PANE_TIP: str = _("Insert or Space marks the file under the cursor, Ctrl+click marks too. An action works on the marked files, or on the file under the cursor when nothing is marked.")
+NATURAL_TEXT: str = _("Natural order of names: file2 before file10")
+NATURAL_TIP: str = _("Folders always come first, ordered by their names.")
+DRAG_MOVE_TEXT: str = _("Offer Move Here after dragging with the right mouse button")
+DRAG_MOVE_TIP: str = _("Dragging with the right mouse button ends with a small menu: Copy Here, Move Here or Cancel. Dragging with the left button is not changed.")
+THUMBNAIL_MASK_TIP: str = _("The names that get a thumbnail in the Thumbnails view; other files keep their normal icon. Empty: no thumbnails.")
+LOOK_LABELS: dict[str, str] = {FOLLOW_DESKTOP: _("The same as my desktop"), DARK: _("Dark"), LIGHT: _("Light")}
+LOOK_TIP: str = _("The colours of the window. The same as my desktop: Chrono FTP turns light or dark along with your desktop, while it is open; where your desktop says nothing about it, Chrono FTP stays dark. The colours you gave a connection, and the colours of your file rules, stay as you chose them.")
 
 
 class SettingsDialog(QDialog):
@@ -117,14 +119,14 @@ class SettingsDialog(QDialog):
         self.title_path.setCurrentIndex(self.title_path.findData(settings.title_path))
         self.title_path.setToolTip(TITLE_TIP)
         general = QFormLayout()
-        general.addRow("Look", self.look)
-        general.addRow("Folder tree", self.tree_place)
-        general.addRow("Keys", self.key_set)
-        general.addRow("Title bar", self.title_path)
-        general.addRow("Stored data", self.clean_up_button)
+        general.addRow(_("Look"), self.look)
+        general.addRow(_("Folder tree"), self.tree_place)
+        general.addRow(_("Keys"), self.key_set)
+        general.addRow(_("Title bar"), self.title_path)
+        general.addRow(_("Stored data"), self.clean_up_button)
 
         # Panels
-        self.show_hidden = QCheckBox("Show hidden files")
+        self.show_hidden = QCheckBox(_("Show hidden files"))
         self.show_hidden.setChecked(settings.show_hidden)
         self.double_click = QComboBox()
         for choice in DOUBLE_CLICKS:
@@ -136,7 +138,7 @@ class SettingsDialog(QDialog):
         self.refresh.setSuffix(" s")
         self.refresh.setValue(settings.refresh_seconds or FEWEST_REFRESH_SECONDS - 1)
         self.refresh.setToolTip(REFRESH_TIP)
-        self.columns_per_tab = QCheckBox("Each tab keeps its own sort order and columns")
+        self.columns_per_tab = QCheckBox(_("Each tab keeps its own sort order and columns"))
         self.columns_per_tab.setChecked(settings.columns_per_tab)
         self.columns_per_tab.setToolTip(COLUMNS_TIP)
         self.thumbnail_size = QSpinBox()
@@ -163,14 +165,14 @@ class SettingsDialog(QDialog):
         panels = QFormLayout()
         panels.addRow("", self.show_hidden)
         panels.addRow("", self.two_pane)
-        panels.addRow("Sizes", self.size_format)
+        panels.addRow(_("Sizes"), self.size_format)
         panels.addRow("", self.natural_sort)
         panels.addRow("", self.drag_move)
-        panels.addRow("A double-click on a file", self.double_click)
-        panels.addRow("Refresh the server's folder", self.refresh)
+        panels.addRow(_("A double-click on a file"), self.double_click)
+        panels.addRow(_("Refresh the server's folder"), self.refresh)
         panels.addRow("", self.columns_per_tab)
-        panels.addRow("Thumbnails of files up to", self.thumbnail_size)
-        panels.addRow("Thumbnails of the names", self.thumbnail_mask)
+        panels.addRow(_("Thumbnails of files up to"), self.thumbnail_size)
+        panels.addRow(_("Thumbnails of the names"), self.thumbnail_mask)
 
         # Colours
         self.file_colours = ColourRulesEditor(settings.file_colours)
@@ -180,8 +182,8 @@ class SettingsDialog(QDialog):
         # Transfers
         self.transfer_options = TransferOptionsForm(history=settings.mask_history)
         self.transfer_options.set_options(settings.transfer_options)  # the defaults hold for every connection: nothing is greyed here
-        self.show_transfer_window = QCheckBox("Show the transfer window before each upload and download")
-        self.show_transfer_window.setToolTip("It shows the target folder and the settings of a transfer before it starts")
+        self.show_transfer_window = QCheckBox(_("Show the transfer window before each upload and download"))
+        self.show_transfer_window.setToolTip(_("It shows the target folder and the settings of a transfer before it starts"))
         self.show_transfer_window.setChecked(settings.show_transfer_window)
         transfers = QVBoxLayout()
         transfers.addWidget(self.show_transfer_window)
@@ -212,8 +214,8 @@ class SettingsDialog(QDialog):
         self.at_once.setToolTip(AT_ONCE_TIP)
         queue = QFormLayout()
         queue.addRow(AT_ONCE_TEXT, self.at_once)
-        queue.addRow("Keep finished items for", self.keep_done)
-        queue.addRow("When an item fails", self.on_error)
+        queue.addRow(_("Keep finished items for"), self.keep_done)
+        queue.addRow(_("When an item fails"), self.on_error)
         queue.addRow("", self.start_by_themselves)
 
         # Confirmations
@@ -239,18 +241,18 @@ class SettingsDialog(QDialog):
         self.log_size.setRange(LEAST_SIZE_MEGABYTES, MOST_SIZE_MEGABYTES)
         self.log_size.setSuffix(" MB")
         self.log_size.setValue(settings.log_size_megabytes)
-        self.log_size.setToolTip("A log that reaches this size starts afresh; the earlier one is kept as an older log")
+        self.log_size.setToolTip(_("A log that reaches this size starts afresh; the earlier one is kept as an older log"))
         self.logs_kept = QSpinBox()
         self.logs_kept.setRange(0, MOST_KEPT)
         self.logs_kept.setValue(settings.logs_kept)
-        self.logs_kept.setToolTip("How many older logs of each connection stay; the oldest goes first")
+        self.logs_kept.setToolTip(_("How many older logs of each connection stay; the oldest goes first"))
         self.log_place = QLabel(shown_name(str(log_folder())))
         self.log_place.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         log = QFormLayout()
-        log.addRow("Session log", self.log_level)
-        log.addRow("Largest log", self.log_size)
-        log.addRow("Older logs kept", self.logs_kept)
-        log.addRow("Written to", self.log_place)
+        log.addRow(_("Session log"), self.log_level)
+        log.addRow(_("Largest log"), self.log_size)
+        log.addRow(_("Older logs kept"), self.logs_kept)
+        log.addRow(_("Written to"), self.log_place)
 
         for layout in (general, panels, colour_page, transfers, presets, queue, confirmations, log):
             page = QWidget()

@@ -27,33 +27,35 @@ from chrono_ftp.config.bookmarks import LOCAL, REMOTE, SHARED, Bookmark, Places,
 from chrono_ftp.connections.base import shown_name
 from chrono_ftp.engine.browsing import typed_local_path, typed_remote_path
 from chrono_ftp.ui.plaintext import box_text
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "bookmarksdialog.py 0.0.34"
+__version__ = "bookmarksdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.34: Initial: bookmarks of both sides and location profiles: rename, delete, order, a key per bookmark, shared or not (FH-02, FH-03);
 #          a bookmark key needs Ctrl or Alt, or is a free F-key, never a standard key binding of Qt nor Ctrl with a key lists use; an & in
 #          a connection name stays an &; a folder typed here is read as in the path field, a remote one never stays relative; without
 #          the login's home folder only a full server path is taken, anything else is told calmly
 
-WINDOW_TITLE: str = "Bookmarks and location profiles"
-LOCAL_TAB: str = "This computer"
-REMOTE_TAB: str = "Server"
-PROFILES_TAB: str = "Location profiles"
-SHARED_TEXT: str = "Show on every connection"
-SHARED_TIP: str = "On: every connection shows it. Off: only {name} shows it."
-DELETE_TEXT: str = "Delete"
-KEY_TIP: str = "A key that opens this bookmark while its side has the keyboard focus: with Ctrl or Alt, or a free F-key. Clear removes it."
-CLEAR_KEY_TEXT: str = "Clear"
-KEY_TAKEN_TEXT: str = "{key} already opens {what}. Please choose another key."
-KEY_RULE_TEXT: str = "{key} can't open a bookmark, as lists and fields need it. A bookmark key holds Ctrl or Alt (Shift may be added), or is one of F1 to F12 that Chrono FTP doesn't use itself."
+WINDOW_TITLE: str = _("Bookmarks and location profiles")
+LOCAL_TAB: str = _("This computer")
+REMOTE_TAB: str = _("Server")
+PROFILES_TAB: str = _("Location profiles")
+SHARED_TEXT: str = _("Show on every connection")
+SHARED_TIP: str = _("On: every connection shows it. Off: only {name} shows it.")
+DELETE_TEXT: str = _("Delete")
+KEY_TIP: str = _("A key that opens this bookmark while its side has the keyboard focus: with Ctrl or Alt, or a free F-key. Clear removes it.")
+CLEAR_KEY_TEXT: str = _("Clear")
+KEY_TAKEN_TEXT: str = _("{key} already opens {what}. Please choose another key.")
+KEY_RULE_TEXT: str = _("{key} can't open a bookmark, as lists and fields need it. A bookmark key holds Ctrl or Alt (Shift may be added), or is one of F1 to F12 that Chrono FTP doesn't use itself.")
 MODIFIER_NAMES: tuple[str, ...] = ("Ctrl", "Alt", "Shift", "Meta")
 FUNCTION_KEYS: frozenset[str] = frozenset(f"F{number}" for number in range(1, 13))
 LIST_KEYS: tuple[str, ...] = ("Left", "Right", "Up", "Down", "Home", "End", "PgUp", "PgDown", "Backspace", "Del", "Space", "Tab")  # with Ctrl, lists and fields use them
-FULL_PATH_TEXT: str = "The home folder of this server is not known here, so {typed} can't be read. Please type the full path, starting with /."
-ORDER_TIP: str = "Drag an entry to change the order."
-FOR_ALL_MARK: str = "  (every connection)"
+FULL_PATH_TEXT: str = _("The home folder of this server is not known here, so {typed} can't be read. Please type the full path, starting with /.")
+ORDER_TIP: str = _("Drag an entry to change the order.")
+FOR_ALL_MARK: str = _("  (every connection)")
 WIDTH: int = 640
 HEIGHT: int = 420
 
@@ -164,9 +166,9 @@ class BookmarksDialog(QDialog):
             key.setMaximumSequenceLength(1)
             key.setClearButtonEnabled(True)
             key.setToolTip(KEY_TIP)
-            page.form.addRow("Name", name)
-            page.form.addRow("Folder", path)
-            page.form.addRow("Key", key)
+            page.form.addRow(_("Name"), name)
+            page.form.addRow(_("Folder"), path)
+            page.form.addRow(_("Key"), key)
             self.mark_fields[side] = (name, path, key)
             name.textEdited.connect(lambda _text="", side=side: self._mark_edited(side))
             path.textEdited.connect(lambda _text="", side=side: self._mark_edited(side))
@@ -174,16 +176,16 @@ class BookmarksDialog(QDialog):
             page.list.currentRowChanged.connect(lambda _row=0, side=side: self._show_mark(side))
             page.delete_button.clicked.connect(lambda _checked=False, side=side: self._delete_mark(side))
         self.mark_shared = QCheckBox(SHARED_TEXT)
-        self.mark_shared.setToolTip(SHARED_TIP.format(name=connection or "this connection"))
+        self.mark_shared.setToolTip(SHARED_TIP.format(name=connection or _("this connection")))
         self.mark_shared.setEnabled(bool(connection))  # without a tab every new one is shared anyway
         self.remote_page.form.addRow("", self.mark_shared)
         self.mark_shared.clicked.connect(lambda _checked=False: self._mark_edited(REMOTE))
         self.profile_name, self.profile_folder, self.profile_local, self.profile_remote = QLineEdit(), QLineEdit(), QLineEdit(), QLineEdit()
         self.profile_folder.setPlaceholderText("none")
         self.profile_shared = QCheckBox(SHARED_TEXT)
-        self.profile_shared.setToolTip(SHARED_TIP.format(name=connection or "this connection"))
+        self.profile_shared.setToolTip(SHARED_TIP.format(name=connection or _("this connection")))
         self.profile_shared.setEnabled(bool(connection))
-        for label, field in (("Name", self.profile_name), ("In folder", self.profile_folder), ("Local folder", self.profile_local), ("Remote folder", self.profile_remote)):
+        for label, field in ((_("Name"), self.profile_name), (_("In folder"), self.profile_folder), (_("Local folder"), self.profile_local), (_("Remote folder"), self.profile_remote)):
             self.profile_page.form.addRow(label, field)
             field.textEdited.connect(lambda _text="": self._profile_edited())
         self.profile_page.form.addRow("", self.profile_shared)
@@ -317,7 +319,7 @@ class BookmarksDialog(QDialog):
             return self.taken_keys[key]
         for other_number, other in enumerate(self.marks):
             if other is not None and other_number != number and other.key == key and other.side == side and shows_for(other.connection, side, self.connection):
-                return f"the bookmark {other.name}"
+                return _("the bookmark {name}").format(name=other.name)
         return ""
 
     def _key_edited(self, side: str) -> None:

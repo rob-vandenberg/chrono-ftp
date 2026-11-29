@@ -27,11 +27,13 @@ from chrono_ftp.ui.thumbnails import ThumbnailSide
 from chrono_ftp.ui.toolbars import Toolbars
 from chrono_ftp.ui.tabbar import ConnectionTabBar
 from chrono_ftp.ui.plaintext import box_text
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowbase.py 0.0.47"
+__version__ = "windowbase.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Review round 4: the parts that keep something by a connection's name write it under the new name themselves and say
 #          what could not follow, so the window can put back what did and move nothing at all (FJ-02)
 # v0.0.47: open_connection also takes the password of a pasted address and whether the tab stands in no list, and hands back its tab (FJ-11)
@@ -65,9 +67,9 @@ __version__ = "windowbase.py 0.0.47"
 #          downloads too
 # v0.0.11: Initial: the shared part of mainwindow.py, so each group of actions can live in a module of its own (D-041)
 
-WINDOW_TITLE: str = "Chrono FTP"
-LOST_MEANWHILE_TEXT: str = "The connection was lost meanwhile, so nothing was transferred. Reconnect and try again."  # uploads and downloads
-TAB_CLOSED_MEANWHILE_TEXT: str = "Its tab was closed meanwhile, so nothing was transferred."
+WINDOW_TITLE: str = _("Chrono FTP")
+LOST_MEANWHILE_TEXT: str = _("The connection was lost meanwhile, so nothing was transferred. Reconnect and try again.")  # uploads and downloads
+TAB_CLOSED_MEANWHILE_TEXT: str = _("Its tab was closed meanwhile, so nothing was transferred.")
 START_WIDTH: int = 1280
 START_HEIGHT: int = 800
 EMPTY_TAB_BAR_LINES: int = 2  # the row of the tabs keeps this height in lines, with or without tabs
@@ -86,9 +88,9 @@ CONNECTION_LIST_SIZE: str = "connection_list"  # the size and place of the conne
 CONNECTION_LIST_PARTS: str = "connection_list_parts"  # the splitter between its list and its fields
 EDIT_SETTLE_MILLISECONDS: int = 500  # a program saves in steps: the copy is sent when it has settled
 EDIT_WAIT_TRIES: int = 20  # a copy that stays away this often was removed
-SETTINGS_NOT_KEPT_TEXT: str = "These settings apply now, but could not be kept for next time."
-NOT_A_NAME_TEXT: str = "A name can't hold a slash."
-NOT_OPENABLE_TEXT: str = "This name can't be handed to another program. You can still download, rename or delete it."
+SETTINGS_NOT_KEPT_TEXT: str = _("These settings apply now, but could not be kept for next time.")
+NOT_A_NAME_TEXT: str = _("A name can't hold a slash.")
+NOT_OPENABLE_TEXT: str = _("This name can't be handed to another program. You can still download, rename or delete it.")
 
 
 class WindowBase(QMainWindow):

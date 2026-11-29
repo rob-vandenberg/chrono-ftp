@@ -14,11 +14,13 @@ from chrono_ftp.connections import sessionlog, trust
 from chrono_ftp.core import credentials
 from chrono_ftp.core.errors import CredentialError
 from chrono_ftp.engine import terminal
+from chrono_ftp.core.language import _, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "cleanup.py 0.0.53"
+__version__ = "cleanup.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Clean Up removes a connection's proxy and jump host passwords with its own (FK-03, FK-04)
 # v0.0.38: Initial: saved connections with their passwords, trusted servers, bookmarks, window places and settings, notes of unfinished
 #          transfers with leftover edit copies, session logs and the terminal's colour schemes; each with its size, removed only when
@@ -35,9 +37,9 @@ EDIT_FOLDER_PREFIX: str = "chrono-ftp-edit-"  # the temporary folder of a server
 SCHEME_PREFIX: str = "chrono-ftp-"
 SCHEME_SUFFIX: str = ".colorscheme"
 NOTE_FILES: tuple[str, ...] = (parts.FILE_NAME, parts.APPENDS_FILE_NAME, parts.OLDS_FILE_NAME, parts.CLAIMS_FILE_NAME, parts.PARTIALS_FILE_NAME)
-BUSY_TEXT: str = "Transfers are in the queue. Their notes are needed until they are done, so this can be cleaned up once the queue is empty."
-NOT_REMOVED_TEXT: str = "{path} could not be removed: {reason}"
-PASSWORDS_TEXT: str = "The password store could not be reached for {names}, so the saved connections were kept; you can try again later."
+BUSY_TEXT: str = _("Transfers are in the queue. Their notes are needed until they are done, so this can be cleaned up once the queue is empty.")
+NOT_REMOVED_TEXT: str = _("{path} could not be removed: {reason}")
+PASSWORDS_TEXT: str = _("The password store could not be reached for {names}, so the saved connections were kept; you can try again later.")
 
 
 @dataclass(frozen=True)
@@ -120,13 +122,13 @@ def stored_kinds(edits_in_use: Iterable[str], transfers_queued: bool) -> list[St
     log_files = _logs()
     scheme_files = _schemes()
     return [
-        StoredKind(CONNECTIONS, "Saved connections", f"{len(names)} connections, with their passwords in the password store", tuple(connection_files), _size(connection_files), names),
-        StoredKind(TRUST, "Trusted servers", "The host keys and certificates you said yes to", tuple(trust_files), _size(trust_files)),
-        StoredKind(BOOKMARKS, "Bookmarks and location profiles", "Also the paths typed in Open folder", tuple(bookmark_files), _size(bookmark_files)),
-        StoredKind(SETTINGS, "Window places and settings", "The sizes and places of the windows, and every setting", tuple(settings_files), _size(settings_files)),
-        StoredKind(NOTES, "Notes of unfinished transfers and leftover edit copies", "What lets a transfer go on later, and copies of server files edited earlier", tuple(note_files), _size(note_files), busy=BUSY_TEXT if transfers_queued else ""),
-        StoredKind(LOGS, "Session logs", "What was asked of the servers and what they answered", tuple(log_files), _size(log_files)),
-        StoredKind(SCHEMES, "Terminal colour schemes", "The colours of the terminal for connections with a colour", tuple(scheme_files), _size(scheme_files)),
+        StoredKind(CONNECTIONS, _("Saved connections"), Plural("{count} connection, with its password in the password store", "{count} connections, with their passwords in the password store").of(len(names)).format(count=len(names)), tuple(connection_files), _size(connection_files), names),
+        StoredKind(TRUST, _("Trusted servers"), _("The host keys and certificates you said yes to"), tuple(trust_files), _size(trust_files)),
+        StoredKind(BOOKMARKS, _("Bookmarks and location profiles"), _("Also the paths typed in Open folder"), tuple(bookmark_files), _size(bookmark_files)),
+        StoredKind(SETTINGS, _("Window places and settings"), _("The sizes and places of the windows, and every setting"), tuple(settings_files), _size(settings_files)),
+        StoredKind(NOTES, _("Notes of unfinished transfers and leftover edit copies"), _("What lets a transfer go on later, and copies of server files edited earlier"), tuple(note_files), _size(note_files), busy=BUSY_TEXT if transfers_queued else ""),
+        StoredKind(LOGS, _("Session logs"), _("What was asked of the servers and what they answered"), tuple(log_files), _size(log_files)),
+        StoredKind(SCHEMES, _("Terminal colour schemes"), _("The colours of the terminal for connections with a colour"), tuple(scheme_files), _size(scheme_files)),
     ]
 
 

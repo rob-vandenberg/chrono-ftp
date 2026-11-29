@@ -6,23 +6,25 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QPushButton,
 
 from chrono_ftp.core.addresses import EXAMPLE, Address, read_address, understood
 from chrono_ftp.ui.plaintext import plain_label, told, wrapped
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "addressdialog.py 0.0.47"
+__version__ = "addressdialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Review round 10: the help line asks only for %2F in a password, because an @ in a folder needs nothing (FJ-11)
 # v0.0.47: Review round 9: under the field stands what Chrono FTP has read from the address, changing as the person types, so nothing is
 #          understood behind their back and they see a password they meant as a server before they press Open (FJ-11)
 # v0.0.47: Initial: Open an Address… and the address shown after Copy the Address (FJ-11, FJ-12)
 
-WINDOW_TITLE: str = "Open an Address"
-ASK_TEXT: str = f"Paste the address of a server, for example\n{EXAMPLE}\nA slash in a password is written %2F."
-FIELD_TIP: str = "The address opens as a tab. It is not saved in your connection list."
-OPEN_TEXT: str = "Open"
-NOTHING_YET_TEXT: str = "Paste an address first."
-COPIED_TITLE: str = "Copy the Address"
-COPIED_TEXT: str = "This address is on your clipboard now:"
+WINDOW_TITLE: str = _("Open an Address")
+ASK_TEXT: str = _("Paste the address of a server, for example\n{example}\nA slash in a password is written %2F.").format(example=EXAMPLE)
+FIELD_TIP: str = _("The address opens as a tab. It is not saved in your connection list.")
+OPEN_TEXT: str = _("Open")
+NOTHING_YET_TEXT: str = _("Paste an address first.")
+COPIED_TITLE: str = _("Copy the Address")
+COPIED_TEXT: str = _("This address is on your clipboard now:")
 
 
 class OpenAddressDialog(QDialog):

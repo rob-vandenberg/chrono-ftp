@@ -4,11 +4,13 @@ from dataclasses import dataclass
 
 from chrono_ftp.connections.base import RemoteConnection, RemoteEntry
 from chrono_ftp.engine import commands, rights
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "properties.py 0.0.37"
+__version__ = "properties.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.37: Initial: one view of several files, where a field that differs says so; the names of users and groups, from the server's
 #          own lists where a shell exists, else from the names seen in listings (D-060); the server's lists within 10 seconds;
 #          the lists only suggest, any name of valid form goes
@@ -44,10 +46,10 @@ class Summary:
 
 def kind_of(entry: RemoteEntry) -> str:
     if entry.is_link:
-        return "Link to a folder" if entry.is_folder else "Link"
+        return _("Link to a folder") if entry.is_folder else _("Link")
     if entry.special:
-        return "Special file (a pipe, socket or device)"
-    return "Folder" if entry.is_folder else "File"
+        return _("Special file (a pipe, socket or device)")
+    return _("Folder") if entry.is_folder else _("File")
 
 
 def _one[T](values: list[T]) -> T | None:
@@ -59,7 +61,7 @@ def summary(entries: list[RemoteEntry]) -> Summary:
     links = sum(1 for entry in entries if entry.is_link)
     files = len(entries) - folders
     kinds = {kind_of(entry) for entry in entries}
-    kind = kinds.pop() if len(kinds) == 1 else "Files and folders" if files and folders else "Files"
+    kind = kinds.pop() if len(kinds) == 1 else _("Files and folders") if files and folders else _("Files")
     file_entries = [entry for entry in entries if not entry.is_folder]
     size = sum(entry.size for entry in file_entries) if all(entry.size_known for entry in file_entries) else None
     dates = [entry.modified for entry in entries]

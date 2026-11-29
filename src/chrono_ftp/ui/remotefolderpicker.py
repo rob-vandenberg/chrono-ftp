@@ -9,11 +9,13 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QListWidget, QL
 
 from chrono_ftp.connections.base import RemoteEntry, joined, parent_of, shown_name
 from chrono_ftp.ui.plaintext import box_text, fitting, fitting_words, plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "remotefolderpicker.py 0.0.12"
+__version__ = "remotefolderpicker.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.12: Initial: the folders of the server, opened with a double click; the one shown is chosen, and Choose is greyed while no
 #          folder is shown (loading, or the connection lost); a folder that isn't there starts the picker at the nearest one above
 #          names are shown as written, never read as HTML
@@ -24,14 +26,14 @@ __version__ = "remotefolderpicker.py 0.0.12"
 #          takes the highlighted folder, else the one shown, and says which, and that nothing is sent yet; Enter in the list opens the
 #          highlighted folder, as a key acts on the part that has the focus
 
-WINDOW_TITLE: str = "Folder on the server"
+WINDOW_TITLE: str = _("Folder on the server")
 UP_TEXT: str = ".."
-LOADING_TEXT: str = "Reading the folder…"
-CHOOSE_TEXT: str = "Take {folder} as the target; nothing is sent yet"
-WAIT_TEXT: str = "Wait until the folder is shown"
-LIST_TEXT: str = "Double-click a folder, or press Enter, to open it; Choose takes the folder that is highlighted"
-NOTHING_TO_CHOOSE_TEXT: str = "No folder is shown to choose: {reason}"
-INSTEAD_TEXT: str = "Shown instead of {folder}, which can't be read: {reason}"
+LOADING_TEXT: str = _("Reading the folder…")
+CHOOSE_TEXT: str = _("Take {folder} as the target; nothing is sent yet")
+WAIT_TEXT: str = _("Wait until the folder is shown")
+LIST_TEXT: str = _("Double-click a folder, or press Enter, to open it; Choose takes the folder that is highlighted")
+NOTHING_TO_CHOOSE_TEXT: str = _("No folder is shown to choose: {reason}")
+INSTEAD_TEXT: str = _("Shown instead of {folder}, which can't be read: {reason}")
 Failed = Callable[[str, bool], None]  # why a folder could not be shown, and whether that is because it is not there
 Load = Callable[[str, Callable[[list[RemoteEntry]], None], Failed], None]  # a folder, then what it holds or why it failed
 
@@ -70,7 +72,7 @@ class RemoteFolderPicker(QDialog):
         choose = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         assert choose is not None
         self.choose = choose
-        self.choose.setText("Choose")
+        self.choose.setText(_("Choose"))
         layout = QVBoxLayout(self)
         layout.addWidget(self.place)
         layout.addWidget(self.folders, 1)

@@ -11,11 +11,13 @@ from chrono_ftp.engine.browsing import typed_local_path
 from chrono_ftp.ui.sidebar import FolderHistory, NavigationBar, SideStatus, action_bar, button_row
 from chrono_ftp.ui.filelist import FROM_LOCAL, FROM_REMOTE, LOCAL_COLUMN_COUNT, FileList, status_text
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "localside.py 0.0.57"
+__version__ = "localside.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: Two spellings of one folder are one folder: the tree's own spelling, which on Windows may differ in case, no longer
 #          moves the side or adds a step to its history (D-107)
 # v0.0.57: The home folder is the one the rest of the program uses (Path.home), not a second answer from Qt (D-107)
@@ -35,8 +37,8 @@ __version__ = "localside.py 0.0.57"
 # v0.0.5: Several entries can be selected; the folder shown is told to the window
 # v0.0.3: Initial: the left side, always this computer: folder tree and file list, neutral (OR-1, OR-2, D-019)
 
-NO_ACCESS_TEXT: str = "no access"
-PATH_TIP: str = "This computer. Click a folder to open it; click the empty part, or press Ctrl+L, to type a path."
+NO_ACCESS_TEXT: str = _("no access")
+PATH_TIP: str = _("This computer. Click a folder to open it; click the empty part, or press Ctrl+L, to type a path.")
 TREE_WIDTH: int = 180
 LIST_WIDTH: int = 420
 SETTLE_MILLISECONDS: int = 150  # a copy into this folder changes it thousands of times: it is read once things settle

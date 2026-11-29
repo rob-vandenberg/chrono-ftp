@@ -17,12 +17,13 @@ from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.sshsettings import FoundServer, read_settings
 from chrono_ftp.ui.connectionlist import ALL_THERE_TEXT, IMPORT_SSH_TEXT, NONE_IN_FILE_TEXT, NO_SSH_FILE_TEXT, NO_SSH_SERVER_TEXT, SSH_UNREADABLE_TEXT, ConnectionList
 from chrono_ftp.ui.plaintext import plain_of
-from chrono_ftp.ui.sshimportdialog import NONE_CAN_TEXTS, SshImportDialog
+from chrono_ftp.ui.sshimportdialog import NONE_CAN_TEXTS, ONE_CANT_TEXT, SshImportDialog
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sshimport.py 0.0.57"
+__version__ = "test_ui_sshimport.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: A sentence with a number is read through its forms for one and for more (D-112)
 # v0.0.57: The key file is a file of this computer and is written its way
 # v0.0.53: The server that cannot come over is one with a key on a smart card: a way in through another server now does come over (FJ-04, FK-04)
 # v0.0.47: Review round 3: the three reasons nothing was added, and an import that can't be written (FJ-08, FJ-14)
@@ -220,13 +221,13 @@ def test_nothing_is_written_into_the_ssh_settings(qtbot: QtBot, tmp_path: Path, 
 def test_add_says_the_true_reason_where_no_server_can_come_over(qtbot: QtBot, tmp_path: Path) -> None:
     one = dialog_for(qtbot, read_settings(settings_folder(tmp_path, "Include config.d/*\nHost shop\n  HostName shop.example.com\n")).servers)
     assert not one.add_button.isEnabled()
-    assert one.add_button.toolTip() == NONE_CAN_TEXTS[0] and "This server" in NONE_CAN_TEXTS[0]  # it reads right for one server too
+    assert one.add_button.toolTip() == ONE_CANT_TEXT and "This server" in ONE_CANT_TEXT  # it reads right for one server too
     more = tmp_path / "more" / ".ssh"
     more.mkdir(parents=True)
     (more / "config").write_text("Include config.d/*\nHost shop\n  HostName shop.example.com\nHost other\n", encoding="utf-8")
     many = dialog_for(qtbot, read_settings(more).servers)
-    assert many.add_button.toolTip() == NONE_CAN_TEXTS[1] and "None of these servers" in NONE_CAN_TEXTS[1]
-    for said in NONE_CAN_TEXTS:  # the word a person uses for bringing connections in, and no promise of a version (OR-23)
+    assert many.add_button.toolTip() == NONE_CAN_TEXTS.of(2).format(count=2) and "None of these 2 servers" in many.add_button.toolTip()
+    for said in (ONE_CANT_TEXT, NONE_CAN_TEXTS.one, NONE_CAN_TEXTS.many):  # the word a person uses for bringing connections in, and no promise of a version (OR-23)
         assert "added" in said and "come over" not in said and "yet" not in said
 
 

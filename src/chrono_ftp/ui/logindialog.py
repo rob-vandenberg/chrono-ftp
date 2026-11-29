@@ -2,16 +2,18 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel, QL
 
 from chrono_ftp.ui.passwordeye import PasswordEye
 from chrono_ftp.ui.plaintext import plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "logindialog.py 0.0.21"
+__version__ = "logindialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.21: An eye in the password field while it holds typed text
 # v0.0.12: The name of the connection is shown as written, never read as HTML
 # v0.0.8: Initial: user and password in one window; the cursor stands where the person has to type (D-040)
 
-WINDOW_TITLE: str = "Log in"
+WINDOW_TITLE: str = _("Log in")
 WIDTH: int = 440
 MARGIN: int = 20
 ROW_GAP: int = 12
@@ -32,9 +34,9 @@ class LoginDialog(QDialog):
         form.setVerticalSpacing(ROW_GAP)
         form.setHorizontalSpacing(ROW_GAP)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
-        form.addRow("User", self.user)
+        form.addRow(_("User"), self.user)
         if password_shown:
-            form.addRow("Password", self.password)
+            form.addRow(_("Password"), self.password)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)

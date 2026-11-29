@@ -5,15 +5,17 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QLineEdit
 
 from chrono_ftp.ui.icons import icon
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "passwordeye.py 0.0.21"
+__version__ = "passwordeye.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.21: Initial: the eye shows only while the field holds typed text; an emptied field hides the password again
 
-SHOW_TEXT: str = "Show password"
-HIDE_TEXT: str = "Hide password"
+SHOW_TEXT: str = _("Show password")
+HIDE_TEXT: str = _("Hide password")
 
 
 class PasswordEye(QObject):

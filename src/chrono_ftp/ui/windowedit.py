@@ -16,11 +16,13 @@ from chrono_ftp.transfers.queue import Job, State
 from chrono_ftp.ui.session import EditedFile, is_at_or_below, login_of, no_progress, same_server, Session
 from chrono_ftp.ui.windowbase import EDIT_WAIT_TRIES, NOT_OPENABLE_TEXT, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import asked, box_text, fitting, told, wrapped
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowedit.py 0.0.41"
+__version__ = "windowedit.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: A save goes byte for byte under its own name, whatever the transfer settings say of masks, text and names (FD-01 to FD-03)
 # v0.0.38: The name of the edit folders comes from engine/cleanup.py, which finds the leftover ones (FP-04); a double-click on a
 #          server file reaches Edit through windowprogram.py, which knows what the double-click does (FP-01)
@@ -55,9 +57,9 @@ class EditPart(WindowBase):
         others = [fitting(shown_name(self.edited[copy].name), self) for copy in known if not self.edited[copy].pending]
         lines: list[str] = []
         if waiting:
-            lines.append(f"Saved, but not on the server yet. Your copy stays here:\n{chr(10).join(wrapped(copy, self) for copy in waiting)}")
+            lines.append(_("Saved, but not on the server yet. Your copy stays here:\n{paths}").format(paths="\n".join(wrapped(copy, self) for copy in waiting)))
         if others:
-            lines.append(f"Open for editing: {', '.join(others)}. What you save after this no longer goes to the server.")
+            lines.append(_("Open for editing: {names}. What you save after this no longer goes to the server.").format(names=", ".join(others)))
         return "\n\n".join(lines) + "\n\n"
 
     @override
@@ -112,7 +114,7 @@ class EditPart(WindowBase):
                     self._open_local_file(already)
                     return
                 self._forget_edits([already])  # all of it reached the server, and the file may have changed there since
-                self.status.showMessage(f"Fresh copy of {shown_name(name)} opened. A window with the earlier copy no longer sends to the server")
+                self.status.showMessage(_("Fresh copy of {name} opened. A window with the earlier copy no longer sends to the server").format(name=shown_name(name)))
             self.edited[copy] = EditedFile(session, folder, name)
             self.edit_watcher.addPath(copy)
             self._open_local_file(copy)
@@ -141,7 +143,7 @@ class EditPart(WindowBase):
                 if edited.waited < EDIT_WAIT_TRIES:
                     self.edit_settle.start()  # a program that saves by moving the old file away: the new one comes in a moment
                 else:
-                    self.status.showMessage(f"The copy of {shown_name(edited.name)} is gone, so nothing more goes to the server")
+                    self.status.showMessage(_("The copy of {name} is gone, so nothing more goes to the server").format(name=shown_name(edited.name)))
                     self._forget_edits([copy])
                 continue
             edited.waited = 0
@@ -155,9 +157,9 @@ class EditPart(WindowBase):
                 options = replace(plain(self.settings.transfer_options), ask_before_replacing=False, only_newer=False, set_rights=False)  # byte for byte, never left out by a mask
                 edited.job = self._add_job(edited.session, copy, edited.folder, True, edited.name, options, by_itself=True)  # a save never waits to be started
                 edited.last_job = edited.job
-                self.status.showMessage(f"Sending {shown_name(edited.name)} back to the server")
+                self.status.showMessage(_("Sending {name} back to the server").format(name=shown_name(edited.name)))
             else:
-                self.status.showMessage(f"{shown_name(edited.name)} goes to the server when the connection is back")
+                self.status.showMessage(_("{name} goes to the server when the connection is back").format(name=shown_name(edited.name)))
 
     @override
     def _stop_editing(self, session: Session, folder: str, names: list[str]) -> None:
@@ -172,7 +174,7 @@ class EditPart(WindowBase):
             text = self._edits_text(gone)
             detail = self._unsent_paths(gone)
             self._forget_edits(gone)
-            told(self, WINDOW_TITLE, f"This file changed its place on the server, so saving no longer sends it there.\n\n{text}".strip(), detail)
+            told(self, WINDOW_TITLE, (_("This file changed its place on the server, so saving no longer sends it there.") + "\n\n" + text).strip(), detail)
 
     @override
     def _gone_and_refresh(self, session: Session, folder: str, names: list[str]) -> Callable[[object], None]:
@@ -211,9 +213,9 @@ class EditPart(WindowBase):
         if job.state == State.STOPPED:
             return
         name = fitting(shown_name(edited.name), self)
-        self.status.showMessage(f"{name} is not on the server yet")
+        self.status.showMessage(_("{name} is not on the server yet").format(name=name))
         copy = next(path for path, item in self.edited.items() if item is edited)
-        text = f"{name} could not go to the server: {shown_name(job.message)}\n\nYour changes are kept here:\n{wrapped(copy, self)}\n\nTry again now?"
+        text = _("{name} could not go to the server: {reason}\n\nYour changes are kept here:\n{path}\n\nTry again now?").format(name=name, reason=shown_name(job.message), path=wrapped(copy, self))
         if asked(self, WINDOW_TITLE, text, copy):  # the path also whole, to copy, in the details
             edited.held = False
             self._send_edited_files()

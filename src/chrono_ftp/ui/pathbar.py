@@ -11,11 +11,13 @@ from chrono_ftp.connections.base import shown_name
 from chrono_ftp.core import colours
 from chrono_ftp.ui import icons
 from chrono_ftp.ui.menus import open_menu
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "pathbar.py 0.0.54"
+__version__ = "pathbar.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: The separator between the parts is the one of the side shown: this computer's own on the left, always "/" on the right (FW-05)
 # v0.0.41: The active filter of a side shows next to its path: a click changes it, the button beside it clears it (FD-06)
 # v0.0.40: The field has a drop-down of the folders above the one shown, from its arrow or Alt+Down; a folder chosen there opens (FG-16)
@@ -28,10 +30,10 @@ ELLIPSIS: str = "…"
 SEPARATOR: str = "/"  # the standard: a server's path, which is always a POSIX one (OR-1)
 PADDING: int = 6  # room at both ends of the row
 GAP: int = 2  # room around a separator
-PARENTS_TIP: str = "The folders above this one (Alt+Down)"
-FILTER_TEXT: str = "Filter: {mask}"
-FILTER_TIP: str = "Only the files that fit {mask} are shown; folders always are. Click to change the filter."
-CLEAR_FILTER_TIP: str = "Clear the filter: show every file again"
+PARENTS_TIP: str = _("The folders above this one (Alt+Down)")
+FILTER_TEXT: str = _("Filter: {mask}")
+FILTER_TIP: str = _("Only the files that fit {mask} are shown; folders always are. Click to change the filter.")
+CLEAR_FILTER_TIP: str = _("Clear the filter: show every file again")
 LONGEST_SHOWN_MASK: int = 30  # a longer mask is shortened next to the path; its hover text has it whole
 KEPT_TYPING: tuple[Qt.FocusReason, ...] = (Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason)  # another window or a menu: the typing waits
 

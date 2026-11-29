@@ -12,11 +12,13 @@ from chrono_ftp.core.addresses import BAD_CHARACTER, EMPTY_PART, LEADING_DASH, N
 from chrono_ftp.core import platforms, sshoptions
 from chrono_ftp.core.connection import DEFAULT_PORTS, FOLDER_SEPARATOR, HIGHEST_PORT, LOWEST_PORT, SFTP, Connection
 from chrono_ftp.core.sshoptions import SshOptions
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshsettings.py 0.0.54"
+__version__ = "sshsettings.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: A setting that names a file comes out in the form this computer writes a path in (FW-02)
 # v0.0.53: The settings Chrono FTP could not follow before come over now that a connection carries SSH options: the way in through
 #          another server, a proxy command, a certificate, compression, the timeout, IPv4 or IPv6, the address to go out from, the
@@ -76,10 +78,10 @@ READ_KEYWORDS: frozenset[str] = frozenset(
 )  # every keyword Chrono FTP takes over; the others of the file are not its own and are left alone (FJ-04)
 MANY_WORDS_ALLOWED: frozenset[str] = frozenset({PROXY_COMMAND, REKEY_LIMIT})  # the two settings that are really more than one word
 KEYWORD_WORDS: dict[str, str] = {  # for a setting whose value is one of a few words, in the person's own words
-    COMPRESSION: "Whether it compresses",
-    FORWARD_AGENT: "Whether it passes your agent on",
-    QUESTIONS: "Whether it answers the server's own questions",
-    ADDRESS_FAMILY: "Whether it uses IPv4 or IPv6",
+    COMPRESSION: _("Whether it compresses"),
+    FORWARD_AGENT: _("Whether it passes your agent on"),
+    QUESTIONS: _("Whether it answers the server's own questions"),
+    ADDRESS_FAMILY: _("Whether it uses IPv4 or IPv6"),
 }
 CHANGING_MARKS: str = "+-^"  # a list of algorithms that starts with one of these only changes the list the person's SSH program has
 YES: str = "yes"
@@ -93,27 +95,27 @@ HELD_BACK: tuple[str, str] = ("\x01", "\x02")  # what %h and %p are held back as
 WILDCARDS: str = "*?"
 MOST_SERVERS: int = 500  # a file is input (OR-15): more servers than a person could ever have are left out
 LONGEST_VALUE: int = 4096
-BY_HAND: str = "You can make this connection by hand, with Name, Host, Port, User and Key file."  # what a person can do about a refusal
-THROUGH_SEVERAL: str = "Your settings reach this server through more than one server in a row, and Chrono FTP goes through one."
-JUMP_BEHIND_MORE: str = "Your settings reach this server through a server that is itself reached another way, and Chrono FTP goes through one, straight out."
-NOT_YES_OR_NO: str = "{what} is {said}, and that setting is either yes or no. " + BY_HAND
-NOT_A_FAMILY: str = "Whether it uses IPv4 or IPv6 is {said}, and that setting is any, IPv4 or IPv6. " + BY_HAND
-NOT_A_TIMEOUT: str = f"The timeout is {{said}}, and a timeout is a number of seconds from 1 to {sshoptions.LONGEST_TIMEOUT}. {BY_HAND}"
-NOT_A_REKEY: str = "When the keys are made again is {said}, which is no amount of data and no length of time. " + BY_HAND
-ANOTHER_AGENT: str = "Your settings take this server's keys from an agent of their own, and Chrono FTP asks the agent of your desktop."
-CHANGING_LIST: str = "{what} only changes the list your SSH program already has (it starts with {said}), and Chrono FTP has no such list of its own to change."
-ON_A_CARD: str = "Your settings take this server's key from a smart card, which Chrono FTP can't read."
-A_MARK: str = "{what} holds {said}, which your SSH program fills in itself and Chrono FTP doesn't know. " + BY_HAND
-ANOTHER_HOME: str = "{what} starts in another person's home folder ({said}), which Chrono FTP can't work out. " + BY_HAND
-NO_NAME: str = "{what} is no server name ({said}): {why}. " + BY_HAND
-ALIAS_NO_NAME: str = "Your settings call this server {said}, which is no server name: {why}."
-BRACKETS_HERE: str = "{what} stands between square brackets ({said}), which belong in an address and not here. Write it as {plain}."
-MORE_WORDS: str = "{what} holds more than one word ({said}), so which of them is meant can't be told. " + BY_HAND
-BAD_CHARACTERS: str = "{what} holds {which}, which can't be in it. " + BY_HAND
-BAD_IN_PATH: str = "{what} holds {which}, which can't be in the name of a file or a folder. " + BY_HAND
-TOO_LONG: str = "{what} is far longer than any setting a person writes, so Chrono FTP left it unread. " + BY_HAND
-UNREADABLE_SERVER: str = f"Chrono FTP could not read the settings of this server. {BY_HAND}"
-BAD_PORT: str = f"Its port is {{said}}, and a port is a number from {LOWEST_PORT} to {HIGHEST_PORT}. {BY_HAND}"
+BY_HAND: str = _("You can make this connection by hand, with Name, Host, Port, User and Key file.")  # what a person can do about a refusal
+THROUGH_SEVERAL: str = _("Your settings reach this server through more than one server in a row, and Chrono FTP goes through one.")
+JUMP_BEHIND_MORE: str = _("Your settings reach this server through a server that is itself reached another way, and Chrono FTP goes through one, straight out.")
+NOT_YES_OR_NO: str = _("{what} is {said}, and that setting is either yes or no. ") + BY_HAND
+NOT_A_FAMILY: str = _("Whether it uses IPv4 or IPv6 is {said}, and that setting is any, IPv4 or IPv6. ") + BY_HAND
+NOT_A_TIMEOUT: str = _("The timeout is {said}, and a timeout is a number of seconds from 1 to {most}. ").format(said="{said}", most=sshoptions.LONGEST_TIMEOUT) + BY_HAND
+NOT_A_REKEY: str = _("When the keys are made again is {said}, which is no amount of data and no length of time. ") + BY_HAND
+ANOTHER_AGENT: str = _("Your settings take this server's keys from an agent of their own, and Chrono FTP asks the agent of your desktop.")
+CHANGING_LIST: str = _("{what} only changes the list your SSH program already has (it starts with {said}), and Chrono FTP has no such list of its own to change.")
+ON_A_CARD: str = _("Your settings take this server's key from a smart card, which Chrono FTP can't read.")
+A_MARK: str = _("{what} holds {said}, which your SSH program fills in itself and Chrono FTP doesn't know. ") + BY_HAND
+ANOTHER_HOME: str = _("{what} starts in another person's home folder ({said}), which Chrono FTP can't work out. ") + BY_HAND
+NO_NAME: str = _("{what} is no server name ({said}): {why}. ") + BY_HAND
+ALIAS_NO_NAME: str = _("Your settings call this server {said}, which is no server name: {why}.")
+BRACKETS_HERE: str = _("{what} stands between square brackets ({said}), which belong in an address and not here. Write it as {plain}.")
+MORE_WORDS: str = _("{what} holds more than one word ({said}), so which of them is meant can't be told. ") + BY_HAND
+BAD_CHARACTERS: str = _("{what} holds {which}, which can't be in it. ") + BY_HAND
+BAD_IN_PATH: str = _("{what} holds {which}, which can't be in the name of a file or a folder. ") + BY_HAND
+TOO_LONG: str = _("{what} is far longer than any setting a person writes, so Chrono FTP left it unread. ") + BY_HAND
+UNREADABLE_SERVER: str = _("Chrono FTP could not read the settings of this server. ") + BY_HAND
+BAD_PORT: str = _("Its port is {said}, and a port is a number from {lowest} to {highest}. ").format(said="{said}", lowest=LOWEST_PORT, highest=HIGHEST_PORT) + BY_HAND
 SHORT_HAND: re.Pattern[str] = re.compile(r"%.|\$\{?[A-Za-z_][A-Za-z_0-9]*\}?")  # what a settings file writes for what it fills in itself
 PERCENT_KEPT: str = "\x00"  # what two percent signs stand for while the others are worked out; it goes back to one percent at the end
 OFF: str = "none"  # the value that says a setting is not in use, as OpenSSH reads it
@@ -122,31 +124,31 @@ STANDS_AT_DEFAULT: frozenset[str] = frozenset({"default", OFF})  # the two words
 NO_FILE: str = "no file"  # there is no settings file at all
 UNREADABLE: str = "unreadable"  # there is one, and it could not be read
 READ: str = "read"  # it was read
-IN_A_CASE: str = "Your settings change in certain cases only, and Chrono FTP can't tell when, so nothing from this file is taken over."
-FROM_ANOTHER_FILE: str = "Your settings pull in another file, which Chrono FTP doesn't read, so nothing from this file is taken over."
+IN_A_CASE: str = _("Your settings change in certain cases only, and Chrono FTP can't tell when, so nothing from this file is taken over.")
+FROM_ANOTHER_FILE: str = _("Your settings pull in another file, which Chrono FTP doesn't read, so nothing from this file is taken over.")
 WHAT: dict[str, str] = {  # in the person's own words
-    HOST_NAME: "The server it reaches",
-    USER: "The user name",
-    KEY_FILE: "The key file",
-    PORT: "Its port",
-    PROXY_JUMP: "The server it goes through",
-    PROXY_COMMAND: "The proxy command",
-    CERTIFICATE_FILE: "The certificate file",
-    BIND_ADDRESS: "The address it goes out from",
-    CONNECT_TIMEOUT: "The timeout",
-    CIPHERS: "The list of ciphers",
-    KEY_EXCHANGE: "The list of key exchanges",
-    MACS: "The list of MACs",
-    HOST_KEY_TYPES: "The list of host key types",
-    REKEY_LIMIT: "When keys are made again",
+    HOST_NAME: _("The server it reaches"),
+    USER: _("The user name"),
+    KEY_FILE: _("The key file"),
+    PORT: _("Its port"),
+    PROXY_JUMP: _("The server it goes through"),
+    PROXY_COMMAND: _("The proxy command"),
+    CERTIFICATE_FILE: _("The certificate file"),
+    BIND_ADDRESS: _("The address it goes out from"),
+    CONNECT_TIMEOUT: _("The timeout"),
+    CIPHERS: _("The list of ciphers"),
+    KEY_EXCHANGE: _("The list of key exchanges"),
+    MACS: _("The list of MACs"),
+    HOST_KEY_TYPES: _("The list of host key types"),
+    REKEY_LIMIT: _("When keys are made again"),
 }
 WHY: dict[str, str] = {  # why a name is no server name, in the person's own words, as core/addresses.py tells the causes apart
-    NO_HOST: "it is empty",
-    BAD_CHARACTER: "a name holds letters, digits, dots, hyphens and underscores, and this holds {which}",
-    LEADING_DASH: "no server name starts with a hyphen",
-    EMPTY_PART: "a name has something between every two dots, and never ends with one",
-    TOO_LONG_NAME: "it is longer than a name can be",
-    NO_NUMBER: "it is no network address either",
+    NO_HOST: _("it is empty"),
+    BAD_CHARACTER: _("a name holds letters, digits, dots, hyphens and underscores, and this holds {which}"),
+    LEADING_DASH: _("no server name starts with a hyphen"),
+    EMPTY_PART: _("a name has something between every two dots, and never ends with one"),
+    TOO_LONG_NAME: _("it is longer than a name can be"),
+    NO_NUMBER: _("it is no network address either"),
 }
 REFUSING: dict[str, str] = {  # a keyword that changes what a login does, in a way Chrono FTP can't follow (FJ-09)
     "pkcs11provider": ON_A_CARD,

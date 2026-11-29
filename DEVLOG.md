@@ -682,3 +682,16 @@ the tab's edges. Its page still had `setContentsMargins(0, 0, 0, 0)` from 0.0.20
 splitter and the window's own margin gave them room; 0.0.53 put them on a tab, and the line stayed. It is gone, and a test
 compares the Connection tab with the tab beside it. One value removed, so no reviewers (G-9); the related tests ran on
 Linux and Windows.
+
+## 0.0.60 (2026-11-29): language support
+
+Every text the person sees is marked with `_()`, 1,620 texts in about 95 files, and `core/language.py` gives them in the
+language named in `settings.json`, loaded at the first text asked for, so module constants follow too; no file, a broken
+one or a bad code gives US English. A sentence with a number is a `Plural`, through ngettext; sentences glued from pieces
+(`counted()`, `was()`, "is gone"/"are gone", the delete question, the transfer heading, the overwrite question) became
+whole sentences, and where two numbers decided one sentence it became two. Qt's own words load from `qtbase_<code>.qm`;
+both builds carry those files. `packaging/update_translations.sh` makes `src/chrono_ftp/translations/chrono-ftp.pot`.
+The reference program's name stays out of the template. Two review rounds: round 1 found a glued phrase in Properties and
+the template one fix behind, both fixed; round 2 found nothing. Linux tests pass. The Windows run was stopped by the owner
+as not needed for texts; the Windows setup was not built.
+

@@ -30,9 +30,10 @@ from tests.fakeservers import ssh_server
 from tests.ui.test_ui_sessions import GREEN, MAGENTA, connected, settled_tab, ssh_settings, transfer_window_accepted, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_paste.py 0.0.45"
+__version__ = "test_ui_paste.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: An abort says what was copied and what was not in a sentence each (D-112)
 # v0.0.45: Initial: Ctrl+C and Ctrl+V between the tabs: upload, download, the server's own copy, the way through this computer, a
 #          pasted path, and what is greyed with its reason (FI-03)
 
@@ -158,7 +159,7 @@ def test_a_paste_within_one_server_can_be_aborted_from_its_own_button(qtbot: QtB
         held.set()
         qtbot.waitUntil(lambda: not dialog.running)
         assert copies == ["/file0.txt"]  # it ended after the one it was busy with
-        assert dialog.status.text() == "Aborted: 1 of 5 was copied, and 4 were not. What was done stays done."
+        assert dialog.status.text() == "Aborted: 1 of 5 was copied. 4 were not; what was done stays done."
         dialog.close()
 
 
@@ -409,7 +410,7 @@ def test_the_start_button_reads_abort_while_the_copy_runs_and_closing_stops_it(q
         dialog.start_button.click()  # Abort
         held.set()
         qtbot.waitUntil(lambda: not dialog.running)
-        assert dialog.status.text() == "Aborted: 1 of 6 was copied, and 5 were not. What was done stays done."  # it ends after the file it is busy with
+        assert dialog.status.text() == "Aborted: 1 of 6 was copied. 5 were not; what was done stays done."  # it ends after the file it is busy with
         assert sorted(path.name for path in there.iterdir()) == ["file0.txt"]
         dialog.close()
 

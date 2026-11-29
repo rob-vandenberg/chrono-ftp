@@ -10,11 +10,13 @@ from dataclasses import dataclass
 from typing import cast
 
 from chrono_ftp.core.errors import ChronoFtpError
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "updatecheck.py 0.0.38"
+__version__ = "updatecheck.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Initial: the newest version tag on GitHub against the running version, through the public API with a neutral User-Agent; a
 #          failure is said calmly (FP-06, D-068)
 
@@ -26,11 +28,11 @@ HEADERS: dict[str, str] = {"User-Agent": "chrono-ftp-update-check", "Accept": "a
 SECONDS: float = 15.0
 MOST_BYTES: int = 2 * 1024 * 1024  # an answer is input: more than this is no list of tags
 MOST_PAGES: int = 10
-NO_ADDRESS_TEXT: str = "Chrono FTP does not know where its repository is, so it can't check for a newer version."
-NOT_REACHED_TEXT: str = "GitHub could not be reached just now, so the check did not finish. You can try again later."
-REFUSED_TEXT: str = "GitHub did not answer the check just now ({reason}). You can try again later."
-ODD_ANSWER_TEXT: str = "GitHub's answer could not be read, so the check did not finish. You can try again later."
-NO_TAGS_TEXT: str = "GitHub lists no released version of Chrono FTP yet."
+NO_ADDRESS_TEXT: str = _("Chrono FTP does not know where its repository is, so it can't check for a newer version.")
+NOT_REACHED_TEXT: str = _("GitHub could not be reached just now, so the check did not finish. You can try again later.")
+REFUSED_TEXT: str = _("GitHub did not answer the check just now ({reason}). You can try again later.")
+ODD_ANSWER_TEXT: str = _("GitHub's answer could not be read, so the check did not finish. You can try again later.")
+NO_TAGS_TEXT: str = _("GitHub lists no released version of Chrono FTP yet.")
 Fetch = Callable[[str], tuple[bytes, str]]  # an address gives the body of the answer and its Link header
 
 

@@ -9,17 +9,19 @@ from dataclasses import dataclass
 from chrono_ftp.connections.base import KeepGoing, RemoteConnection, RemoteEntry, joined
 from chrono_ftp.core.errors import LocalReadFailed
 from chrono_ftp.core.masks import matches
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "thumbnails.py 0.0.39"
+__version__ = "thumbnails.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.39: Initial: the files of the view that get a thumbnail, the key a thumbnail is kept under, and a file read into memory on this
 #          computer or on a server, stopped when told (FQ-02, D-070)
 
 MEGABYTE: int = 1024 * 1024
 BLOCK: int = 64 * 1024
-NOT_READ_TEXT: str = "This file could not be read: {reason}"
+NOT_READ_TEXT: str = _("This file could not be read: {reason}")
 
 
 @dataclass(frozen=True)
@@ -63,7 +65,7 @@ def read_local(path: str, most: int, keep_going: KeepGoing) -> bytes | None:
                     return b"".join(parts)
                 got += len(block)
                 if got > most:
-                    raise LocalReadFailed(NOT_READ_TEXT.format(reason="larger than the limit"))
+                    raise LocalReadFailed(NOT_READ_TEXT.format(reason=_("larger than the limit")))
                 parts.append(block)
     except OSError as error:
         raise LocalReadFailed(NOT_READ_TEXT.format(reason=error.strerror or error)) from error

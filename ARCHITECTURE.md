@@ -15,7 +15,7 @@ All code lives in the package `chrono_ftp` (src layout: `src/chrono_ftp/`).
 
 | Module | Responsibility |
 |---|---|
-| `core` | Pure data model: Connection, remote file entry, capabilities, error types, colours (`core/colours.py`), the thin door to the credential store, the transfer options (`core/transferoptions.py`), addresses (`core/addresses.py`) and the SSH settings of this computer, which are only ever read (`core/sshsettings.py`). No other I/O. |
+| `core` | Pure data model: Connection, remote file entry, capabilities, error types, colours (`core/colours.py`), the thin door to the credential store, the transfer options (`core/transferoptions.py`), addresses (`core/addresses.py`), the language every text is shown in (`core/language.py`) and the SSH settings of this computer, which are only ever read (`core/sshsettings.py`). No other I/O. |
 | `config` | The connection list (`~/.config/chrono-ftp/connections.json`), the one-time import of a session list, the settings, the notes of part files, aside copies and appends (`config/parts.py`), the bookmarks, location profiles and typed paths (`config/bookmarks.py`, `~/.config/chrono-ftp/bookmarks.json`), and the workspaces (`config/workspaces.py`, `~/.config/chrono-ftp/workspaces.json`). |
 | `connections` | The common connection layer (`base.py`), its two implementations (`ssh.py`, `ftp.py`), capability detection, and the servers the person trusted (`trust.py`). |
 | `transfers` | The transfer queue (`queue.py`), which job may start (`schedule.py`), and its two ways: `rsync` (`rsyncway.py`) and file by file over SFTP or FTP (`filebyfile.py`), with a large file in parts (`split.py`); a job and its progress (`job.py`); the overwrite question's answers and what a connection can do (`options.py`). |
@@ -265,3 +265,16 @@ The modules of block FJ, one line each:
 11. `ui/session.py`: `may_keep`, the one question every writer asks before anything is written under a tab's name; a tab opened from an address answers no (D-103, OR-19).
 12. `ui/windowtabs.py`: a tab per connection of a folder, the tab of a pasted address, and the rename carried into the settings and the workspaces (D-101, D-103).
 13. `ui/windowselection.py`: Copy the Address of the file or folder under the cursor on the server (D-103).
+
+
+## 19. Language support (version 0.0.60)
+
+Every text the person sees can come in another language (D-112). The pieces, one line each:
+
+1. `core/language.py`: the one module that knows the language. `_()` gives a text in it, `Plural(one, many).of(count)` the form of a sentence for a number (ngettext), `N_()` marks a value that is also kept or compared (the state of a transfer) and is translated with `_()` where it is shown. The chosen language is read from `settings.json` and its translation loaded the first time any text is asked for, so the named text constants of every module, made when the module loads, come out in it too. No file, a broken one or a bad code gives US English.
+2. `src/chrono_ftp/translations/`: `chrono-ftp.pot`, every text in US English (the base of every translation); `<code>.po` per language, edited in PoEdit, with the `<code>.mo` PoEdit compiles beside it, which is the only one the program reads. US English needs no file. The folder is package data, found from source and shipped in both builds.
+3. `packaging/update_translations.sh`: makes the template from the code with xgettext (keywords `_`, `N_`, `ngettext:1,2`, `Plural:1,2`), merges new texts into every `.po` and compiles each.
+4. `ui/__init__.py`: Qt's own words (Yes, No, Cancel) from Qt's own translations, `qtbase_<code>.qm`, the language of a country falling back to its language; the builds put those files in the program folder.
+5. `config/settings.py`: the setting `language`, checked on load; the field to choose it is on Settings, General (version 0.0.61).
+
+What is never translated: addresses, commands for a server or this computer, key names, stored values, file names the program makes, colours, and the session log, which a technician reads.

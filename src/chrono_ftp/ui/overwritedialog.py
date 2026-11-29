@@ -8,11 +8,13 @@ from chrono_ftp.connections.base import safe_name, shown_name
 from chrono_ftp.transfers.options import KIND_UNKNOWN, NO_CUT, SIZE_UNKNOWN, TEXT_NO_APPEND, Answer, Choice, Conflict
 from chrono_ftp.ui.filelist import date_text, size_text
 from chrono_ftp.ui.plaintext import box_text, fitting, plain_label
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "overwritedialog.py 0.0.45"
+__version__ = "overwritedialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: The same question for a copy, here or on one server: Append and Resume are greyed, as nothing is sent anywhere (FI-03)
 # v0.0.41: Append is greyed for a text file whose line endings are converted, and says why (FD-02)
 # v0.0.12: Initial: Yes, No, Yes to all, No to all, Only if newer, Rename, Append, Resume and Stop, with size and date of both files;
@@ -25,37 +27,37 @@ __version__ = "overwritedialog.py 0.0.45"
 #          server never gave is unknown, not 0 bytes, also in Resume's hover text; it names the connection it is about; a Rename without a
 #          new name says why nothing happened; the name typed is taken exactly as it is
 
-WINDOW_TITLE: str = "File already there"
+WINDOW_TITLE: str = _("File already there")
 STOP_TEXT: str = (
-    "Stop everything this upload or download still has to do, also the other items you chose with it. What arrived so far stays."
-    " Closing this window or pressing Esc does the same."
+    _("Stop everything this upload or download still has to do, also the other items you chose with it. What arrived so far stays."
+    " Closing this window or pressing Esc does the same.")
 )
-NOT_A_NAME_TEXT: str = "A name can't hold a slash."
-NO_NEW_NAME_TEXT: str = "No name was given, so nothing was renamed. Choose again."
-SAME_NAME_TEXT: str = "That is the name it has already, so nothing was renamed. Give another name, or choose again."
+NOT_A_NAME_TEXT: str = _("A name can't hold a slash.")
+NO_NEW_NAME_TEXT: str = _("No name was given, so nothing was renamed. Choose again.")
+SAME_NAME_TEXT: str = _("That is the name it has already, so nothing was renamed. Give another name, or choose again.")
 APPEND_TEXT: str = (
-    "Add the new one to the end of the one that is there. If that breaks off, the file gets its old length back; if the connection to"
-    " the server is lost meanwhile, the file is left as it is, and you are told what it holds once the connection is back."
+    _("Add the new one to the end of the one that is there. If that breaks off, the file gets its old length back; if the connection to"
+    " the server is lost meanwhile, the file is left as it is, and you are told what it holds once the connection is back.")
 )
-NO_APPEND_TEXT: str = "This server can't cut a file back, so an append that breaks off could not be undone: Append is not offered here."
-NO_SIZE_APPEND_TEXT: str = "The size of the file on the server is unknown, so an append that breaks off could not be undone: Append is not offered here."
-NO_KIND_APPEND_TEXT: str = "Whether this is a file or a folder on the server can't be seen, so nothing is appended to it: Append is not offered here."
-NO_TEXT_APPEND_TEXT: str = "This file goes as text, with its line endings converted, so it always goes whole: Append is not offered here."
+NO_APPEND_TEXT: str = _("This server can't cut a file back, so an append that breaks off could not be undone: Append is not offered here.")
+NO_SIZE_APPEND_TEXT: str = _("The size of the file on the server is unknown, so an append that breaks off could not be undone: Append is not offered here.")
+NO_KIND_APPEND_TEXT: str = _("Whether this is a file or a folder on the server can't be seen, so nothing is appended to it: Append is not offered here.")
+NO_TEXT_APPEND_TEXT: str = _("This file goes as text, with its line endings converted, so it always goes whole: Append is not offered here.")
 NO_APPEND_TEXTS: dict[str, str] = {NO_CUT: NO_APPEND_TEXT, SIZE_UNKNOWN: NO_SIZE_APPEND_TEXT, KIND_UNKNOWN: NO_KIND_APPEND_TEXT, TEXT_NO_APPEND: NO_TEXT_APPEND_TEXT}
-SIZE_UNKNOWN_TEXT: str = "size unknown"
-NO_PART_TEXT: str = "There is no unfinished copy of this file that can be continued."
-LOCAL_NO_SENDING_TEXT: str = "Nothing is sent anywhere here: this is a copy, so there is nothing to append to or to continue."
-LOCAL_STOP_TEXT: str = "Stop everything this copy still has to do. What was copied stays. Closing this window or pressing Esc does the same."
+SIZE_UNKNOWN_TEXT: str = _("size unknown")
+NO_PART_TEXT: str = _("There is no unfinished copy of this file that can be continued.")
+LOCAL_NO_SENDING_TEXT: str = _("Nothing is sent anywhere here: this is a copy, so there is nothing to append to or to continue.")
+LOCAL_STOP_TEXT: str = _("Stop everything this copy still has to do. What was copied stays. Closing this window or pressing Esc does the same.")
 CHOICES: tuple[tuple[Choice, str, str], ...] = (
-    (Choice.YES, "Yes", "Replace it with the new one"),
-    (Choice.NO, "No", "Leave it as it is and go on with the next file"),
-    (Choice.YES_TO_ALL, "Yes to all", "Replace this one and every other file of this upload, or of this download, that is there already"),
-    (Choice.NO_TO_ALL, "No to all", "Leave this one and every other file of this upload, or of this download, that is there already"),
-    (Choice.ONLY_IF_NEWER, "Only if newer", "Replace this one and the others of this upload, or of this download, only where the new one is newer"),
-    (Choice.RENAME, "Rename…", "Give the new one another name, so both are kept"),
-    (Choice.APPEND, "Append", APPEND_TEXT),
-    (Choice.RESUME, "Resume", "Continue the unfinished copy instead of starting again"),
-    (Choice.STOP, "Stop", STOP_TEXT),
+    (Choice.YES, _("Yes"), _("Replace it with the new one")),
+    (Choice.NO, _("No"), _("Leave it as it is and go on with the next file")),
+    (Choice.YES_TO_ALL, _("Yes to all"), _("Replace this one and every other file of this upload, or of this download, that is there already")),
+    (Choice.NO_TO_ALL, _("No to all"), _("Leave this one and every other file of this upload, or of this download, that is there already")),
+    (Choice.ONLY_IF_NEWER, _("Only if newer"), _("Replace this one and the others of this upload, or of this download, only where the new one is newer")),
+    (Choice.RENAME, _("Rename…"), _("Give the new one another name, so both are kept")),
+    (Choice.APPEND, _("Append"), APPEND_TEXT),
+    (Choice.RESUME, _("Resume"), _("Continue the unfinished copy instead of starting again")),
+    (Choice.STOP, _("Stop"), STOP_TEXT),
 )
 
 
@@ -77,22 +79,22 @@ class OverwriteDialog(QDialog):
         text = plain_label()
         connection = fitting(conflict.connection, text) if conflict.connection else ""
         if conflict.upload:
-            place = f"on the server of {connection}" if connection else "on the server"
+            sentence = _("{name} is already in {folder} on the server of {connection}.") if connection else _("{name} is already in {folder} on the server.")
         else:
-            place = f"on this computer, for the download from {connection}" if connection else "on this computer"
-        text.setText(f"{fitting(shown_name(conflict.name), text)} is already in {fitting(shown_name(conflict.folder), text)} {place}.")  # stays on the screen
+            sentence = _("{name} is already in {folder} on this computer, for the download from {connection}.") if connection else _("{name} is already in {folder} on this computer.")
+        text.setText(sentence.format(name=fitting(shown_name(conflict.name), text), folder=fitting(shown_name(conflict.folder), text), connection=connection))  # stays on the screen
         text.setToolTip(box_text(f"{shown_name(conflict.name)}\n{shown_name(conflict.folder)}\n{conflict.connection}".rstrip()))
         self.text: QLabel = text
         text.setWordWrap(True)
         grid = QGridLayout()
-        grid.addWidget(QLabel("New:"), 0, 0)
+        grid.addWidget(QLabel(_("New:")), 0, 0)
         grid.addWidget(plain_label(_details(conflict.source_size, conflict.source_modified, conflict.source_size_known)), 0, 1)
-        grid.addWidget(QLabel("There now:"), 1, 0)
+        grid.addWidget(QLabel(_("There now:")), 1, 0)
         grid.addWidget(plain_label(_details(conflict.target_size, conflict.target_modified, conflict.target_size_known)), 1, 1)
         layout = QVBoxLayout(self)
         layout.addWidget(text)
         layout.addLayout(grid)
-        layout.addWidget(QLabel("Replace it?"))
+        layout.addWidget(QLabel(_("Replace it?")))
         self.buttons: dict[Choice, QPushButton] = {}
         rows = (CHOICES[:5], CHOICES[5:])
         for row in rows:
@@ -110,8 +112,8 @@ class OverwriteDialog(QDialog):
             resume.setEnabled(False)
             resume.setToolTip(NO_PART_TEXT)
         elif not conflict.copying:
-            whole = size_text(conflict.source_size) if conflict.source_size_known else "a file of unknown size"
-            resume.setToolTip(f"Continue the unfinished copy: {size_text(conflict.part_size)} of {whole} is there already")
+            whole = size_text(conflict.source_size) if conflict.source_size_known else _("a file of unknown size")
+            resume.setToolTip(_("Continue the unfinished copy: {part} of {whole} is there already").format(part=size_text(conflict.part_size), whole=whole))
         if not conflict.append_possible and not conflict.copying:
             self.buttons[Choice.APPEND].setEnabled(False)
             self.buttons[Choice.APPEND].setToolTip(NO_APPEND_TEXTS.get(conflict.no_append, NO_APPEND_TEXT))
@@ -141,14 +143,14 @@ class OverwriteDialog(QDialog):
         self.accept()
 
     def _new_name(self) -> str | None:
-        text, given = QInputDialog.getText(self, "Rename", "Name for the new file", QLineEdit.EchoMode.Normal, shown_name(self.conflict.name))
+        text, given = QInputDialog.getText(self, _("Rename"), _("Name for the new file"), QLineEdit.EchoMode.Normal, shown_name(self.conflict.name))
         name = text  # exactly as typed: a name may start or end with a space
         if not given:
             return None  # Cancel: the question is still open, as the person left it
         if not name or name in (self.conflict.name, shown_name(self.conflict.name)):
-            QMessageBox.information(self, "Rename", box_text(NO_NEW_NAME_TEXT if not name else SAME_NAME_TEXT))
+            QMessageBox.information(self, _("Rename"), box_text(NO_NEW_NAME_TEXT if not name else SAME_NAME_TEXT))
             return None
         if not safe_name(name):
-            QMessageBox.information(self, "Rename", box_text(NOT_A_NAME_TEXT))
+            QMessageBox.information(self, _("Rename"), box_text(NOT_A_NAME_TEXT))
             return None
         return name

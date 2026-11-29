@@ -7,30 +7,32 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from chrono_ftp.connections.base import HOST_KEY_KIND, HOST_KEY_KINDS, UnknownServer
+from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "hostkeydialog.py 0.0.53"
+__version__ = "hostkeydialog.py 0.0.60"
 
 # --- Version history ----------------------------------------------------
+# v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Initial: the fingerprints in all three forms with a button that copies each, and Remember, Only This Connection and Just
 #          This Once beside Don't Connect (FK-08)
 
-TITLE: str = "A server Chrono FTP has not seen before"
+TITLE: str = _("A server Chrono FTP has not seen before")
 HELP: str = (
-    "{what} of {where} is new to Chrono FTP. Check it against what the people who run the server told you: an eavesdropper on this "
-    "network could be showing you theirs instead."
+    _("{what} of {where} is new to Chrono FTP. Check it against what the people who run the server told you: an eavesdropper on this "
+    "network could be showing you theirs instead.")
 )
-REMEMBER_TEXT: str = "Remember It"
-REMEMBER_TIP: str = "Chrono FTP trusts this key for this server from now on, in every connection to it."
-ONLY_THIS_TEXT: str = "Only This Connection"
-ONLY_THIS_TIP: str = "Kept with this connection alone, as the only key it takes. Nothing else of Chrono FTP trusts it."
-ONCE_TEXT: str = "Just This Once"
-ONCE_TIP: str = "Used for this run of Chrono FTP and written nowhere; the next start asks you again."
-NOT_THIS_KIND: str = "A connection keeps the host key of its own server only, and this is not one."
-NOT_FOR_ONE_RUN: str = "This can be remembered or refused, and not taken for one run only: an FTP connection reads what is remembered and nothing else."
-NO_TEXT: str = "Don't Connect"
-COPY_TEXT: str = "Copy"
-COPIED_TEXT: str = "Copied"
+REMEMBER_TEXT: str = _("Remember It")
+REMEMBER_TIP: str = _("Chrono FTP trusts this key for this server from now on, in every connection to it.")
+ONLY_THIS_TEXT: str = _("Only This Connection")
+ONLY_THIS_TIP: str = _("Kept with this connection alone, as the only key it takes. Nothing else of Chrono FTP trusts it.")
+ONCE_TEXT: str = _("Just This Once")
+ONCE_TIP: str = _("Used for this run of Chrono FTP and written nowhere; the next start asks you again.")
+NOT_THIS_KIND: str = _("A connection keeps the host key of its own server only, and this is not one.")
+NOT_FOR_ONE_RUN: str = _("This can be remembered or refused, and not taken for one run only: an FTP connection reads what is remembered and nothing else.")
+NO_TEXT: str = _("Don't Connect")
+COPY_TEXT: str = _("Copy")
+COPIED_TEXT: str = _("Copied")
 
 
 class Answer(Enum):
