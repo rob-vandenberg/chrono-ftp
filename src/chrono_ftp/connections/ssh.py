@@ -29,9 +29,11 @@ from chrono_ftp.core.logrules import DEBUG, NORMAL
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LocalReadFailed, LocalWriteFailed, LoginRefused, NameTaken, PasswordExpired, RefusedForNow, RemoteActionFailed
 
 # --- Version ------------------------------------------------------------
-__version__ = "ssh.py 0.0.53"
+__version__ = "ssh.py 0.0.58"
 
 # --- Version history ----------------------------------------------------
+# v0.0.58: A server that answered and then ended the login is never told as one that could not be reached: its own reason, that it
+#          stopped answering, or that it ended the connection without a reason, with the algorithm lists as a possibility (D-111)
 # v0.0.53: Every SSH option of the connection is used: the login is built by connections/sshlogin.py, a proxy socket by
 #          connections/proxy.py, a jump host is a login of its own whose key is checked under its own name, the SFTP channel is opened
 #          by Chrono FTP itself where a server command or a size of the person's own asks for it, a password the server says has
@@ -121,6 +123,12 @@ EXPIRED_TEXT: str = "This server will not let you in until the password is chang
 NEW_PASSWORD_REFUSED_TEXT: str = "The server did not take the new password, so your old one still stands. It may be too short or too much like the old one."
 CHANGED_TEXT: str = "This server's host key has changed since you trusted it, so Chrono FTP did not connect. If you know why, remove its line from known_hosts."
 NOT_REACHED_TEXT: str = "The server could not be reached. Please check the host and the port."
+# The server answered, so the host and the port are right; what is known is said, and nothing more (D-111, OR-23)
+CLOSED_TEXT: str = "The server ended the connection during the login without saying why."
+CLOSED_SAID_TEXT: str = "The server ended the connection during the login: {said}"
+STOPPED_TEXT: str = "The server answered, then stopped answering during the login."
+SFTP_REFUSED_TEXT: str = "The server accepted the login, but did not start its file transfer service (SFTP): {said}"
+LISTS_HINT_TEXT: str = " This connection names its own algorithms; if the server accepts none of them it may end the connection this way. Clearing the lists on the Algorithms page lets Chrono FTP use the order the SSH software picks."
 LOGIN_TEXT: str = "The server did not accept this login. Please check the user, password or key file."
 
 
@@ -335,6 +343,11 @@ class _OurClient(asyncssh.SSHClient):
         self.change_was_asked: bool = False
         self.password_was_changed: bool = False
         self.password_change_was_refused: bool = False
+        self.conn: asyncssh.SSHClientConnection | None = None  # the login under way, to ask afterwards whether the server answered
+
+    def server_answered(self) -> bool:
+        """Whether the server's own greeting arrived: then it was reached, whatever ended the login after (D-111)."""
+        return self.conn is not None and bool(self.conn.get_extra_info("server_version"))
 
     @override
     def password_change_requested(self, prompt: str, lang: str) -> tuple[str, str] | Awaitable[tuple[str, str]]:
@@ -359,6 +372,7 @@ class _OurClient(asyncssh.SSHClient):
 
     @override
     def connection_made(self, conn: asyncssh.SSHClientConnection) -> None:
+        self.conn = conn
         found: object = getattr(conn, "_choose_alg", None)
         if not callable(found):
             return
@@ -403,6 +417,7 @@ class SshConnection(RemoteConnection):
         self._witness: _OurClient = _OurClient(new_password)
         self._witness.old_password = password or ""
         self._own_channel: bool = False  # an SFTP channel of its own for long requests (SftpChannel): a stop closes it
+        self._logged_in: bool = False  # the login under way got through, so a failure after it is the file transfer's (D-111)
 
     def _await[T](self, work: Coroutine[object, object, T], seconds: float | None = ANSWER_SECONDS) -> T:
         if self._closed:
@@ -568,6 +583,7 @@ class SshConnection(RemoteConnection):
             options["sock"] = await proxy.connected_socket(ssh, self.connection.host, self.connection.port, self.proxy_password, sshlogin.wait_seconds(ssh, CONNECT_SECONDS))
         try:
             self._client = await asyncssh.connect(**options)
+            self._logged_in = True  # the login itself got through: what fails from here is the file transfer, not the login (D-111)
         except (OSError, asyncssh.Error) as error:
             _closed(options.get("sock"))
             if sshoptions.runs_a_proxy_command(ssh) and not isinstance(error, (asyncssh.PermissionDenied, asyncssh.HostKeyNotVerifiable)):
@@ -720,6 +736,8 @@ class SshConnection(RemoteConnection):
         ssh = self.connection.ssh
         how = f"the key file {self.connection.key_file}" if self.connection.key_file else "a password" if self.password else "no password"
         self.log.asked(f"connect to {self.connection.host} port {self.connection.port} as {self.connection.user or '(no user)'} with {how}")
+        self._witness.conn = None  # an earlier login of this connection says nothing about this one (D-111)
+        self._logged_in = False
         try:
             self._await(self._open(), sshlogin.wait_seconds(self.connection.ssh, CONNECT_SECONDS) * 2)  # a timeout of the person's own is waited out (FK-02)
         except asyncssh.HostKeyNotVerifiable as error:
@@ -746,8 +764,14 @@ class SshConnection(RemoteConnection):
             named = any(sshoptions.names_in(said) for said in (ssh.key_exchange, ssh.ciphers, ssh.macs, ssh.host_key_types))
             raise ConnectionFailed(NO_SHARED_ALGORITHM_OURS if named else NO_SHARED_ALGORITHM) from error
         except (OSError, asyncssh.Error, RemoteActionFailed) as error:
-            self.log.failed(f"{NOT_REACHED_TEXT} ({error})")
-            raise ConnectionFailed(NOT_REACHED_TEXT) from error
+            if self._logged_in:
+                said = SFTP_REFUSED_TEXT.format(said=shortened(str(error).strip() or type(error).__name__))
+            elif self._witness.server_answered():
+                said = self._why_it_ended(error)
+            else:
+                said = NOT_REACHED_TEXT
+            self.log.failed(f"{said} ({type(error).__name__}: {error})")
+            raise ConnectionFailed(said) from error
         if self.log.wanted(NORMAL):
             try:
                 info = self.server_info()
@@ -766,6 +790,18 @@ class SshConnection(RemoteConnection):
         hashes = frozenset(CHECKSUM_ALGORITHMS) if CHECK_FILE_EXTENSIONS & set(hello_extensions(self._sftp)) else frozenset[str]()  # the server says which it used
         # SFTP itself can do these, with or without a shell
         self.capabilities = replace(self._detect(), resume=True, timestamps=True, rights=True, cut=True, durable=durable, server_copy=copies, symlinks=True, hardlinks=hardlinks, atomic_rename=atomic, checksums=hashes)
+
+    def _why_it_ended(self, error: Exception) -> str:
+        """The server answered and the login ended all the same. It is said as it is known: the server's own reason where it gave one,
+        that it stopped answering where it did, and otherwise that it ended the connection without a reason, with the one setting of
+        this connection that can make a server do that named as a possibility, never as the cause (D-111, OR-23)."""
+        if isinstance(error, TimeoutError) or isinstance(error.__cause__, TimeoutError):  # also this connection's own wait running out
+            return STOPPED_TEXT
+        if isinstance(error, asyncssh.DisconnectError) and not isinstance(error, asyncssh.ConnectionLost) and error.reason.strip():
+            return CLOSED_SAID_TEXT.format(said=shortened(error.reason.strip()))
+        ssh = self.connection.ssh
+        named = any(sshoptions.names_in(said) for said in (ssh.key_exchange, ssh.ciphers, ssh.macs, ssh.host_key_types))
+        return CLOSED_TEXT + (LISTS_HINT_TEXT if named else "")
 
     def _detect(self) -> Capabilities:
         try:

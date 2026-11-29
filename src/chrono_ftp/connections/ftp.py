@@ -18,14 +18,16 @@ from cryptography import x509
 
 from chrono_ftp.connections import sessionlog, trust
 from chrono_ftp.connections.base import CERTIFICATE_KIND, CONNECTION_KIND, NO_CHECKSUM_TEXT, KeepGoing, checksum_from, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, HALF_COPY_LEFT_TEXT, NO_COPY_TEXT, GONE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, Capabilities, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_pauses, parent_of, safe_name
+from chrono_ftp.core.addresses import shortened
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.logrules import DEBUG
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LoginRefused, NameTaken, NoMoreLogins, RefusedForNow, RemoteActionFailed, TransferInterrupted
 
 # --- Version ------------------------------------------------------------
-__version__ = "ftp.py 0.0.53"
+__version__ = "ftp.py 0.0.58"
 
 # --- Version history ----------------------------------------------------
+# v0.0.58: A server that greeted and then ended the login is never told as one that could not be reached (D-111)
 # v0.0.53: The kinds of identity a server can show are named from connections/base.py (FK-08)
 # v0.0.47: A connection that is in no list logs under a name of its own, so a tab from a pasted address never writes into the log of a
 #          connection that carries the name that tab was given (FJ-11)
@@ -69,6 +71,12 @@ __version__ = "ftp.py 0.0.53"
 SECONDS: float = 30.0
 BLOCK_SIZE: int = 64 * 1024
 NOT_REACHED_TEXT: str = "The server could not be reached. Please check the host and the port."
+# The server greeted, so the host and the port are right; what is known is said, and nothing more (D-111, OR-23)
+CLOSED_TEXT: str = "The server ended the connection during the login without saying why."
+CLOSED_SAID_TEXT: str = "The server ended the connection during the login: {said}"
+STOPPED_TEXT: str = "The server answered, then stopped answering during the login."
+UNEXPECTED_TEXT: str = "The server answered the login in a way Chrono FTP did not expect: {said}"
+TLS_FAILED_TEXT: str = "The server answered, but the encrypted connection (TLS) with it could not be set up: {said}"
 SHORT_RANGE_TEXT: str = "The file on the server ended earlier than its size said while it was being fetched."
 NO_MORE_LOGINS_TEXT: str = "The server takes no more connections at the moment. Please try again a little later."
 LOGIN_TEXT: str = "The server did not accept this login. Please check the user and password."
@@ -294,6 +302,7 @@ class FtpConnection(RemoteConnection):
         self._lock: threading.Lock = threading.Lock()  # one control connection does one thing at a time
         self._mlst: bool | None = None  # whether the server knows MLST: learnt from its first answer
         self._binary: bool = False  # the session is in binary mode now: SIZE needs it, a listing leaves it
+        self._greeted: bool = False  # the server of the login under way sent its greeting (D-111)
         self._listings: dict[str, dict[str, RemoteEntry]] | None = None  # a transfer's folders (by name), each read once and kept up with its own changes
         self._features: frozenset[str] = frozenset()  # what FEAT named, for the server information and AVBL (FP-03)
         self._site: tuple[str, ...] = ()  # the SITE commands SITE HELP named
@@ -320,6 +329,7 @@ class FtpConnection(RemoteConnection):
         session.encoding = NAMES_ENCODING
         session.session_log = self.log
         session.connect(self.connection.host, self.connection.port)
+        self._greeted = True  # its greeting came: from here on it was reached, whatever ends the login (D-111)
         return session
 
     def _peer_of(self, session: ftplib.FTP) -> bytes:
@@ -371,6 +381,7 @@ class FtpConnection(RemoteConnection):
     @override
     def connect(self) -> None:
         self.log.note(f"connect to {self.connection.host} port {self.connection.port} as {self.connection.user or 'anonymous'}")
+        self._greeted = False
         try:
             session = self._open()
             session.login(self.connection.user or "anonymous", self.password)
@@ -385,15 +396,35 @@ class FtpConnection(RemoteConnection):
         except ftplib.error_temp as error:
             raise NoMoreLogins(NO_MORE_LOGINS_TEXT) from error
         except FTP_ERRORS as error:
-            raise ConnectionFailed(NOT_REACHED_TEXT) from error
+            raise self._login_ended(error) from error
         try:
             abilities = self._abilities(session)  # FTP has no shell
         except FTP_ERRORS as error:
             session.close()
-            raise ConnectionFailed(NOT_REACHED_TEXT) from error
+            raise self._login_ended(error) from error
         self._ftp = session
         self.capabilities = abilities
         self.log.note("logged in, " + ("encrypted with TLS" if self.encrypted else "not encrypted"))
+
+    def _login_ended(self, error: BaseException) -> ConnectionFailed:
+        """A login that ended: a server that never greeted could not be reached; one that did is told as it is known (D-111, OR-23)."""
+        said = self._why_it_ended(error) if self._greeted else NOT_REACHED_TEXT
+        self.log.note(f"{said} ({type(error).__name__}: {error})")
+        return ConnectionFailed(said)
+
+    @staticmethod
+    def _why_it_ended(error: BaseException) -> str:
+        if isinstance(error, TimeoutError):
+            return STOPPED_TEXT
+        if isinstance(error, ssl.SSLError):
+            return TLS_FAILED_TEXT.format(said=shortened(error.reason or str(error)))
+        if isinstance(error, (EOFError, ConnectionError)):
+            return CLOSED_TEXT
+        if isinstance(error, (ftplib.Error, ValueError)):
+            return UNEXPECTED_TEXT.format(said=shortened(str(error).strip() or type(error).__name__))
+        if isinstance(error, OSError):
+            return CLOSED_SAID_TEXT.format(said=shortened(error.strerror or str(error)))
+        return CLOSED_TEXT
 
     def _abilities(self, session: ftplib.FTP) -> Capabilities:
         """What this server offers for a transfer, as it says itself: nothing is assumed (D-016). A refusal of a question means no."""

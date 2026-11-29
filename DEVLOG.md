@@ -659,3 +659,18 @@ nothing real.
 
 Still open: one load-sensitive Linux test with its cause found but not fixed, one that did not fail again, and one that
 failed once and is outside this work (`STATUS.md`); an rsync installed on Windows would get that computer's paths.
+
+## 0.0.58 (2026-11-29): a login that ends after the server answered
+
+Under load, a test of the SSH login sometimes read "The server could not be reached. Please check the host and the port."
+The cause was in the program, not the test: every error after the start of a login reached the last catch-all and was
+told as an unreachable server, also when the server had answered and then ended the connection. That sends the person to
+check the host and the port, the two things that are right. Over SSH the program now knows whether the server's greeting
+arrived, and over FTP whether its 220 did; a server that answered gets its own reason, that it stopped answering, or that it
+ended the connection without saying why, with the connection's own algorithm lists named as a possibility where it names
+them (D-111). A login that got through and whose file transfer service did not start says that. The test now accepts the
+two outcomes that are both true, and passes under load.
+
+Two review rounds of two reviewers each: round 1 found that a second login on the same connection read the first one's
+greeting, and that a refused file transfer service would read as an ended login; both fixed with tests. Round 2 found
+nothing real.

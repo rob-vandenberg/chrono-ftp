@@ -14,7 +14,7 @@ from typing import cast, override
 import asyncssh
 import pytest
 
-from chrono_ftp.connections import sshlogin, trust
+from chrono_ftp.connections import ssh, sshlogin, trust
 from chrono_ftp.connections.base import UnknownServer
 from chrono_ftp.connections.ssh import SshConnection
 from chrono_ftp.core.connection import Connection
@@ -23,9 +23,10 @@ from chrono_ftp.core.sshoptions import SshOptions
 from tests.fakeservers import PASSWORD, USER, SshServer, forwarding_proxy, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ssh_login.py 0.0.53"
+__version__ = "test_ssh_login.py 0.0.58"
 
 # --- Version history ----------------------------------------------------
+# v0.0.58: A server that hangs up over the algorithms before this computer has seen why is said as it is, which this test takes as true
 # v0.0.53: Initial: a server command, the SFTP protocol version, a jump host, compression, the algorithms, a pinned host key, a key
 #          trusted for this run only, and the three forms of a fingerprint (FK-01 to FK-08)
 
@@ -336,7 +337,9 @@ def test_a_connection_whose_algorithms_the_server_does_not_offer_says_that_and_n
             finally:
                 made.close()
             said = str(raised.value)
-            assert "accepts none of the algorithms this connection names" in said, held
+            # Which side notices first is the network's business: this computer sees no algorithm in common, or the server sees it
+            # first and hangs up. Both are said as what they are, and neither sends the person to the host and the port (D-111).
+            assert said in (ssh.NO_SHARED_ALGORITHM_OURS, ssh.CLOSED_TEXT + ssh.LISTS_HINT_TEXT), (held, said)
             assert "check the host and the port" not in said, held
 
 
@@ -945,3 +948,21 @@ def test_a_jump_host_that_is_not_there_names_the_jump_host(root: Path) -> None:
             made.close()
         said = str(raised.value)
         assert "the server this connection goes through" in said and "Jump host page" in said
+
+
+def test_a_server_that_lets_the_login_in_but_starts_no_file_transfer_says_that(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The login got through, so neither the host and port nor the login are in question: the file transfer service is (D-111)."""
+
+    async def refused(*_args: object, **_named: object) -> asyncssh.SFTPClient:
+        raise asyncssh.ChannelOpenError(asyncssh.OPEN_ADMINISTRATIVELY_PROHIBITED, "subsystem request failed")
+
+    with ssh_server(root) as server:
+        trusted(server)
+        monkeypatch.setattr(asyncssh.SSHClientConnection, "start_sftp_client", refused)
+        made = SshConnection(login(server), PASSWORD)
+        try:
+            with pytest.raises(ConnectionFailed) as raised:
+                made.connect()
+        finally:
+            made.close()
+    assert str(raised.value) == ssh.SFTP_REFUSED_TEXT.format(said="subsystem request failed")
