@@ -716,3 +716,13 @@ colour; the Connection page stood in the tab frame bare. It now uses the same sc
 at least 821 by 765 at 150 % and 1,091 by 1,023 at 200 %. Two tests, failing on 0.0.61; the connections window's tests
 pass on Linux and Windows. No reviewers, as the owner said.
 
+## 0.0.63 (2026-11-29): every setting at once, windows that scale
+
+The owner found that a dialog grew with the UI scaling but never shrank back. 0.0.61 had scaled only a window's first
+size; an open window grew where Qt's minimum pushed it. Ported now from Chrono Rename's `WindowSize`: a window keeps its
+size at 100 %, a size the person gives it divided by the scale, and is set to that times the scale at every change, never
+above 90 % of its screen; every dialog gets one in `ScaledStyle.polish`. Every setting of the settings window now takes
+effect as it changes (`SettingsDialog._follow_every_change`); Cancel puts back what the window showed through `kept()`,
+field by field, and after Clean Up removed the settings the standard ones stay. Two tests, failing on 0.0.62; the dialog
+tests pass on Linux (510) and Windows (489, 20 skipped). Not yet: the language at once, and exact text sizes.
+

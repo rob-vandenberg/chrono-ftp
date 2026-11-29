@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 0.0.63: every setting in the settings window takes effect the moment it is changed, and Cancel, Esc or closing the window puts them all back; OK keeps them. Every window but the main window now scales with the UI scaling, up and down, from its size at 100 %, and a size you give a window is kept as yours at every scale; before, an open window only grew where its contents forced it and never shrank back (D-113). Not yet: the language at the moment it is picked (it still shows from the next start), and text that grows by parts of a pixel.
+
 Version 0.0.62: the Connection tab of the connections window is in a scroll area, as the tabs beside it. It now has their background (0.0.59 gave it their margins only: its page did not fill itself, so the lighter frame of the tabs showed through), and at a large UI scaling the window fits a small screen, its fields scrolling, where it held itself 1,023 pixels high at 200 %.
 
 Version 0.0.61: Settings, General (D-113). The page starts with Language (US English and every language with a translation file, from the next start), Theme (Dark, Light, Follow the system: the old Look, same stored values), UI scaling (50 % to 200 % in steps of 5 %) and Row height (Compact, Normal, Roomy); Folder tree, Keys, Title bar and Stored data follow. The UI scaling makes the whole program larger or smaller together, text, icons, boxes, padding, spacing and margins, as the other Chrono programs do; 100 % is the desktop's own size and looks as before. Row height adds room to every row of every list and tree; Compact is the height rows always had. Theme, scaling and row height show at once while chosen; Cancel puts back the kept ones. The settings window's list of pages keeps its width. Tested on Linux and Windows.

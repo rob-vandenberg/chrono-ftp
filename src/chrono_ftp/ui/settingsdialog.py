@@ -1,8 +1,8 @@
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import fields, replace
 
-from PySide6.QtCore import QLocale, Qt
-from PySide6.QtWidgets import QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QRadioButton, QSlider, QSpinBox, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtCore import QLocale, Qt, QTimer
+from PySide6.QtWidgets import QAbstractButton, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QRadioButton, QSlider, QSpinBox, QStackedWidget, QVBoxLayout, QWidget
 
 from chrono_ftp.config.settings import COMPACT, LARGEST_SCALE, NORMAL_ROWS, ROOMY, SCALE_STEP, SMALLEST_SCALE, STANDARD_SCALE
 from chrono_ftp.config.settings import BYTES, CLASSIC_KEYS, FILE_MANAGER_KEYS, KILOBYTES, SHORT, TITLE_FULL, TITLE_NONE, TITLE_SHORT
@@ -21,9 +21,10 @@ from chrono_ftp.core.language import _
 from chrono_ftp.ui.scaling import scaled, valid_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 0.0.61"
+__version__ = "settingsdialog.py 0.0.63"
 
 # --- Version history ----------------------------------------------------
+# v0.0.63: Every setting takes effect the moment it is changed, and anything but OK puts the settings back as the window found them
 # v0.0.61: General starts with Language, Theme, UI scaling and Row height; the theme, the scaling and the row height show at once and
 #          Cancel puts them back; the list of pages keeps its width, a wider window gives the room to the page (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -113,12 +114,13 @@ def language_name(code: str) -> str:
 
 class SettingsDialog(QDialog):
     def __init__(self, settings: Settings, parent: QWidget | None = None, clean_up: Callable[[], bool] | None = None,
-                 show_appearance: Callable[[str, int, str], None] | None = None) -> None:
+                 try_out: Callable[["SettingsDialog"], None] | None = None) -> None:
         """clean_up: opens the Clean Up window; True when it removed the settings, which closes this window without keeping anything.
-        show_appearance: puts a theme, a UI scaling and a row height in use at once, so they are seen while they are chosen; the
-        caller puts the kept ones back when this window is not closed with OK."""
+        try_out: puts what this window shows in use at once, at every change, so every setting is seen while it is chosen; the caller
+        puts the kept ones back (kept()) when this window is not closed with OK."""
         super().__init__(parent)
-        self.show_appearance_callback: Callable[[str, int, str], None] | None = show_appearance
+        self.try_out_callback: Callable[[SettingsDialog], None] | None = try_out
+        self.settings_removed: bool = False  # Clean Up removed the settings: the standard ones are in use, nothing is put back
         self.setWindowTitle(WINDOW_TITLE)
         self.given: Settings = settings  # the settings as they were: chosen() changes only what this window shows, so nothing else is lost
         self.clean_up_callback: Callable[[], bool] | None = clean_up
@@ -150,7 +152,6 @@ class SettingsDialog(QDialog):
             self.look_buttons[look] = button
             look_column.addWidget(button)
         self.look_buttons.get(settings.look, self.look_buttons[FOLLOW_DESKTOP]).setChecked(True)
-        self.looks.idClicked.connect(self._appearance_chosen)
         self.scale = QSlider(Qt.Orientation.Horizontal)
         self.scale.setRange(SMALLEST_SCALE, LARGEST_SCALE)
         self.scale.setSingleStep(SCALE_STEP)
@@ -162,7 +163,7 @@ class SettingsDialog(QDialog):
         self.scale_text = QLabel()
         self.scale_text.setMinimumWidth(self.scale_text.fontMetrics().horizontalAdvance(SCALE_TEXT.format(percent=LARGEST_SCALE)))
         self.scale.valueChanged.connect(self._scale_moved)
-        self.scale.sliderReleased.connect(self._show_appearance)  # while it is dragged nothing grows: the slider would move from under the pointer
+        self.scale.sliderReleased.connect(self._try_out)  # while it is dragged nothing grows: the slider would move from under the pointer
         scale_row = QHBoxLayout()
         scale_row.setContentsMargins(0, 0, 0, 0)
         scale_row.addWidget(self.scale, 1)
@@ -173,7 +174,6 @@ class SettingsDialog(QDialog):
             self.row_height.addItem(label, rows)
         self.row_height.setCurrentIndex(max(0, self.row_height.findData(settings.row_height)))
         self.row_height.setToolTip(ROW_HEIGHT_TIP)
-        self.row_height.currentIndexChanged.connect(self._appearance_chosen)
         self.tree_place = QComboBox()
         for place, label in TREE_LABELS.items():
             self.tree_place.addItem(label, place)
@@ -352,6 +352,24 @@ class SettingsDialog(QDialog):
         outer = QVBoxLayout(self)
         outer.addLayout(body)
         outer.addWidget(self.buttons)
+        self._follow_every_change()
+
+    def _follow_every_change(self) -> None:
+        """Every setting takes effect the moment it changes: each field of every page tells the caller, after the editor it is part of
+        has taken the change in. The slider tells when it is let go; Clean Up and OK and Cancel are no settings."""
+        for button in self.findChildren(QAbstractButton):
+            if button is not self.clean_up_button and not self.buttons.isAncestorOf(button):
+                button.clicked.connect(self._changed)
+        for combo in self.findChildren(QComboBox):
+            combo.currentIndexChanged.connect(self._changed)
+        for number in self.findChildren(QSpinBox):
+            number.valueChanged.connect(self._changed)
+        for field in self.findChildren(QLineEdit):
+            if not isinstance(field.parentWidget(), (QComboBox, QSpinBox)):  # a dropdown's or a number's own text is told by its owner
+                field.textEdited.connect(self._changed)
+
+    def _changed(self, *_value: object) -> None:
+        QTimer.singleShot(0, self, self._try_out)
 
     def _fit_page_list(self) -> None:
         """As wide as its longest page name, at every scale."""
@@ -371,24 +389,30 @@ class SettingsDialog(QDialog):
             return
         self.scale_text.setText(SCALE_TEXT.format(percent=valid))
         if not self.scale.isSliderDown():
-            self._show_appearance()
+            self._try_out()
 
     def _language_chosen(self, _index: int) -> None:
         self.language_later.setVisible(self.language.currentData() != self.given.language)
 
-    def _appearance_chosen(self, _index: int) -> None:
-        self._show_appearance()
+    def _try_out(self) -> None:
+        """What this window shows is put in use at once; a value that is not complete yet (a rights value half typed) waits."""
+        if self.try_out_callback is not None and self.transfer_options.acceptable() and self.presets.acceptable():
+            self.try_out_callback(self)
 
-    def _show_appearance(self) -> None:
-        """The theme, the scaling and the row height are seen at once while they are chosen; Cancel puts back the kept ones."""
-        if self.show_appearance_callback is not None:
-            self.show_appearance_callback(self.chosen_look(), valid_scale(self.scale.value()), self.chosen_rows())
+    def kept(self, now: Settings) -> Settings:
+        """The settings this window was opened with, for every value it shows, put onto the settings of this moment: what Cancel puts
+        back, without losing what changed elsewhere while it stood open (the connection last live)."""
+        on_now, on_given = self.chosen(now), self.chosen(self.given)
+        # a value that comes out the same on both is one this window shows (or one nobody changed): it goes back; any other is now's
+        return replace(now, **{field.name: getattr(self.given if getattr(on_now, field.name) == getattr(on_given, field.name) else now, field.name)
+                               for field in fields(Settings)})
 
     def show_page(self, name: str) -> None:
         self.page_list.setCurrentRow(PAGES.index(name))
 
     def _clean_up(self) -> None:
         if self.clean_up_callback is not None and self.clean_up_callback():
+            self.settings_removed = True
             self.reject()  # the settings were removed: nothing of this window is kept over that
 
     def _check(self) -> None:

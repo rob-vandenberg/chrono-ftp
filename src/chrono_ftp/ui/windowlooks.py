@@ -20,9 +20,10 @@ from chrono_ftp.ui.windowbase import GENERAL_ICON_SIZE, LOCK_SIZE, SETTINGS_NOT_
 from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlooks.py 0.0.61"
+__version__ = "windowlooks.py 0.0.63"
 
 # --- Version history ----------------------------------------------------
+# v0.0.63: The settings window tries every setting out through the settings in use, so the preview of the look needs no state of its own
 # v0.0.61: The theme, the UI scaling and the row height are put in use together, also while the settings window shows them before OK (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: The look, dark, light or the desktop's: it is put in use at once, the desktop is listened to while the program runs, and the
@@ -82,26 +83,13 @@ class LooksPart(WindowBase):
 
     def _build_look(self) -> None:
         """The desktop is listened to from the start, so Follow the desktop means follow it while the program runs, not only at start."""
-        self.previewed_look: str | None = None  # the look the settings window shows before OK; None: the kept one is on screen
         application = QApplication.instance()
         if isinstance(application, QApplication):
             application.styleHints().colorSchemeChanged.connect(self._desktop_look_changed)
 
     def _desktop_look_changed(self) -> None:
-        look = self.settings.look if self.previewed_look is None else self.previewed_look
-        if look == colours.FOLLOW_DESKTOP:
-            self._apply_look(look)
-
-    @override
-    def preview_appearance(self, look: str, scale: int, rows: str) -> None:
-        """The settings window shows a theme, a scaling and a row height before OK; end_preview puts the kept ones back on."""
-        self.previewed_look = look
-        self.show_appearance(look, scale, rows)
-
-    @override
-    def end_preview(self) -> None:
-        self.previewed_look = None
-        self.show_appearance(self.settings.look, self.settings.ui_scale, self.settings.row_height)
+        if self.settings.look == colours.FOLLOW_DESKTOP:  # the settings in use, also those the settings window tries out
+            self._apply_look(self.settings.look)
 
     @override
     def show_appearance(self, look: str, scale: int, rows: str) -> None:

@@ -13,12 +13,12 @@ The row height gives every list and tree of the program the same extra room per 
 
 from collections.abc import Callable
 from types import TracebackType
-from typing import cast, override
+from typing import cast, overload, override
 
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, Signal, Slot
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QTransform
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QLayout, QProxyStyle, QSizePolicy, QStyle, QStyleOption, QStyleOptionButton, QStyleOptionComboBox,
+    QAbstractItemView, QApplication, QDialog, QLayout, QProxyStyle, QSizePolicy, QStyle, QStyleOption, QStyleOptionButton, QStyleOptionComboBox,
     QStyleOptionComplex, QStyleOptionTab, QStyleOptionToolButton, QTableView, QToolBar, QToolButton, QWidget,
 )
 
@@ -28,6 +28,8 @@ from chrono_ftp.config.settings import COMPACT, LARGEST_SCALE, NORMAL_ROWS, ROOM
 __version__ = "scaling.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.63: Every window but the main window is scaled with the UI scaling, up and down, from the size it has at 100 %, as Chrono
+#          Rename's WindowSize does; before, an open window only grew where its contents forced it, and never shrank back
 # v0.0.61: Initial release: the UI scaling of the whole program, 50 % to 200 %, and the row height of every list and tree (D-113)
 
 ROW_ROOM: dict[str, int] = {COMPACT: 0, NORMAL_ROWS: 7, ROOMY: 14}  # pixels at 100 % added to each row: as Chrono Mail's steps of 7
@@ -216,6 +218,58 @@ def scale_icon_size(bar: QToolBar | QAbstractItemView | QToolButton, pixels: int
     when_scaled(bar, lambda: bar.setIconSize(QSize(scaled(pixels), scaled(pixels))))
 
 
+LARGEST_PART_OF_SCREEN: float = 0.9  # a scaled window never takes more of its screen than this
+
+
+class WindowSize(QObject):
+    """A window's size at 100 %, and the window kept at that size times the scale: at every change of the scale, up and down. A size
+    the person gives the window becomes its size at 100 % (divided by the scale), so it is theirs at every scale."""
+
+    def __init__(self, window: QWidget, at_full_size: QSizeF) -> None:
+        super().__init__(window)
+        self.window: QWidget = window
+        self.at_full_size: QSizeF = at_full_size
+        self.given: QSize = QSize()
+        self.fitting: bool = False
+        window.installEventFilter(self)
+        when_scaled(self, self._scaled)
+
+    def _scaled(self) -> None:
+        if self.window.isVisible():
+            self.fitting = True
+            QTimer.singleShot(0, self, self.fit)  # after the window's layout has measured itself at the new scale
+        else:
+            self.fit()
+
+    @override
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (event.type() == QEvent.Type.Resize and self.window.isVisible() and not self.fitting and not self.window.isMaximized()
+                and self.window.size() != self.given):  # PySide hands a filter a plain QEvent; the window has its new size by now
+            self.at_full_size = QSizeF(self.window.size()) / factor()
+        return super().eventFilter(watched, event)
+
+    def fit(self) -> None:
+        self.fitting = True
+        size = (self.at_full_size * factor()).toSize()
+        screen = self.window.screen()
+        if screen is not None:
+            size = size.boundedTo((QSizeF(screen.availableGeometry().size()) * LARGEST_PART_OF_SCREEN).toSize())
+        self.given = size
+        if not self.window.isMaximized():
+            self.window.resize(size)
+        self.given = self.window.size()
+        self.fitting = False
+
+
+def scale_window(window: QWidget) -> None:
+    """Every window but the main window scales with the UI scaling (Chrono Vault's D-070): once, before it first shows. A size the window
+    was given in code is its size at the scale in use; a window given none starts at the size its contents ask for."""
+    if window.findChild(WindowSize) is not None:
+        return
+    size = window.size() if window.testAttribute(Qt.WidgetAttribute.WA_Resized) else window.sizeHint()
+    WindowSize(window, QSizeF(size) / factor())
+
+
 def scaled_size(width: int, height: int) -> QSize:
     """The first size of a window at 100 %, times the scale (D-070 of the other Chrono programs: every window but the main window
     scales along)."""
@@ -360,6 +414,19 @@ def _toolbar_button(widget: QWidget | None) -> bool:
 class ScaledStyle(QProxyStyle):
     """The style underneath, asked as at 100 % and enlarged to the scale in use (D-113). It asks the scale each time, so a change shows
     at once. The row height is added to every row of a list here too, so every list and tree of the program gets it."""
+
+    @overload
+    def polish(self, app: QApplication, /) -> None: ...
+    @overload
+    def polish(self, widget: QWidget, /) -> None: ...
+    @overload
+    def polish(self, arg__1: Qt.GlobalColor | QColor | QPalette, /) -> None: ...
+    @override
+    def polish(self, target: QApplication | QWidget | Qt.GlobalColor | QColor | QPalette, /) -> None:
+        """Every dialog window is met here once, before it first shows: it scales with the UI scaling from then on."""
+        super().polish(target)
+        if isinstance(target, QDialog) and target.isWindow():
+            scale_window(target)
 
     @override
     def pixelMetric(self, metric: QStyle.PixelMetric, option: QStyleOption | None = None, widget: QWidget | None = None) -> int:

@@ -6,11 +6,12 @@ import json
 from collections.abc import Callable, Generator
 
 import pytest
-from PySide6.QtWidgets import QApplication, QFormLayout, QGroupBox, QLabel, QListWidget, QPushButton, QTreeWidget, QTreeWidgetItem
+from PySide6.QtCore import QSize
+from PySide6.QtWidgets import QApplication, QDialog, QFormLayout, QGroupBox, QLabel, QListWidget, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout
 from pytestqt.qtbot import QtBot
 
 from chrono_ftp.config import settings as saved_settings
-from chrono_ftp.config.settings import COMPACT, NORMAL_ROWS, ROOMY, ROW_HEIGHTS, STANDARD_SCALE, Settings
+from chrono_ftp.config.settings import TREE_HIDDEN, TREE_LEFT, COMPACT, NORMAL_ROWS, ROOMY, ROW_HEIGHTS, STANDARD_SCALE, Settings
 from chrono_ftp.core import colours, language, platforms
 from chrono_ftp.ui import scaling, theme
 from chrono_ftp.ui.mainwindow import MainWindow
@@ -19,9 +20,10 @@ from chrono_ftp.ui.settingsdialog import DEFAULT_LANGUAGE_NAME, LANGUAGE_LATER_T
 from tests.ui.test_ui_sessions import window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_appearance.py 0.0.61"
+__version__ = "test_ui_appearance.py 0.0.63"
 
 # --- Version history ----------------------------------------------------
+# v0.0.63: Every setting takes effect at once and Cancel puts it back; a window scales up and down with the UI scaling
 # v0.0.61: Initial release: the General page's Language, Theme, UI scaling and Row height, and the page list's width (D-113)
 
 __all__ = ["window"]  # the fixture, used by name
@@ -131,6 +133,7 @@ def _choose_in_the_window(window: MainWindow, monkeypatch: pytest.MonkeyPatch, o
         dialog.scale.setValue(150)
         dialog.row_height.setCurrentIndex(dialog.row_height.findData(ROOMY))
         dialog.look_buttons[colours.LIGHT].click()
+        QApplication.processEvents()  # a change is put in use right after the field has taken it in
         seen.append((scaling.scale(), scaling.row_height(), colours.in_use()))
         return (SettingsDialog.DialogCode.Accepted if ok else SettingsDialog.DialogCode.Rejected).value
 
@@ -172,3 +175,48 @@ def test_the_list_of_pages_keeps_its_width_and_a_wider_window_gives_the_room_to_
     scaling.set_scale(qapp, 150)
     qapp.processEvents()
     assert dialog.page_list.width() > list_width and dialog.page_list.width() > longest * 1.4  # its names still fit at a larger scale
+
+
+def test_every_setting_takes_effect_at_once_and_cancel_puts_it_back(window: MainWindow, monkeypatch: pytest.MonkeyPatch) -> None:
+    window.settings = Settings(tree_place=TREE_LEFT, show_hidden=True)
+    window._apply_settings()
+    tree = window.local_side.tree
+    seen: list[tuple[bool, bool]] = []
+
+    def changed_then_cancelled(dialog: SettingsDialog) -> int:
+        dialog.tree_place.setCurrentIndex(dialog.tree_place.findData(TREE_HIDDEN))
+        dialog.show_hidden.click()
+        QApplication.processEvents()
+        seen.append((tree.isHidden(), window.settings.show_hidden))
+        return SettingsDialog.DialogCode.Rejected.value
+
+    monkeypatch.setattr(SettingsDialog, "exec", changed_then_cancelled)
+    window.open_settings()
+    assert seen == [(True, False)]  # both in use while the window stood open
+    assert (tree.isHidden(), window.settings.tree_place, window.settings.show_hidden) == (False, TREE_LEFT, True)
+
+
+def test_a_window_scales_up_and_back_down_and_keeps_a_size_given_by_hand(qtbot: QtBot, qapp: QApplication) -> None:
+    dialog = QDialog()  # small, so it fits the test's screen at every scale tried: a window never takes more than 90 % of its screen
+    QVBoxLayout(dialog).addWidget(QLabel("A dialog"))
+    dialog.resize(300, 200)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    found = dialog.findChild(scaling.WindowSize)
+    assert found is not None  # every window but the main window has one
+    sizer: scaling.WindowSize = found
+
+    def scaled_to(percent: int) -> QSize:
+        scaling.set_scale(qapp, percent)
+        qapp.processEvents()  # the scale reaches the window
+        qtbot.waitUntil(lambda: not sizer.fitting)  # and the window is set to its size at that scale
+        return dialog.size()
+
+    natural = scaled_to(STANDARD_SCALE)
+    assert natural == QSize(300, 200)
+    assert scaled_to(150) == QSize(450, 300)
+    assert scaled_to(STANDARD_SCALE) == natural  # back down, not only up
+    given = natural + QSize(40, 0)
+    dialog.resize(given)
+    qapp.processEvents()
+    assert scaled_to(120).width() == round(given.width() * 1.2)
