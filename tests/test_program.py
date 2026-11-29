@@ -26,9 +26,10 @@ from tests.fakeservers import PASSWORD, USER, Passwd, ftp_server, self_signed_ce
 from tests.test_server_actions import connected_ssh
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_program.py 0.0.38"
+__version__ = "test_program.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What needs a POSIX shell or POSIX rights on this computer skips on Windows with that reason
 # v0.0.38: Initial: block FP: review round 1: a key over several lines, a password store that can't be reached; preferences kept and checked, the session log never holds a password or key (also not FTP's PASS line)
 #          and is rotated, server information and free space, clean-up of exactly what was ticked, the licence, the version comparison
 #          and the update check against fake answers
@@ -98,6 +99,7 @@ def test_the_log_is_off_by_default_and_writes_nothing(tmp_path: Path) -> None:
     assert not sessionlog.log_folder().exists()
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_the_sftp_log_holds_requests_and_answers_and_never_the_password(tmp_path: Path) -> None:
     root = tmp_path / "server"
     root.mkdir()

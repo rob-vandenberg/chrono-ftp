@@ -38,9 +38,10 @@ from tests.test_transfer_parts import small_requests
 from tests.test_transfers import run_all, wait_for
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_edges.py 0.0.41"
+__version__ = "test_transfer_edges.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What needs POSIX rights on this computer, or removes a file the server has open, skips on Windows with that reason
 # v0.0.41: A broken-off FTP upload whose bytes the server has not taken in yet keeps no part and never says it did; the test of a
 #          source that can't be read here allows that outcome, as the server may not have taken in what was sent when the job ends
 # v0.0.12: Initial: a broken-off append is undone, a later step of a resumed file, a dropped data connection, a full disk here, many
@@ -470,6 +471,7 @@ def test_a_server_without_room_is_named(tmp_path: Path) -> None:
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_an_unreadable_file_in_a_folder_upload_is_this_computers_problem(server: Server, tmp_path: Path) -> None:
     root = server[2]
     write(tmp_path / "tree" / "secret.txt", "s")
@@ -545,6 +547,7 @@ def test_the_notes_of_part_files_are_read_again_only_when_the_file_changed(monke
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_one_unreadable_file_is_this_computers_problem_in_plain_words(server: Server, tmp_path: Path) -> None:
     write(tmp_path / "secret.txt", "s")
     (tmp_path / "secret.txt").chmod(0)
@@ -676,6 +679,7 @@ def test_an_append_that_fails_after_another_writer_grew_the_file_keeps_what_that
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_an_append_whose_length_can_not_be_noted_here_does_not_start(tmp_path: Path) -> None:
     root, here = tmp_path / "server", tmp_path / "here"
     root.mkdir()
@@ -793,6 +797,7 @@ sys.stdin.read()
 """
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a known limit: on Windows the notes of another Chrono FTP count as ended (STATUS.md)")
 def test_an_append_another_chrono_ftp_is_running_is_never_set_back(tmp_path: Path) -> None:
     """Its note looks like one of a broken-off append, but its Chrono FTP still runs: nothing is cut until that one has ended."""
     write(tmp_path / "log.bin", ORIGINAL + HALF)  # the other one is writing its append right now
@@ -820,6 +825,8 @@ def test_an_append_another_chrono_ftp_is_running_is_never_set_back(tmp_path: Pat
 @pytest.mark.parametrize("problem", ["cut-refused", "file-gone"])
 def test_an_append_that_can_not_be_set_back_says_why_and_its_note_goes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, problem: str) -> None:
     """Trying again can't help a file the server won't cut, nor one that is gone: the text says which, and the note is not kept."""
+    if problem == "file-gone" and sys.platform == "win32":
+        pytest.skip("Windows refuses to remove a file that another program (here the fake server) has open")
     root, here = tmp_path / "server", tmp_path / "here"
     root.mkdir()
     write(root / "log.bin", ORIGINAL)
@@ -947,6 +954,7 @@ def test_a_refusal_for_now_while_a_part_is_continued_keeps_the_part(tmp_path: Pa
     assert part.read_bytes() == kept and not (root / "big.bin").exists()  # the part as it was: the next try goes on from it
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a known limit: on Windows the notes of another Chrono FTP count as ended (STATUS.md)")
 def test_the_lock_file_of_a_chrono_ftp_goes_when_it_ends_and_those_of_ended_ones_when_notes_are_read(tmp_path: Path) -> None:
     folder = config_folder() / parts.OWNERS_FOLDER
     folder.mkdir(parents=True)

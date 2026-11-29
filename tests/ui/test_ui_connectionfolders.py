@@ -34,15 +34,16 @@ from chrono_ftp.ui.plaintext import plain_of
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.ui.session import Session, may_keep
 from tests.conftest import MemoryStore
-from tests.fakeservers import PASSWORD, USER, ssh_server
+from tests.fakeservers import NOT_AS_ROOT, PASSWORD, USER, ssh_server
 from tests.ui.test_ui_sessions import connected, settled_tab, ssh_settings, trust_server, window
 
 __all__ = ["window"]  # the fixture, used by name
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_connectionfolders.py 0.0.47"
+__version__ = "test_ui_connectionfolders.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: The check of a closed folder is a test of its own, which needs POSIX rights; the check that writes and flushes runs on both
 # v0.0.47: Review round 3: a move asks every file that has to follow the name first, and a connection saved under the name of an open
 #          address tab never takes that tab (FJ-02, FJ-11)
 # v0.0.47: Review round 2: typing a name with a space in it, a list that can't be saved, Duplicate Tab of an address tab, and every
@@ -962,6 +963,11 @@ def test_the_check_before_a_move_writes_real_bytes_and_flushes_them(monkeypatch:
     assert connections.can_write(kept) == ""
     assert flushed and flushed[0] >= connections.PROBE_BYTES  # really written, and on the disk before the answer
     assert sorted(path.name for path in tmp_path.iterdir()) == ["settings.json"]  # and nothing left behind
+
+
+@NOT_AS_ROOT
+@pytest.mark.posix_rights  # the folder is closed with chmod
+def test_the_check_before_a_move_finds_a_folder_that_can_not_be_written(tmp_path: Path) -> None:
     unwritable = tmp_path / "closed"
     unwritable.mkdir()
     unwritable.chmod(0o500)

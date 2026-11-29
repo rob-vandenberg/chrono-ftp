@@ -2,7 +2,7 @@
 Here are the tree itself, the dragging of a connection into a folder or out of one (FJ-02), the folders that stand open (FJ-03) and the
 typing that jumps to a connection (FJ-07)."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from typing import override
 
 from PySide6.QtCore import QModelIndex, QPoint, Qt, QTimer, Signal
@@ -15,9 +15,10 @@ from chrono_ftp.engine.listing import type_ahead
 from chrono_ftp.ui import icons
 
 # --- Version ------------------------------------------------------------
-__version__ = "connectiontree.py 0.0.49"
+__version__ = "connectiontree.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Several connections can be selected, with Ctrl, Shift, the mouse and the keys; a drag takes them all (D-110)
 # v0.0.49: The colour blocks drawn again after a change of look, the tree untouched (FQ-04)
 # v0.0.47: Review round 2: a space belongs to the name being typed, as it does in the file list, so "Mail server" can be found whole (FJ-07)
 # v0.0.47: Initial: the connection list as a tree with folders, a connection dragged into a folder or out of one, the folders that
@@ -38,13 +39,14 @@ class ConnectionTree(QTreeWidget):
     moved = Signal(str, str)  # a connection was dragged: its name, and the folder it should stand in ("" outside every folder)
     folders_changed = Signal()  # a folder was opened or closed: which ones stand open is kept for next time (FJ-03)
     typing_changed = Signal(str)  # what was typed to find a connection; "" once it starts afresh (FJ-07)
+    delete_pressed = Signal()  # the Delete key in the list, where the keyboard focus is (OR-21, D-110)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.typed: str = ""
         self.setHeaderHidden(True)
         self.setColumnCount(1)
-        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)  # Ctrl, Shift, the mouse and the keys, as in a file list (D-110)
         self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self.setDragEnabled(True)
         self.viewport().setAcceptDrops(True)
@@ -158,22 +160,47 @@ class ConnectionTree(QTreeWidget):
             parent.setExpanded(True)
             parent = parent.parent()
 
+    def _in_sight(self, item: QTreeWidgetItem) -> bool:
+        """No folder above it stands closed: a connection hidden in a closed folder is never acted on, whatever it was before (G-2)."""
+        parent = item.parent()
+        while parent is not None:
+            if not parent.isExpanded():
+                return False
+            parent = parent.parent()
+        return True
+
+    def selected_names(self) -> list[str]:
+        """The selected connections in sight, in the order the tree shows them. A folder row is a heading: selecting it, alone or in
+        a range, selects no connection by itself (D-110)."""
+        return [str(item.data(0, NAME)) for item in self.connection_items() if item.isSelected() and self._in_sight(item)]
+
     def selected_name(self) -> str:
-        """The name of the selected connection; empty when a folder or nothing is selected."""
-        item = self.currentItem()
-        return str(item.data(0, NAME)) if item is not None and item.data(0, KIND) == CONNECTION else ""
+        """The name of the selected connection when exactly one is selected; empty when a folder, nothing or several are."""
+        names = self.selected_names()
+        return names[0] if len(names) == 1 else ""
+
+    def select_names(self, names: Sequence[str]) -> None:
+        """Selects these connections and nothing else, the first one current, with the folders above them opened."""
+        self.clearSelection()
+        items = [item for item in (self.item_of(name) for name in names) if item is not None]
+        for item in items:
+            self.open_above(item)
+        if items:
+            self.setCurrentItem(items[0])
+        for item in items:
+            item.setSelected(True)
 
     def selected_folder(self) -> str:
         """The path of the selected folder; empty when a connection or nothing is selected."""
         item = self.currentItem()
-        return str(item.data(0, NAME)) if item is not None and item.data(0, KIND) == FOLDER else ""
+        return str(item.data(0, NAME)) if item is not None and item.data(0, KIND) == FOLDER and item.isSelected() else ""
 
     # --- dragging a connection into a folder or out of one (FJ-02) -------------------
 
     def _wanted_folder(self, place: QPoint) -> str | None:
         """The folder a drop at this place means: the folder dropped on, the folder of the connection dropped on, or none outside both.
         None when the drop would change nothing."""
-        name = self.selected_name() or ""
+        names = self.selected_names()
         item = self.itemAt(place)
         if item is None:
             folder = ""
@@ -181,15 +208,15 @@ class ConnectionTree(QTreeWidget):
             folder = str(item.data(0, NAME))
         else:
             folder = folder_of(str(item.data(0, NAME)))
-        if not name or folder == folder_of(name):
-            return None
-        if folder == name or folder.startswith(name + FOLDER_SEPARATOR):
+        if all(folder == folder_of(name) for name in names):
+            return None  # nothing dragged, or every one of them stands there already
+        if any(folder == name or folder.startswith(name + FOLDER_SEPARATOR) for name in names):
             return None  # a connection never lands in a folder of its own name
         return folder
 
     @override
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
-        if self.selected_name():
+        if self.selected_names():
             event.accept()
         else:
             event.ignore()
@@ -205,12 +232,13 @@ class ConnectionTree(QTreeWidget):
     def dropEvent(self, event: QDropEvent) -> None:
         """The tree moves nothing itself: the window renames the connection, which keeps its password, bookmarks and profiles (FJ-02)."""
         folder = self._wanted_folder(event.position().toPoint())
-        name = self.selected_name()
-        if folder is None or not name:
+        names = self.selected_names()
+        if folder is None or not names:
             event.ignore()
             return
         event.accept()
-        self.moved.emit(name, folder)
+        for name in names:  # every connection that was dragged, each through the one rename there is (D-110)
+            self.moved.emit(name, folder)
 
     # --- typing jumps to a connection (FJ-07) ---------------------------------------
 
@@ -259,6 +287,10 @@ class ConnectionTree(QTreeWidget):
         """A typed letter finds a connection (FJ-07): Backspace takes the last letter back, Escape starts afresh. Enter, the arrow keys
         and the keys of the window keep doing what they do."""
         key = event.key()
+        if key == Qt.Key.Key_Delete and event.modifiers() == Qt.KeyboardModifier.NoModifier:
+            event.accept()
+            self.delete_pressed.emit()
+            return
         held = event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.MetaModifier)
         if self.typed and not held:
             if key == Qt.Key.Key_Escape:

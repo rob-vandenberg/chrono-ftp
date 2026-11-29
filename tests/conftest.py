@@ -18,9 +18,10 @@ from chrono_ftp.core.logrules import LogRules
 from tests.fakeservers import POSIX_SHELL, end_the_servers
 
 # --- Version ------------------------------------------------------------
-__version__ = "conftest.py 0.0.56"
+__version__ = "conftest.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: set_home: a test gives this computer a home folder under every name it reads it by
 # v0.0.56: A test that takes too long is stopped on Windows as well, so one test fails with where it waited and the run goes on
 # v0.0.55: The settings, data and state folders of a test stand beside the folder it works in, never inside it, so nothing the program
 #          keeps shows up in the file list the test looks at
@@ -196,6 +197,12 @@ def session_log_off() -> Generator[None]:
     sessionlog.set_rules(LogRules())
     yield
     sessionlog.set_rules(LogRules())
+
+
+def set_home(monkeypatch: pytest.MonkeyPatch, folder: Path | str) -> None:
+    """This computer's home folder is this one for the test, under every name this computer reads it by (USERPROFILE on Windows)."""
+    for name in HOME_NAMES:
+        monkeypatch.setenv(name, str(folder))
 
 
 @pytest.fixture(autouse=True)

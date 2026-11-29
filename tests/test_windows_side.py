@@ -12,14 +12,15 @@ import pytest
 
 from chrono_ftp.core import platforms
 from chrono_ftp.core.connection import Connection
-from chrono_ftp.engine import localfiles, terminal
+from chrono_ftp.engine import hold, localfiles, terminal
 from chrono_ftp.transfers.filebyfile import durable
 from tests import conftest
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_windows_side.py 0.0.56"
+__version__ = "test_windows_side.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: ssh runs under the hold, so a Windows window starts with the program itself (D-109)
 # v0.0.56: The terminal of this computer, which on Windows is ssh in a console window of its own, with no shell of this computer in
 #          between (D-108); a file is put on the disk the way this computer flushes one, a file nobody may write included (FW-11);
 #          a test that takes too long is stopped where there is no alarm to fire
@@ -49,7 +50,7 @@ def test_the_terminal_of_this_computer_runs_ssh_either_way() -> None:
     brings the window and ssh runs inside it. Both reach the same server, in the same folder (D-108)."""
     connection = Connection(name="T", host="host.example.com", user="anna", port=2022)
     arguments = terminal.terminal_arguments(connection, "/srv/my site")
-    assert arguments[0] == ("ssh" if platforms.WINDOWS else "konsole")
+    assert arguments[0] == (hold.hold_command()[0] if platforms.WINDOWS else "konsole")  # ssh under the hold (D-109)
     assert arguments[arguments.index("ssh"):].count("-p") == 1 and "2022" in arguments
     assert "anna@host.example.com" in arguments
     assert "'/srv/my site'" in arguments[-1]  # the folder is quoted for the server's own shell, which is a POSIX one

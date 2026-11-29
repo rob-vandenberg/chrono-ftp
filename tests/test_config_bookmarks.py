@@ -1,7 +1,10 @@
+import os
 import json
 import stat
 
 import pytest
+
+from tests.conftest import set_home
 
 from chrono_ftp.config import bookmarks
 from chrono_ftp.core import platforms
@@ -10,9 +13,10 @@ from chrono_ftp.engine.browsing import matching_folder, typed_local_path, typed_
 from tests.fakeservers import NOT_AS_ROOT
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_config_bookmarks.py 0.0.56"
+__version__ = "test_config_bookmarks.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: The server's step answers a path of this computer, typed paths are written its way, and what needs POSIX rights skips on Windows
 # v0.0.56: The step on the side that did not move is a path of that side; what keeps the file to one person is what this computer promises (D-107, FW-07)
 # v0.0.34: Initial: bookmarks, location profiles and typed paths in bookmarks.json; a damaged file never stops the program; the step
 #          of synchronized browsing (FH-02, FH-03, FH-05); a typed path is read from the folder shown, on both sides alike; a file read in part is set aside once; a deleted connection
@@ -88,6 +92,7 @@ def test_a_local_bookmark_belongs_to_no_connection_even_when_the_file_says_so() 
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_file_that_can_not_be_read_gives_nothing_and_no_crash() -> None:
     bookmarks.save(all_kinds())
     bookmarks.places_path().chmod(0)
@@ -154,7 +159,7 @@ def test_a_step_of_one_side_is_the_same_step_on_the_other(previous: str, new: st
     moved, and this computer's form when the server side did (D-107, OR-1)."""
     here = platforms.native_path
     assert matching_folder(previous, new, other, True) == expected  # the local side moved, so the answer is the server's
-    assert matching_folder(here(previous), here(new), other, False) == (here(expected) if expected else None)
+    assert matching_folder(previous, new, here(other), False) == (here(expected) if expected else None)  # the server moved: an answer here
 
 
 @pytest.mark.parametrize(
@@ -166,11 +171,12 @@ def test_a_path_typed_for_the_server_is_read_from_the_folder_shown(shown: str, t
 
 
 def test_a_path_typed_for_this_computer_is_read_from_the_folder_shown(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("HOME", "/home/anna")
-    assert typed_local_path("/srv/www", "css") == "/srv/www/css"
-    assert typed_local_path("/srv/www", " ../log ") == "/srv/log"
-    assert typed_local_path("/srv/www", "~/site") == "/home/anna/site"
-    assert typed_local_path("/srv/www", "/etc/") == "/etc"
+    here = os.path.normpath  # a path of this computer is written its way: / on Linux, \\ on Windows
+    set_home(monkeypatch, here("/home/anna"))
+    assert typed_local_path(here("/srv/www"), "css") == here("/srv/www/css")
+    assert typed_local_path(here("/srv/www"), " ../log ") == here("/srv/log")
+    assert typed_local_path(here("/srv/www"), "~/site") == here("/home/anna/site")
+    assert typed_local_path(here("/srv/www"), "/etc/") == here("/etc")
 
 
 def test_a_file_read_in_part_is_set_aside_once_and_written_back_cleaned() -> None:
@@ -192,6 +198,7 @@ def test_a_deleted_connection_forgets_its_own_places_and_the_shared_ones_stay() 
 
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_the_same_damage_is_set_aside_once_and_privately_also_when_it_can_not_be_written_back(monkeypatch: pytest.MonkeyPatch) -> None:
     path = bookmarks.places_path()
     path.parent.mkdir(parents=True)

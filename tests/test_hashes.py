@@ -1,3 +1,4 @@
+import sys
 """Block FE without a screen: checksums through the shell, SFTP's check-file and FTP's HASH and older commands, the choice of the way,
 checksums of files on this computer read in pieces, the size of folders on both sides, stopping, and the checksum step of compare.
 Only the fake servers are used; a shell command is answered by the test itself, never run on this computer (OR-26)."""
@@ -32,9 +33,10 @@ from tests.fakeservers import NOT_AS_ROOT, PASSWORD, SLOW_HASHING, USER, ftp_ser
 from tests.test_server_actions import connected_ssh
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_hashes.py 0.0.42"
+__version__ = "test_hashes.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What needs a POSIX shell or POSIX rights on this computer skips on Windows with that reason; so do a pipe and a line break in a name
 # v0.0.42: Initial: block FE, hashes and sizes without a shell (FE-01 to FE-03); review round 1: an FTP checksum on a login of its
 #          own and its stop, the tab's own login where the server takes no further one, a check-file request stopped, a file the server
 #          may not read, answers split on line ends only; review round 2: the whole process group stopped, a channel closed after its
@@ -255,6 +257,7 @@ def test_sftp_without_check_file_computes_nothing_without_a_shell(tmp_path: Path
 # --- the shell: one command for many files (FE-01, OR-5) ------------------------------
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows refuses a line break in a file name")
 def test_with_a_shell_many_files_are_one_command_and_odd_names_stay_whole(tmp_path: Path) -> None:
     names = ["plain.txt", "a b.txt", "it's.txt", "-dash.txt", "new\nline.txt"]
     for number, name in enumerate(names):
@@ -308,6 +311,7 @@ def test_a_file_here_is_read_in_pieces_and_a_stop_ends_it(tmp_path: Path, monkey
     assert checksums.local_checksum(str(path), "md5", lambda: False) is None
 
 
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="this computer makes no named pipe (Windows)")
 def test_files_here_that_can_not_be_hashed_fail_only_themselves(tmp_path: Path) -> None:
     (tmp_path / "a.txt").write_bytes(CONTENT)
     cast(Callable[[Path], None], getattr(os, "mkfifo"))(tmp_path / "pipe")  # it would keep the reading waiting (POSIX only)
@@ -326,6 +330,7 @@ def test_files_here_that_can_not_be_hashed_fail_only_themselves(tmp_path: Path) 
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_an_unreadable_file_here_says_why(tmp_path: Path) -> None:
     (tmp_path / "secret").write_bytes(b"x")
     (tmp_path / "secret").chmod(0)
@@ -374,6 +379,7 @@ def test_a_folder_here_is_counted_without_following_links(tmp_path: Path) -> Non
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_folder_here_that_can_not_be_read_in_full_is_at_least(tmp_path: Path) -> None:
     tree(tmp_path)
     (tmp_path / "photos" / "2025").chmod(0)
@@ -578,6 +584,7 @@ def test_a_check_file_request_runs_on_a_channel_of_its_own_and_stops_without_wai
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_file_the_server_may_not_read_says_so_calmly_without_its_path(tmp_path: Path) -> None:
     (tmp_path / "secret.txt").write_bytes(b"x")
     (tmp_path / "secret.txt").chmod(0)

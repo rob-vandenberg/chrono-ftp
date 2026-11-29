@@ -32,9 +32,10 @@ from tests.ui.test_ui_selection import with_settings
 from tests.ui.test_ui_sessions import both_ways, connected, names_on_the_right, select, ssh_settings, synchronize_window, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_hashes.py 0.0.44"
+__version__ = "test_ui_hashes.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: A folder closed with chmod needs POSIX rights and skips on Windows with that reason
 # v0.0.44: The Synchronize window's buttons name the one action that applies (D-097)
 # v0.0.43: Synchronize now opens on the direction of the side with the focus, and its rows are the plan (block FF)
 # v0.0.42: Initial: block FE, hashes and sizes without a shell (FE-01 to FE-03); review round 1: calculations that never wait for
@@ -233,6 +234,7 @@ def test_shift_space_here_fills_the_size_of_the_selected_folders(qtbot: QtBot, w
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # the folder is closed with chmod
 def test_a_folder_that_can_not_be_read_in_full_shows_at_least(qtbot: QtBot, window: MainWindow, tmp_path: Path) -> None:
     tree(tmp_path)
     (tmp_path / "photos" / "2025").chmod(0)

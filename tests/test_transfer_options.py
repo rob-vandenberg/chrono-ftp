@@ -3,7 +3,7 @@ test_transfer_rsync.py."""
 
 import json
 import os
-import selectors
+import queue
 import stat
 import subprocess
 import sys
@@ -35,9 +35,11 @@ from tests.test_connections import trusted_ssh
 from tests.test_transfers import LEFTOVER_LOGIN, Leftovers, long_known, ours, run_all, wait_for
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_options.py 0.0.13"
+__version__ = "test_transfer_options.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: A helper process is listened to on a thread, which Windows allows where select on a pipe is not; a file is written
+#          with the bytes given, also on Windows
 # v0.0.13: The helper process is listened to without the descriptor limit of select(); an FTP upload, and an FTP download without REST,
 #          are never split (FC-05)
 # v0.0.12: Initial: every transfer option against real fake servers, stop and resume included; resume only from a noted, unchanged
@@ -111,7 +113,7 @@ def down(server: Server, remote: str, into: Path, options: TransferOptions | Non
 
 def write(path: Path, text: str, moment: float | None = None) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="")  # the bytes as given: Windows would write \n as \r\n and add to the size
     if moment is not None:
         os.utime(path, (moment, moment))
     return path
@@ -314,6 +316,7 @@ def test_without_keep_dates_a_file_gets_the_moment_it_arrived(server: Server, tm
 # --- rights on upload (FB-06)
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_rights_on_upload_with_x_added_to_new_folders_and_existing_folders_keep_theirs(server: Server, tmp_path: Path) -> None:
     root = server[2]
     write(tmp_path / "tree" / "a.txt", "a")
@@ -435,23 +438,31 @@ class Child:
 
     def __init__(self, process: "subprocess.Popen[bytes]") -> None:
         self.process: subprocess.Popen[bytes] = process
+        self.said: queue.Queue[bytes] = queue.Queue()  # what it says, byte by byte; b"" once it has ended
+        threading.Thread(target=self._listen, daemon=True).start()
+
+    def _listen(self) -> None:
+        """Read on a thread of its own: a pipe can't be watched with select on Windows, only a socket can, and a thread works on both
+        and with descriptors numbered over 1024 too."""
+        output = self.process.stdout
+        assert output is not None
+        while byte := output.read(1):
+            self.said.put(byte)
+        self.said.put(b"")
 
     def says(self, expected: bytes) -> None:
         """Its next line is expected; it fails the test when that line does not come within CHILD_SECONDS, or is another."""
-        output = self.process.stdout
-        assert output is not None
         deadline = time.monotonic() + CHILD_SECONDS
         line = b""
         while not line.endswith(b"\n"):
-            with selectors.DefaultSelector() as watch:  # not select(): a long run of tests has descriptors numbered over 1024
-                watch.register(output, selectors.EVENT_READ)
-                ready = watch.select(max(deadline - time.monotonic(), 0))
-            if not ready:
+            try:
+                byte = self.said.get(timeout=max(deadline - time.monotonic(), 0))
+            except queue.Empty:
                 pytest.fail(f"the helper process did not say {expected!r} within {CHILD_SECONDS} s (it said {line!r})")
-            byte = output.read(1)
             if not byte:
                 pytest.fail(f"the helper process ended before it said {expected!r} (it said {line!r})")
             line += byte
+        line = line.replace(b"\r\n", b"\n")  # a line of Python ends in \r\n on Windows
         assert line == expected, f"the helper process said {line!r}, not {expected!r}"
 
     def ended(self) -> None:
@@ -528,7 +539,7 @@ def test_a_helper_process_that_never_ends_is_killed_and_fails_its_test_with_a_cl
             started.append(running.process)
             running.says(b"started\n")  # it runs: only from here on the time is short
             monkeypatch.setattr(sys.modules[__name__], "CHILD_SECONDS", 0.5)
-    assert started[0].returncode == -9  # killed, and reaped: it is gone
+    assert started[0].returncode == (1 if sys.platform == "win32" else -9)  # killed, and reaped: it is gone (Windows ends it with code 1)
 
 
 def test_a_held_transfer_whose_stop_never_comes_fails_with_a_clear_text(monkeypatch: pytest.MonkeyPatch) -> None:

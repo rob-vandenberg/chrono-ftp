@@ -1,10 +1,11 @@
 from dataclasses import replace
+from collections.abc import Sequence
 import json
 from pathlib import Path
 from typing import cast, override
 
 import pytest
-from PySide6.QtCore import QItemSelectionModel, Qt
+from PySide6.QtCore import QItemSelectionModel, QPoint, Qt
 from PySide6.QtGui import QStandardItemModel
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QMessageBox, QProgressBar
@@ -32,9 +33,11 @@ from tests.ui.test_ui_sessions import connected, settled_tab, window
 from tests.ui.test_ui_transfers import settled
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_queue.py 0.0.45"
+__version__ = "test_ui_queue.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Beside the tabs is a place right of the last tab, which a tab bar as wide as its tabs (Windows) has too; after a delete
+#          the end of each deleted job is waited for before the fresh look it asks for, so the server never stops under that look
 # v0.0.45: The menu of a tab also holds Rename Tab, Duplicate Tab, Reconnect, Disconnect and Close Tab (FI-01)
 # v0.0.44: A reconnect waits for the tab to have settled, not for alive alone (AGENTS.md 4.4.4)
 # v0.0.40: The menu of a tab also holds Pause Automatic Refresh and Clear Cached Listings (FG-15)
@@ -103,10 +106,12 @@ def offered(window: MainWindow) -> set[str]:
     return {name for name, action in window.queue_panel.actions_by_name.items() if action.isEnabled()}
 
 
-def empty_queue(window: MainWindow) -> None:
-    """The test's own jobs leave, so closing the window has nothing to ask about."""
-    for job in window.queue.jobs:
+def empty_queue(window: MainWindow) -> list[Job]:
+    """The test's own jobs leave, so closing the window has nothing to ask about. The jobs that left, for settled_after_delete."""
+    deleted = list(window.queue.jobs)
+    for job in deleted:
         window.queue.delete(job)
+    return deleted
 
 
 def pick(window: MainWindow, choice: str) -> None:
@@ -543,8 +548,12 @@ def test_stop_and_delete_act_on_a_running_item_through_the_buttons(qtbot: QtBot,
     assert not (root / "big.bin").exists()  # never a half file under its name
 
 
-def settled_after_delete(qtbot: QtBot, window: MainWindow) -> None:
-    """What the end of the job started on the server (the fresh look at a folder) answered before the server goes."""
+def settled_after_delete(qtbot: QtBot, window: MainWindow, deleted: Sequence[Job] = ()) -> None:
+    """What the end of the job started on the server (the fresh look at a folder) answered before the server goes. The end of a
+    deleted job reaches the window from the queue's thread, and only then is that look asked for: it is waited for first, or the
+    look is asked after the wait below and the server stops under it (AGENTS.md 4.4.4.1)."""
+    for job in deleted:
+        qtbot.waitUntil(lambda job=job: id(job) in window.ends_shown)
     for session in window.sessions:
         answered: list[bool] = []
         session.worker.submit(lambda: None, lambda _result: answered.append(True), lambda _error: answered.append(True))
@@ -599,8 +608,7 @@ def test_a_retry_after_a_reconnect_goes_over_the_new_connection_and_closing_the_
         monkeypatch.setattr(QMessageBox, "question", no)
         window.close_tab(0)
         assert len(asked) == 1 and "1 transfer on " in asked[0]
-        empty_queue(window)
-        settled_after_delete(qtbot, window)
+        settled_after_delete(qtbot, window, empty_queue(window))
     assert (root / "missing" / "a.txt").is_file()
 
 
@@ -943,8 +951,7 @@ def test_connect_with_new_settings_asks_about_running_transfers_and_no_changes_n
         assert session.remote is old
         assert session.connection.colour == ""
         assert held.state == State.PAUSED
-        empty_queue(window)
-        settled_after_delete(qtbot, window)
+        settled_after_delete(qtbot, window, empty_queue(window))
 
 
 def test_the_menu_of_a_tab_has_edit_which_opens_its_connection(qtbot: QtBot, window: MainWindow, tmp_path: Path) -> None:
@@ -953,7 +960,8 @@ def test_the_menu_of_a_tab_has_edit_which_opens_its_connection(qtbot: QtBot, win
         with qtbot.waitExposed(window):
             window.show()
         connected(qtbot, window, ftp_settings(port))
-        assert window.tab_menu_for(window.tab_bar.rect().bottomRight()) is None  # beside the tabs: no menu
+        last = window.tab_bar.tabRect(window.tab_bar.count() - 1)
+        assert window.tab_menu_for(QPoint(last.right() + 10, last.center().y())) is None  # beside the tabs: no menu
         menu = window.tab_menu_for(window.tab_bar.tabRect(0).center())
         assert menu is not None
         actions = menu.actions()

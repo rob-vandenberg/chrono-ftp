@@ -7,13 +7,15 @@ import pytest
 from chrono_ftp.core import colours, platforms
 from pathlib import Path
 
+from chrono_ftp.engine.hold import hold_command
 from chrono_ftp.engine.terminal import terminal_arguments
 from chrono_ftp.core.connection import Connection
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_core_colours.py 0.0.56"
+__version__ = "test_core_colours.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: ssh in konsole runs under the hold (D-109)
 # v0.0.56: The two tests about konsole are of the computer that has konsole; what the other one opens is tested with it (D-108)
 # v0.0.50: The colour scheme of the terminal is read where the test's own data folder now stands, beside its folder
 # v0.0.49: The two looks: every colour has a value in both, the light one is light and the dark one dark, an unknown name gives the
@@ -125,7 +127,8 @@ def test_a_dimmed_colour_steps_back_towards_the_window_of_the_look() -> None:
 def test_the_terminal_opens_on_the_right_port_with_the_key_in_the_folder() -> None:
     connection = Connection(name="T", host="host.example.com", user="anna", port=2022, key_file="/keys/id")
     arguments = terminal_arguments(connection, "/srv/my site")
-    assert arguments[:3] == ["konsole", "-e", "ssh"]  # no colour: the normal colours of the terminal
+    assert arguments[:2] == ["konsole", "-e"]  # no colour: the normal colours of the terminal
+    assert arguments[2 + len(hold_command())] == "ssh"  # under the hold that keeps a failed login readable (D-109)
     assert arguments[arguments.index("ssh"):].count("-p") == 1 and "2022" in arguments
     assert arguments[arguments.index("-i") + 1] == "/keys/id"
     assert "anna@host.example.com" in arguments

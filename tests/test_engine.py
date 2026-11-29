@@ -12,9 +12,10 @@ from chrono_ftp.engine import commands
 from chrono_ftp.engine.jobs import Worker
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_engine.py 0.0.37"
+__version__ = "test_engine.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What needs a POSIX shell or POSIX rights on this computer skips on Windows with that reason
 # v0.0.37: Owner and group names of directories are accepted; only a hyphen first, a colon and control characters are refused
 # v0.0.13: Scripted takes a speed limit that may be asked again for every block
 # v0.0.12: Scripted takes the offset, append and exclusive of a transfer, and knows the size of what was uploaded
@@ -129,6 +130,7 @@ def test_a_failed_job_answers_with_its_error() -> None:
     assert len(answers) == 1 and isinstance(answers[0], RemoteActionFailed)
 
 
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_nothing_is_replaced_without_asking(tmp_path: Path) -> None:
     import subprocess
 

@@ -1,3 +1,4 @@
+import sys
 """Block FD in transfers, against the fake SFTP and FTP servers, both ways: the file mask, hidden files and empty folders (FD-01), text
 files with their line endings (FD-02) and names (FD-03), file by file; and on the rsync way the exact list of what passes, with what
 rsync can't do handed to the file by file way."""
@@ -18,9 +19,10 @@ from tests.test_transfer_queue import until
 from tests.test_transfer_rsync import RsyncServer, rsync_job, rsync_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_masks.py 0.0.41"
+__version__ = "test_transfer_masks.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Names under a folder are compared in one form; a pair that differs only in case skips on Windows, which can't hold it
 # v0.0.41: Initial: masks, text files and names in transfers, file by file over SFTP and FTP and beside rsync (FD-01 to FD-03);
 #          review: a retry never asks again about a text that went already, both ways; two names of one transfer that become one never
 #          write over each other, with or without the question and a move, both ways, also beside rsync; what the person picked always
@@ -45,7 +47,7 @@ def tree(base: Path) -> Path:
 
 
 def names_under(folder: Path) -> list[str]:
-    return sorted(str(path.relative_to(folder)) for path in folder.rglob("*"))
+    return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*"))  # one form on both computers
 
 
 def remote_root(server: Server) -> Path:
@@ -196,6 +198,10 @@ def test_names_take_their_converted_form_both_ways(server: Server, tmp_path: Pat
     job = up(server, tmp_path / "here" / "Tree", TransferOptions(name_case=CASE_LOWER))
     assert job.state == State.DONE, job.message
     assert names_under(remote_root(server) / "tree") == ["read me.txt", "sub", "sub/b.txt"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake server keeps its files on this computer, and Windows refuses a colon in a file name")
+def test_a_name_this_computer_can_not_hold_is_fetched_with_its_characters_replaced(server: Server, tmp_path: Path) -> None:
     write(remote_root(server) / "odd" / "a:b.txt", "c")
     back = tmp_path / "back"
     back.mkdir()
@@ -207,6 +213,7 @@ def test_names_take_their_converted_form_both_ways(server: Server, tmp_path: Pat
 @pytest.mark.parametrize("ask", [True, False])
 @pytest.mark.parametrize("move", [False, True])
 @pytest.mark.parametrize("upload", [True, False])
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows can't keep A.txt and a.txt in one folder, so the fake server can't hold the pair")
 def test_two_names_of_one_transfer_that_become_one_never_write_over_each_other(server: Server, tmp_path: Path, ask: bool, move: bool, upload: bool) -> None:
     here = tmp_path / "here"
     source, target = (here, remote_root(server)) if upload else (remote_root(server), here)

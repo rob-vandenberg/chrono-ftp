@@ -47,9 +47,10 @@ from tests.test_engine import Scripted
 from tests.ui.test_ui_sessions import MAGENTA, both_ways, connected, names_on_the_right, pick_local, select, ssh_settings, synchronize_window, transfers_ended, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_transfers.py 0.0.44"
+__version__ = "test_ui_transfers.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What needs POSIX rights, or a name Windows refuses, skips on Windows with that reason
 # v0.0.44: Synchronize starts from the Start button, not Apply (D-097)
 # v0.0.43: Synchronize through its checklist window and Apply (block FF)
 # v0.0.34: The test of two tabs on one login opens two differently named connections, as one connection opens one tab only (D-051)
@@ -653,6 +654,7 @@ def test_browse_starts_at_the_real_folder_also_when_its_name_is_not_utf8(qtbot: 
     assert started == ["/f\udcffd"] and dialog.folder() == "/b\udcffd"
 
 
+@pytest.mark.posix_rights  # the rights of the server's file, which the fake server keeps on this computer
 def test_a_save_from_edit_never_changes_the_rights_on_the_server(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = tmp_path / "server"
     root.mkdir()
@@ -902,6 +904,7 @@ def test_names_are_shown_as_written_never_as_html(qtbot: QtBot) -> None:
     assert "<b>" not in box_text(ODD_NAME) and "&lt;b&gt;" in box_text(ODD_NAME) and "&amp;amp;" in box_text(ODD_NAME)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake server keeps the file on this computer, and Windows refuses < and > in a file name")
 def test_a_message_box_about_a_server_file_shows_its_name_as_written(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / ODD_NAME).write_text("x", encoding="utf-8")
     asked: list[str] = []
@@ -1100,6 +1103,7 @@ def test_a_download_target_that_is_a_file_is_named_so(qtbot: QtBot, tmp_path: Pa
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # the folder is closed with chmod
 def test_a_download_folder_that_can_not_be_written_is_said_so_before_anything_starts(qtbot: QtBot, tmp_path: Path) -> None:
     locked = tmp_path / "locked"
     locked.mkdir()
@@ -1777,6 +1781,8 @@ def test_enter_in_the_pickers_list_opens_the_highlighted_folder_and_chooses_noth
 def test_a_download_folder_here_that_is_not_one_is_said_truthfully(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, what: str) -> None:
     if what in ("closed", "link-to-a-closed-place") and AS_ROOT:
         pytest.skip("as root every folder can be looked at")
+    if what in ("closed", "link-to-a-closed-place") and sys.platform == "win32":
+        pytest.skip("this computer has no POSIX file rights to close a folder with")
     folder = tmp_path / "target"
     if what == "link-to-nowhere":
         folder.symlink_to(tmp_path / "missing")

@@ -1,3 +1,4 @@
+import os
 from collections.abc import Callable
 import time
 from dataclasses import replace
@@ -25,9 +26,10 @@ from tests.fakeservers import ssh_server
 from tests.ui.test_ui_sessions import connected, ssh_settings, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_selection.py 0.0.41"
+__version__ = "test_ui_selection.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: A path of this computer is compared in its own spelling, and its root is that of this computer
 # v0.0.41: The Select submenu ends with Select by Mask and Unselect by Mask (FD-05)
 # v0.0.40: Review: Select All, Invert, a key and a refresh stay quick on 10,000 files; typing starts afresh when the list is filled again or something opens; a right-click never opens, also on a desktop
 #          that opens with one click
@@ -347,7 +349,7 @@ def test_in_the_two_pane_mode_a_drag_with_nothing_marked_carries_the_focused_fil
     with_settings(made, two_pane_selection=True)
     view = made.local_side.file_list
     QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, row_point(view, "b.txt"))
-    assert [url.toLocalFile() for url in view.drag_data().urls()] == [str(tmp_path / "b.txt")]
+    assert [os.path.normpath(url.toLocalFile()) for url in view.drag_data().urls()] == [str(tmp_path / "b.txt")]  # a URL writes /
     with_settings(made, two_pane_selection=False)
     assert chosen(view) == [] and view.drag_data().urls() == []  # back to the plain mode: only what is selected
 
@@ -748,7 +750,7 @@ def test_the_path_field_drop_down_lists_the_folders_above_and_opens_one(qtbot: Q
     side.go_to(str(deep))
     menu = side.path_bar.parents_menu()
     texts = [action.text() for action in menu.actions()]
-    assert texts[:3] == ["b", "a", tmp_path.name] and texts[-1] == "/"
+    assert texts[:3] == ["b", "a", tmp_path.name] and texts[-1] == tmp_path.anchor  # the root of this computer: / or C:\\
     side.path_bar.start_typing()
     menu.actions()[1].trigger()
     assert side.folder == str(tmp_path / "a") and not side.path_bar.typing

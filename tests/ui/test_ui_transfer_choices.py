@@ -27,9 +27,10 @@ from tests.ui.test_ui_sessions import both_ways, connected, names_on_the_right, 
 from tests.ui.test_ui_transfers import OLD_TIME, ftp_settings, settled, upload_one, write_at
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_transfer_choices.py 0.0.44"
+__version__ = "test_ui_transfer_choices.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: A folder closed with chmod needs POSIX rights and skips on Windows with that reason
 # v0.0.44: Synchronize starts from the Start button, not Apply (D-097)
 # v0.0.43: Synchronize through its checklist window and Apply (block FF)
 # v0.0.12: Initial: an Edit save and Synchronize carry only what the connection can do; Transfer settings from the transfer window
@@ -216,6 +217,7 @@ def test_the_summary_says_count_first_when_it_is_ticked() -> None:
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # the folder is closed with chmod
 def test_a_download_folder_that_can_be_written_but_not_entered_is_refused(qtbot: QtBot, tmp_path: Path) -> None:
     closed = tmp_path / "closed"
     closed.mkdir()

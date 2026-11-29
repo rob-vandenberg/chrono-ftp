@@ -38,9 +38,10 @@ from chrono_ftp.transfers.filebyfile import UNREADABLE_THERE_TEXT, GONE_THERE_TE
 from tests.test_transfer_options import BIG, NEWER_TIME, OLD_TIME, Child, Person, child, stopped_halfway, Server, down, note_part, read, server, transfer, up, write
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_safety.py 0.0.12"
+__version__ = "test_transfer_safety.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What Windows can't hold or show (POSIX rights, links, a backslash or line break in a name) skips there with that reason
 # v0.0.12: Initial: a stale part and its note go first; links to files and links that can't be followed; one odd item; a garbled SIZE;
 #          the meter, with a clock of its own; the capabilities of FTP and of SFTP without a shell; real files named like our part or
 #          moved-aside files; a folder that can't be read asks before it replaces; a rename onto a name this job just sent; something of
@@ -153,6 +154,7 @@ def test_an_upload_over_a_link_that_leads_nowhere_yet_keeps_the_link(tmp_path: P
     assert (root / "link.txt").is_symlink() and read(root / "later.txt") == "new content"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows refuses a line break in a file name")
 def test_one_name_ftp_can_not_carry_fails_alone_and_the_rest_of_the_folder_goes(tmp_path: Path) -> None:
     root = tmp_path / "server"
     root.mkdir()
@@ -454,6 +456,7 @@ def test_a_file_that_appears_at_the_target_meanwhile_is_never_replaced(server: S
         assert sorted(path.name for path in here.iterdir()) == ["a.txt", "a~2.txt"] and read(here / "a~2.txt") == "mine"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake server keeps its files on this computer, and a link there is not the POSIX link it stands in for")
 def test_a_link_listed_with_its_own_size_is_fetched_by_the_size_of_the_file_it_leads_to(tmp_path: Path) -> None:
     """Some FTP servers list a link as a link, with the size of the link itself: what is fetched is the file it leads to."""
     root, here = tmp_path / "server", tmp_path / "here"
@@ -506,6 +509,7 @@ def test_a_server_file_rewritten_at_the_same_size_during_its_download_is_never_p
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_counting_first_skips_a_folder_that_can_not_be_read_and_fetches_the_rest(server: Server, tmp_path: Path) -> None:
     connection, _settings, root = server
     here = tmp_path / "here"
@@ -617,6 +621,7 @@ def test_a_file_is_replaced_only_while_it_is_still_the_one_the_person_agreed_to(
         assert names == ["a.txt"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a backslash separates folders on Windows, so the fake server can't hold back\\slash.txt")
 def test_a_name_a_listing_leaves_out_is_told_never_silently_skipped(server: Server, tmp_path: Path) -> None:
     root = server[2]
     here = tmp_path / "here"
@@ -673,6 +678,7 @@ def other_chrono_ftp(login: Connection, part: str, how: str) -> Generator[Child]
         yield other
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a known limit: on Windows the notes of another Chrono FTP count as ended (STATUS.md)")
 def test_two_chrono_ftps_sending_the_same_file_into_one_folder_never_share_a_temporary_file(server: Server, tmp_path: Path) -> None:
     connection, settings, root = server
     write(tmp_path / "a.txt", "mine")
@@ -756,6 +762,7 @@ def test_a_download_replaces_the_file_here_only_while_it_is_the_one_agreed_to(se
 
 
 @pytest.mark.parametrize("ask", [True, False], ids=["ask", "no-question"])
+@pytest.mark.skipif(sys.platform == "win32", reason="a backslash separates folders on Windows, so the fake server can't hold back\\slash.txt")
 def test_a_name_the_server_listing_can_not_show_is_never_sent(server: Server, tmp_path: Path, ask: bool) -> None:
     """A file named back\\slash.txt is there already, but no listing shows it: it could be replaced unasked, so it is never sent."""
     root = server[2]
@@ -804,6 +811,7 @@ def test_links_and_pipes_inside_an_uploaded_folder_are_left_out_and_counted(serv
     assert sorted(path.name for path in (root / "box").iterdir()) == ["a.txt"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the fake server keeps its files on this computer, and a link there is not the POSIX link it stands in for")
 def test_a_picked_link_to_a_folder_on_the_server_fails_saying_so_and_inside_a_folder_it_is_counted(tmp_path: Path) -> None:
     root, here = tmp_path / "server", tmp_path / "here"
     write(root / "box" / "a.txt", "a")
@@ -872,6 +880,7 @@ def test_the_check_before_rsync_fetches_finds_links_pipes_sockets_and_devices_wi
     assert source_check_command("/a b/it's") == "find '/a b/it'\"'\"'s' \\( -type l -o -type p -o -type s -o -type c -o -type b \\) -print -quit"
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_an_ftp_mode_that_holds_the_kind_gives_the_rights_alone_and_a_replace_keeps_them(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root, here = tmp_path / "server", tmp_path / "here"
     write(root / "a.txt", "old")

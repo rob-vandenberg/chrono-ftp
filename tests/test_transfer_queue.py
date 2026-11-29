@@ -22,9 +22,10 @@ from tests.test_connections import trusted_ssh
 from tests.test_transfers import fake_rsync, job, scripted
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_queue.py 0.0.13"
+__version__ = "test_transfer_queue.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: A fake rsync is a POSIX shell script and skips on Windows with that reason
 # v0.0.13: Initial: queue control (FC-02 to FC-04): closing waits for the thread, pause and resume keep what arrived, the order of the
 #          line, retry, delete, the speed limit while a job runs (also with rsync), finished jobs leave the list, an error goes on or
 #          pauses, and the queue tells once when it is done; chosen items move as a block, a pause never takes over a stop, closing keeps
@@ -343,6 +344,7 @@ def test_a_new_limit_of_the_whole_queue_holds_at_once_for_a_job_without_its_own(
     until(lambda: item.state == State.DONE)
 
 
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_new_limit_starts_rsync_again_with_it(tmp_path: Path) -> None:
     log = tmp_path / "arguments"
     script = f'echo "$@" >> {log}\ncase "$*" in *--bwlimit*) while true; do printf \' 1%%\\r\'; sleep 0.05; done;; esac\nexit 0\n'
@@ -508,6 +510,7 @@ def test_a_paused_part_survives_tidying_however_long_it_waits(ftp: tuple[FtpConn
     until(lambda: item.state == State.DONE)
 
 
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_the_percentage_goes_on_after_rsync_starts_again_for_a_new_limit(tmp_path: Path) -> None:
     shown: list[int] = []
     script = 'case "$*" in *--bwlimit*) while true; do printf \' 40%%\\r\'; sleep 0.05; done;; esac\nprintf \' 50%%\\r\'; sleep 0.3\nexit 0\n'
@@ -837,6 +840,7 @@ def test_resume_retry_and_run_now_say_whether_they_acted(ftp: tuple[FtpConnectio
     queue.delete(failed)
 
 
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_after_a_look_over_rsync_s_percentage_goes_on_from_what_was_reached(tmp_path: Path) -> None:
     item = job(scripted())
     item.total, item.percent = 1000, 40  # what the look-over counted and reached

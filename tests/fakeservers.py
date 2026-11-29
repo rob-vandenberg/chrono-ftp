@@ -7,6 +7,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable, Coroutine, Generator
@@ -30,9 +31,11 @@ from pyftpdlib.handlers import DTPHandler, FTPHandler, TLS_FTPHandler
 from pyftpdlib.servers import FTPServer
 
 # --- Version ------------------------------------------------------------
-__version__ = "fakeservers.py 0.0.54"
+__version__ = "fakeservers.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: The SFTP server flushes a file as the POSIX server it stands in for does, and finds the file check-file asks about, also
+#          on Windows, and tells the room on its disk (FW-11)
 # v0.0.54: The fake shell says so instead of taking the server down where this computer has no POSIX shell; the test certificate is made without a tool of the computer (FW-07)
 # v0.0.53: An SSH server that speaks SFTP over a command of the client's own, one that carries a connection on as a jump host does,
 #          one with a second host key of another kind, and a SOCKS5 proxy that really carries connections on (FK-01, FK-03, FK-04, FK-07)
@@ -133,6 +136,14 @@ class _ExtendedReply:
         return self.data
 
 
+def on_this_computer(mapped: bytes) -> bytes:
+    """A path the fake SFTP server mapped, as this computer opens it: on Windows asyncssh writes C:\\x as /C:/x, which only its own
+    operations read; a POSIX path is the same either way."""
+    if sys.platform == "win32" and mapped[:1] == b"/" and mapped[2:3] == b":":
+        return mapped[1:]
+    return mapped
+
+
 def _check_file_handler(answer: str) -> Callable[[object, SSHPacket], Coroutine[object, object, _ExtendedReply]]:
     """check-file-name as the draft says: the first algorithm of the list the server knows, the hash of the whole file. answer
     "other": always md5, whatever was asked, as a server that knows only that; "slow": the answer comes after a minute, as for a very
@@ -146,7 +157,7 @@ def _check_file_handler(answer: str) -> Callable[[object, SSHPacket], Coroutine[
         packet.get_uint32()
         packet.check_end()
         server = cast(asyncssh.SFTPServer, getattr(handler, "_server"))
-        local = server.map_path(path)
+        local = on_this_computer(server.map_path(path))
         algorithm = "md5" if answer == "other" else next((name for name in wanted.split(",") if name in CHECK_FILE_ALGORITHMS), "")
         if not algorithm:
             raise asyncssh.SFTPOpUnsupported("No such algorithm")
@@ -159,6 +170,18 @@ def _check_file_handler(answer: str) -> Callable[[object, SSHPacket], Coroutine[
         return _ExtendedReply(String(algorithm) + digest)
 
     return check_file_name
+
+
+def _offering_statvfs() -> None:
+    """Every POSIX server of OpenSSH names statvfs in its hello; asyncssh names it only where this computer has os.statvfs, which
+    Windows has not. The fake server answers it there itself (Sftp.statvfs), so it names it there too, as the server it stands in for."""
+    handler_class = asyncssh.sftp.SFTPServerHandler
+    extensions = cast(list[tuple[bytes, bytes]], getattr(handler_class, "_extensions"))
+    if sys.platform == "win32" and all(name != b"statvfs@openssh.com" for name, _value in extensions):
+        setattr(handler_class, "_extensions", [*extensions, (b"statvfs@openssh.com", b"2")])
+
+
+_offering_statvfs()
 
 
 @contextmanager
@@ -220,6 +243,26 @@ def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None,
     class Sftp(asyncssh.SFTPServer):
         def __init__(self, channel: asyncssh.SSHServerChannel[bytes]) -> None:
             super().__init__(channel, chroot=str(root).encode())
+
+        @override
+        def statvfs(self, path: bytes) -> asyncssh.SFTPVFSAttrs:
+            """As the POSIX server this stands in for: the room on its disk. Windows has no statvfs, so there the same numbers are read
+            another way; what the client asked is answered as a POSIX server answers it."""
+            if sys.platform != "win32":
+                return cast(asyncssh.SFTPVFSAttrs, super().statvfs(path))
+            usage = shutil.disk_usage(os.fsdecode(on_this_computer(self.map_path(path))))
+            block = 4096
+            return asyncssh.SFTPVFSAttrs(bsize=block, frsize=block, blocks=usage.total // block, bfree=usage.free // block, bavail=usage.free // block, namemax=255)
+
+        @override
+        def fsync(self, file_obj: object) -> None:
+            """As the POSIX server this stands in for: it flushes any open file. Windows flushes only a handle that may write, so there
+            the file is flushed through one of those; what the client asked is answered as a POSIX server answers it (FW-11)."""
+            if sys.platform != "win32":
+                super().fsync(file_obj)
+                return
+            with open(getattr(file_obj, "name"), "r+b") as writable:  # noqa: PTH123 - the path the server's own file was opened by
+                os.fsync(writable.fileno())
 
     async def over_command(process: asyncssh.SSHServerProcess[bytes]) -> None:
         """SFTP over a command, as a server does that is asked to run an SFTP server itself (FK-01). Every other command is refused, as

@@ -24,9 +24,10 @@ from chrono_ftp.config.connections import config_folder
 from chrono_ftp.core.connection import Connection
 
 # --- Version ------------------------------------------------------------
-__version__ = "parts.py 0.0.13"
+__version__ = "parts.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: A file of this computer has one key however its name is spelled: Windows does not tell case apart (D-107)
 # v0.0.13: A part written by several connections at once (FC-05) notes the ranges after its first bytes that were confirmed too; ranges
 #          that don't fit the part's size are left out on reading
 # v0.0.12: Initial: per part file, the source it holds bytes of, that source's size and date, and the bytes confirmed written; kept in
@@ -109,12 +110,13 @@ def upload_key(connection: Connection, remote_part: str) -> str:
 
 
 def download_key(local_part: str) -> str:
-    """A part on this computer: its path, whatever server it came from."""
-    return json.dumps(["down", os.path.abspath(local_part)], ensure_ascii=True)
+    """A part on this computer: its path, whatever server it came from. Windows does not tell C:\\Users\\rob from C:\\Users\\Rob, so
+    neither does the key there (normcase); on Linux it is the path itself."""
+    return json.dumps(["down", os.path.normcase(os.path.abspath(local_part))], ensure_ascii=True)
 
 
 def upload_source(local: str) -> str:
-    return json.dumps(["here", os.path.abspath(local)], ensure_ascii=True)
+    return json.dumps(["here", os.path.normcase(os.path.abspath(local))], ensure_ascii=True)  # one file, one key, however it is spelled
 
 
 def download_source(connection: Connection, remote: str) -> str:

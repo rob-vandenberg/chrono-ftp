@@ -22,9 +22,10 @@ from tests.ui.test_ui_sessions import connected, ssh_settings, trust_server, win
 __all__ = ["window"]  # the fixture, used by name
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_addresses.py 0.0.47"
+__version__ = "test_ui_addresses.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: An address shown whole may be broken over lines to fit the box, as with a wider font
 # v0.0.47: Review round 10: the line about no user name with an @ in the folder, and the help line (FJ-11)
 # v0.0.47: Review round 9: what the window has read from the address stands under the field, and Open is greyed with its reason while
 #          the address can not be read (FJ-11)
@@ -168,7 +169,7 @@ def test_copy_the_address_of_a_connection_puts_it_on_the_clipboard_and_shows_it(
     window._select("Shop")
     window.copy_the_address()
     assert QGuiApplication.clipboard().text() == "sftp://anna@shop.example.com/var/www"
-    assert len(told) == 1 and "sftp://anna@shop.example.com/var/www" in told[0]
+    assert len(told) == 1 and "sftp://anna@shop.example.com/var/www" in told[0].replace("\n", "")  # shown whole, maybe over lines
 
 
 def test_the_address_of_a_connection_never_holds_its_password(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, memory_store: object) -> None:
@@ -208,7 +209,7 @@ def test_copy_the_address_of_a_file_on_the_server(qtbot: QtBot, window: MainWind
         action.trigger()
     address = f"sftp://{USER}@127.0.0.1:{server.port}/www/page.html"
     assert QGuiApplication.clipboard().text() == address
-    assert len(told) == 1 and address in told[0]
+    assert len(told) == 1 and address in told[0].replace("\n", "")  # shown whole, maybe broken over lines to fit the box
 
 
 def test_the_address_of_a_file_is_greyed_with_its_reason_without_a_connection(qtbot: QtBot, window: MainWindow) -> None:

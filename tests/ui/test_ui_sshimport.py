@@ -1,3 +1,4 @@
+import os
 """Reading the SSH settings of this computer into the connection list (block FJ): the window with its ticks, what it refuses and why,
 and that nothing in ~/.ssh is ever written. Every test builds its own settings folder: the person's own ~/.ssh is never read."""
 
@@ -19,9 +20,10 @@ from chrono_ftp.ui.plaintext import plain_of
 from chrono_ftp.ui.sshimportdialog import NONE_CAN_TEXTS, SshImportDialog
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sshimport.py 0.0.53"
+__version__ = "test_ui_sshimport.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: The key file is a file of this computer and is written its way
 # v0.0.53: The server that cannot come over is one with a key on a smart card: a way in through another server now does come over (FJ-04, FK-04)
 # v0.0.47: Review round 3: the three reasons nothing was added, and an import that can't be written (FJ-08, FJ-14)
 # v0.0.47: Review round 1: Add says the true reason where no server can come over, the three answers of the settings file are said
@@ -143,7 +145,7 @@ def test_the_name_port_user_and_key_file_reach_the_connection_list(qtbot: QtBot,
     window = window_with(qtbot)
     window.import_ssh_settings()
     added = connections.load().connections
-    assert [(item.name, item.host, item.port, item.user, item.key_file) for item in added] == [("shop", "shop.example.com", 2222, "anna", "/home/anna/.ssh/id_shop")]
+    assert [(item.name, item.host, item.port, item.user, item.key_file) for item in added] == [("shop", "shop.example.com", 2222, "anna", os.path.normpath("/home/anna/.ssh/id_shop"))]  # a file of this computer, in its spelling
 
 
 def test_only_the_ticked_servers_are_added(qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

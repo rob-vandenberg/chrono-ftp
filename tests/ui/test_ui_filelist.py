@@ -1,7 +1,8 @@
+import os
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QByteArray, QFile, QItemSelectionModel, QMimeData, QPointF, QRect, Qt, QUrl
+from PySide6.QtCore import QByteArray, QDir, QFile, QItemSelectionModel, QMimeData, QPointF, QRect, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QDropEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialogButtonBox, QMessageBox, QPushButton, QToolBar
@@ -21,9 +22,10 @@ from chrono_ftp.ui.sidebar import FolderHistory
 from tests.test_engine import Scripted
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_filelist.py 0.0.40"
+__version__ = "test_ui_filelist.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: The connections window is placed only where the screen can hold it; the root is that of this computer
 # v0.0.40: The count line says the selected size of all, then the count of all (FG-13)
 # v0.0.37: The menus hold the actions of block FM; a new folder is named in the New folder window (FM-08)
 # v0.0.34: A typed path that is no folder is told calmly, never put back in silence (D-055)
@@ -225,7 +227,7 @@ def test_the_left_side_walks_with_its_buttons(qtbot: QtBot, tmp_path: Path) -> N
     side.navigation.buttons["parent"].trigger()
     assert side.folder == str(tmp_path)
     side.navigation.buttons["root"].trigger()
-    assert side.folder == "/"
+    assert side.folder == os.path.normpath(QDir.rootPath())  # the root of this computer: / or C:\\
     assert not side.navigation.buttons["parent"].isEnabled()
 
 
@@ -571,6 +573,14 @@ def test_the_login_window_has_room(qtbot: QtBot) -> None:
     assert dialog.password.width() > WIDTH // 2
 
 
+def fits_the_screen(window: MainWindow, place: QRect) -> None:
+    """A place the screen can hold: a window that does not fit is moved onto the screen, as every desktop does. Under the offscreen
+    platform the screen is 800 pixels wide, and on Windows it has no real font, so the window's least width is more than that."""
+    screen = window.screen().availableGeometry()
+    if not screen.contains(place):
+        pytest.skip(f"this screen ({screen.width()} by {screen.height()}) can't hold the window at that place")
+
+
 def connection_list_of(window: MainWindow) -> QRect:
     window.show_connection_list()
     assert window.connection_list is not None
@@ -583,6 +593,7 @@ def test_the_connections_window_opens_where_it_was_with_its_size_after_a_restart
     assert window.connection_list is not None
     window.connection_list.setGeometry(QRect(40, 30, 600, 450))
     placed = window.connection_list.geometry()
+    fits_the_screen(window, window.connection_list.frameGeometry())
     window.close()
     assert connection_list_of(shown_window(qtbot)) == placed
 
@@ -593,6 +604,7 @@ def test_the_connections_window_keeps_its_place_after_a_run_that_did_not_open_it
     assert window.connection_list is not None
     window.connection_list.setGeometry(QRect(30, 50, 620, 470))
     placed = window.connection_list.geometry()
+    fits_the_screen(window, window.connection_list.frameGeometry())
     window.close()
     shown_window(qtbot).close()
     assert connection_list_of(shown_window(qtbot)) == placed

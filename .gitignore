@@ -27,6 +27,7 @@ build-release.bat
 chrono-ftp.sh
 install.sh
 upload_release.sh
+push-to-development.sh
 
 # the owner's rules and short-term list (private)
 OWNER-RULES.md

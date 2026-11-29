@@ -22,9 +22,10 @@ from tests.test_connections import trusted_ssh
 from tests.test_transfer_queue import REPLACING, SIZE, SLOW, ftp, source_file, until, upload
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_parallel.py 0.0.13"
+__version__ = "test_transfer_parallel.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Places of this computer are paths of this computer; a folder closed with chmod skips on Windows
 # v0.0.13: Initial: several transfers at once (FC-01): two uploads at the same time, over FTP and SFTP; three items with room for two; a
 #          login the server refuses waits and runs later, and the queue keeps to what the server takes; items on the same place wait for
 #          each other; one question at a time, and Yes to all holds for the other item of the action; the number raised and lowered
@@ -313,6 +314,7 @@ def test_a_full_disk_on_one_of_two_downloads_fails_only_that_one(ftp: tuple[FtpC
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_folder_without_rights_fails_only_the_item_that_goes_there(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, two_at_once: TransferQueue) -> None:
     connection, settings, root = ftp
     (root / "locked").mkdir()
@@ -336,19 +338,21 @@ def test_two_items_meet_where_one_writes_on_the_same_place_or_inside_it_on_the_s
     server = ("ftp", "h", 21, "u")
     other = ("ftp", "h", 21, "v")
     assert meet(Place(server, "/a", True), Place(server, "/a/b", False))
-    assert meet(Place(None, "/x/a", False), Place(None, "/x", True))
+    here = os.path.abspath  # a place on this computer is a path of this computer: /x or C:\\x
+    assert meet(Place(None, here("/x/a"), False), Place(None, here("/x"), True))
     assert not meet(Place(server, "/a", False), Place(server, "/a", False))  # two that only read
     assert not meet(Place(server, "/a", True), Place(other, "/a", True))  # another login
     assert not meet(Place(server, "/ab", True), Place(server, "/a", True))  # a name that only starts alike
-    assert not meet(Place(None, "/a", True), Place(server, "/a", True))  # this computer and a server
+    assert not meet(Place(None, here("/a"), True), Place(server, "/a", True))  # this computer and a server
 
 
 def test_an_upload_writes_its_target_and_a_move_also_its_source() -> None:
     settings = Connection(name="T", host="H", port=21, user="u", protocol=FTP)
-    copy = Job(FtpConnection(settings), settings, "/home/a/site", "/srv/", True, "site")
-    move = Job(FtpConnection(settings), settings, "/home/a", "/srv/site", False, "site", options=TransferOptions(delete_source=True))
-    assert places(copy) == (Place(None, "/home/a/site", False), Place(("ftp", "h", 21, "u"), "/srv/site", True))
-    assert places(move) == (Place(("ftp", "h", 21, "u"), "/srv/site", True), Place(None, "/home/a/site", True))
+    here = os.path.abspath  # a path of this computer, written its way
+    copy = Job(FtpConnection(settings), settings, here("/home/a/site"), "/srv/", True, "site")
+    move = Job(FtpConnection(settings), settings, here("/home/a"), "/srv/site", False, "site", options=TransferOptions(delete_source=True))
+    assert places(copy) == (Place(None, here("/home/a/site"), False), Place(("ftp", "h", 21, "u"), "/srv/site", True))
+    assert places(move) == (Place(("ftp", "h", 21, "u"), "/srv/site", True), Place(None, here("/home/a/site"), True))
 
 
 def test_the_speed_limit_of_the_queue_is_shared_by_the_items_that_follow_it(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path) -> None:

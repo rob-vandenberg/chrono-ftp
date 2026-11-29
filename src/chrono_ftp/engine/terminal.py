@@ -4,11 +4,13 @@ from pathlib import Path
 
 from chrono_ftp.core import colours, platforms
 from chrono_ftp.core.connection import Connection
+from chrono_ftp.engine.hold import hold_command
 
 # --- Version ------------------------------------------------------------
-__version__ = "terminal.py 0.0.56"
+__version__ = "terminal.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: ssh runs under the program's own hold, so a login that fails leaves its window open with the reason (D-109)
 # v0.0.56: Windows opens a terminal too: ssh in a console window of its own, with no shell in between to quote the server command
 #          wrongly; what is missing is named either way (D-108, FW-08)
 # v0.0.54: A computer that could have the terminal reads which one is missing; one that cannot reads that Chrono FTP has none for it yet (FW-04, OR-22)
@@ -67,7 +69,9 @@ def terminal_arguments(connection: Connection, folder: str) -> list[str]:
     ssh = ["ssh", "-t", "-p", str(connection.port)]
     if connection.key_file:
         ssh += ["-i", connection.key_file]
-    on_the_server = [*ssh, "--", login, shell_start(folder)]
+    # ssh runs under the program's own hold, which keeps the window open when ssh could not get through (D-109); it takes the
+    # words as a list, so nothing reads the command for the server a second time (D-108)
+    on_the_server = [*hold_command(), *ssh, "--", login, shell_start(folder)]
     if platforms.WINDOWS:
         return on_the_server  # the window is the console Windows opens for it (NEW_CONSOLE); the colour of a connection is konsole's
     colours_of_terminal = ["-p", f"ColorScheme={scheme_for(connection.colour)}"] if connection.colour else []

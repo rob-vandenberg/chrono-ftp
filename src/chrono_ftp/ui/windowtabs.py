@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import override
 
-from PySide6.QtCore import QByteArray, QDir, QPoint
+from PySide6.QtCore import QByteArray, QPoint
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QDialog, QInputDialog, QLineEdit, QMenu, QMessageBox
 
@@ -37,9 +37,10 @@ from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, CONNECTION_LIST_SIZE
 from chrono_ftp.ui.plaintext import asked, box_text, told
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtabs.py 0.0.53"
+__version__ = "windowtabs.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: A local starting folder that is gone falls back to the program's one home folder, in this computer's spelling
 # v0.0.53: A server Chrono FTP has not seen before is asked about in a window of its own, with every form of its fingerprint and three
 #          ways of saying yes (FK-08); a server that says the password has expired is answered with a new one the person types, and the
 #          next login is where the server takes it (FK-06); the passwords of a connection's proxy and jump host come along (FK-03, FK-04)
@@ -625,8 +626,8 @@ class TabsPart(WindowBase):
             local_gone = not os.path.isdir(wanted)
             if not local_gone:
                 local_folder = wanted
-            elif os.path.isdir(QDir.homePath()):
-                local_folder = QDir.homePath()
+            elif Path.home().is_dir():
+                local_folder = str(Path.home())  # the one home folder of the program, in this computer's own spelling (D-107)
         session = Session(connection, Worker(self.bridge.deliver), local_folder)
         session.wanted_start = remote_folder  # empty: the starting folder of the connection, as ever
         session.password = password or None  # a password from a pasted address; it is never written anywhere (FJ-11, OR-19)

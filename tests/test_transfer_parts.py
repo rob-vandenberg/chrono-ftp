@@ -36,9 +36,10 @@ from tests.test_transfers import wait_for
 from tests.test_transfer_options import BIG, OLD_TIME, SMALL_LIMIT, SMART_SMALL, WAIT_SECONDS, Person, Server, child, down, holds_bytes, read, server, stopped_halfway, up, write
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_parts.py 0.0.13"
+__version__ = "test_transfer_parts.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What needs POSIX rights or /proc skips on Windows with that reason
 # v0.0.13: The removal of arrived originals is public, as the queue uses it for a move that goes on
 # v0.0.12: Initial: a note per part file, a refused continuation, a cut tail, every reason an original stays, impossible dates, the lost
 #          connection in the small steps, a folder that is not empty, counting what vanishes; a request that fails out of order in a
@@ -277,6 +278,7 @@ def test_an_arrival_the_server_can_not_measure_is_kept_and_its_original_stays(se
 
 @pytest.mark.parametrize("upload", [True, False])
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_an_original_that_can_not_be_removed_says_its_copy_arrived_whole(tmp_path: Path, upload: bool) -> None:
     root, here = tmp_path / "server", tmp_path / "here"
     root.mkdir()
@@ -351,6 +353,7 @@ def test_a_fetched_copy_is_on_the_disk_before_its_original_goes(server: Server, 
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_rsync_looks_at_every_source_of_a_move_and_tells_each_reason(tmp_path: Path) -> None:
     root, here = tmp_path / "server", tmp_path / "here"
     for name in ("changed.txt", "unchecked.txt", "fine.txt"):
@@ -611,6 +614,7 @@ with open(sys.argv[1], "a") as lock:
 """
 
 
+@pytest.mark.skipif(not Path("/proc/self/fd").exists(), reason="which file was flushed is read from /proc, which Linux has")
 def test_a_note_is_on_the_disk_with_its_folder_before_it_counts(monkeypatch: pytest.MonkeyPatch) -> None:
     synced: list[str] = []
     real_fsync = os.fsync
@@ -964,6 +968,7 @@ def test_a_failure_while_writing_is_never_a_taken_name(tmp_path: Path, monkeypat
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_refused_upload_leaves_no_note_and_a_kept_part_keeps_its_own(server: Server, tmp_path: Path) -> None:
     connection, settings, root = server
     (root / "closed").mkdir()

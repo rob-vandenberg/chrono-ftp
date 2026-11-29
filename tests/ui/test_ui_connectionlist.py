@@ -1,3 +1,5 @@
+import sys
+import os
 from collections.abc import Callable
 
 import pytest
@@ -15,9 +17,10 @@ from chrono_ftp.ui.connectiontree import NAME
 from tests.conftest import MemoryStore
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_connectionlist.py 0.0.53"
+__version__ = "test_ui_connectionlist.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: A width of text is not measured on Windows under the offscreen platform, which has no real font there
 # v0.0.53: The fields stand on a page of the fields side, with the SSH pages beside them, and the labels are measured against that
 #          side itself (FK)
 # v0.0.47: The list is a tree: a connection is chosen by name, and the right-click menu holds Copy the Address and the two items for a new connection; Open an Address… stands with the other buttons (FJ-01, FJ-06, FJ-11, FJ-12)
@@ -273,6 +276,7 @@ def test_import_is_under_the_list_and_export_is_greyed_with_a_hover_text(qtbot: 
     assert list_part is not None and list_part.isAncestorOf(window.import_button)
 
 
+@pytest.mark.skipif(sys.platform == "win32" and os.environ.get("QT_QPA_PLATFORM") == "offscreen", reason="the offscreen platform of the tests has no real font on Windows: a character is 12 pixels wide there, 5 in a real window")
 def test_the_fields_side_can_be_made_narrow(qtbot: QtBot) -> None:
     window = window_with(qtbot)
     fields = window.parts.widget(1)

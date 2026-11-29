@@ -1,4 +1,5 @@
 import os
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -21,14 +22,16 @@ from chrono_ftp.ui.openfolder import OpenFolderDialog
 from chrono_ftp.ui.pathbar import ELLIPSIS
 from chrono_ftp.ui.remoteside import remote_parts
 from chrono_ftp.ui.windownavigation import PROGRAM_KEYS
-from tests.conftest import MemoryStore
+from tests.conftest import MemoryStore, set_home
 from tests.fakeservers import NOT_AS_ROOT, PASSWORD, USER, SshServer, ssh_server
 from tests.ui.test_ui_sessions import connected, settled_tab, ssh_settings, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_navigation.py 0.0.45"
+__version__ = "test_ui_navigation.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Local folders are written this computer's way and the home folder is set under every name it is read by; what needs
+#          POSIX rights, a non-UTF-8 name or one path on both sides skips on Windows with that reason
 # v0.0.45: A tab shows the folder it is in next to its name (FI-01)
 # v0.0.44: A reconnect waits for the tab to have settled, not for alive alone (AGENTS.md 4.4.4)
 # v0.0.40: F6 moves since block FG, so F10 is the free function key a bookmark may take
@@ -379,6 +382,7 @@ def test_profiles_in_a_folder_are_in_a_menu_of_their_own(qtbot: QtBot, window: M
         assert "Work" in texts and "B" in texts and "C" not in texts
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the same path names a folder on both sides only where both are POSIX computers")
 def test_ctrl_dot_opens_the_same_folder_on_the_other_side(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     told = Told(monkeypatch)
     root = server_folders(tmp_path)
@@ -510,7 +514,7 @@ def test_a_local_starting_folder_that_is_gone_says_so_and_opens_the_home_folder(
     told = Told(monkeypatch)
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
+    set_home(monkeypatch, str(home))
     with ssh_server(server_folders(tmp_path)) as server:
         trust_server(server)
         connected(qtbot, window, Connection(name="Shop", host="127.0.0.1", port=server.port, user=USER, start_folder="/", local_start_folder=str(tmp_path / "gone")))
@@ -557,11 +561,12 @@ def test_closing_the_program_keeps_the_last_folders_too(qtbot: QtBot, tmp_path: 
 
 
 def test_the_connections_window_has_the_local_starting_folder_and_remembering(qtbot: QtBot) -> None:
-    saved_connections.save([Connection(name="Shop", host="shop.example.com", local_start_folder="/home/anna", remember_folders=True)])
+    anna = os.path.abspath("/home/anna")  # a folder of this computer, written its own way
+    saved_connections.save([Connection(name="Shop", host="shop.example.com", local_start_folder=anna, remember_folders=True)])
     dialog = ConnectionList()
     qtbot.addWidget(dialog)
     dialog.select_connection("Shop")
-    assert dialog.local_start_folder.text() == "/home/anna" and dialog.remember_folders.isChecked()
+    assert dialog.local_start_folder.text() == anna and dialog.remember_folders.isChecked()
     assert not dialog.has_changes()
     dialog.clear_fields()
     assert not dialog.remember_folders.isChecked() and dialog.local_start_folder.text() == ""
@@ -586,7 +591,7 @@ def test_a_renamed_connection_keeps_its_bookmarks(qtbot: QtBot, window: MainWind
 def test_ctrl_l_on_the_left_reads_a_path_from_the_folder_shown_and_tells_a_wrong_one(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     told = Told(monkeypatch)
     local = local_folders(tmp_path)
-    monkeypatch.setenv("HOME", str(local / "img"))
+    set_home(monkeypatch, str(local / "img"))
     side = window.local_side
     side.go_to(str(local))
     for typed, expected in (("css", local / "css"), ("..", local), ("css/..", local), ("~", local / "img")):
@@ -714,6 +719,7 @@ def test_a_step_into_a_folder_whose_parent_is_missing_here_turns_sync_off_at_onc
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # the server's folder is closed with chmod
 def test_a_folder_the_server_refuses_to_make_gives_the_servers_reason(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     told = Told(monkeypatch, QMessageBox.StandardButton.Yes)
     local = local_folders(tmp_path)
@@ -848,6 +854,7 @@ def test_a_folder_that_is_not_valid_utf8_is_kept_as_the_last_folder_when_the_tab
     assert not saved_connections.list_path().with_name("connections.json.tmp").exists()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="every file name of Windows is valid Unicode")
 def test_typing_keeps_the_real_path_of_a_folder_that_is_not_valid_utf8(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     told = Told(monkeypatch)
     odd = tmp_path / ODD_NAME
@@ -864,6 +871,7 @@ def test_typing_keeps_the_real_path_of_a_folder_that_is_not_valid_utf8(qtbot: Qt
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # the folder is closed with chmod
 def test_the_field_to_type_in_holds_the_path_only_never_the_no_access_note(qtbot: QtBot, window: MainWindow, tmp_path: Path) -> None:
     closed = tmp_path / "closed"
     closed.mkdir()
@@ -918,9 +926,10 @@ def test_enter_and_escape_in_the_path_field_give_the_keys_back_to_the_list(qtbot
 
 
 def test_a_folder_typed_in_the_bookmarks_window_is_read_as_in_the_path_field(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("HOME", "/home/anna")
+    anna, www = os.path.abspath("/home/anna"), os.path.abspath("/srv/www")  # folders of this computer, written its own way
+    set_home(monkeypatch, anna)
     places = Places((Bookmark("here", "/1", LOCAL), Bookmark("there", "/srv", REMOTE, "Shop")), (Profile("P", "/a", "/b", "", "Shop"),))
-    dialog = BookmarksDialog(places, "Shop", PROGRAM_KEYS, LOCAL, None, "/srv/www", "", "/home/web")
+    dialog = BookmarksDialog(places, "Shop", PROGRAM_KEYS, LOCAL, None, www, "", "/home/web")
     qtbot.addWidget(dialog)
     for side, typed in ((LOCAL, "~/Documents"), (REMOTE, "site/./logs")):
         page = dialog.page_of(side)
@@ -933,8 +942,8 @@ def test_a_folder_typed_in_the_bookmarks_window_is_read_as_in_the_path_field(qtb
         field.setText(typed)
         field.textEdited.emit(typed)
     result = dialog.places()
-    assert [mark.path for mark in result.bookmarks] == ["/home/anna/Documents", "/home/web/site/logs"]
-    assert (result.profiles[0].local, result.profiles[0].remote) == ("/srv/www/css", "/home/public")
+    assert [mark.path for mark in result.bookmarks] == [os.path.join(anna, "Documents"), "/home/web/site/logs"]
+    assert (result.profiles[0].local, result.profiles[0].remote) == (os.path.join(www, "css"), "/home/public")
 
 
 def test_a_deleted_connection_takes_its_own_bookmarks_and_profiles_along(qtbot: QtBot, window: MainWindow, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1021,7 +1030,7 @@ def test_without_the_home_folder_only_a_full_server_path_is_taken(qtbot: QtBot, 
 def test_a_relative_local_starting_folder_is_read_from_the_home_folder(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     home = tmp_path / "home"
     (home / "Documents").mkdir(parents=True)
-    monkeypatch.setenv("HOME", str(home))
+    set_home(monkeypatch, str(home))
     monkeypatch.chdir(tmp_path)  # the working folder of the program: never where a starting folder is read from
     saved_connections.save([Connection(name="Shop", host="shop.example.com")])
     dialog = ConnectionList()
@@ -1078,7 +1087,7 @@ def test_a_folder_a_gone_starting_folder_fell_back_to_is_not_remembered(qtbot: Q
     local = local_folders(tmp_path)
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
+    set_home(monkeypatch, str(home))
     with ssh_server(server_folders(tmp_path)) as server:
         settings = Connection(name="Shop", host="127.0.0.1", port=server.port, user=USER, start_folder="/gone", local_start_folder=str(tmp_path / "away"), remember_folders=True)
         moved = replace(settings, name="Other")
@@ -1101,7 +1110,7 @@ def test_a_fallback_folder_that_goes_away_moves_the_side_up_and_is_still_not_rem
     Told(monkeypatch)
     home = tmp_path / "home"
     home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
+    set_home(monkeypatch, str(home))
     with ssh_server(server_folders(tmp_path)) as server:
         settings = Connection(name="Shop", host="127.0.0.1", port=server.port, user=USER, start_folder="/", local_start_folder=str(tmp_path / "away"), remember_folders=True)
         saved_connections.save([settings])

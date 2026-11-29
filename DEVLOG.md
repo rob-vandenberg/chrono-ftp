@@ -631,3 +631,31 @@ rather than as the POSIX server it stands in for. The transfer suites hold most 
 
 Still open: those 190, and the terminal's console closing on a login that fails at once, so the
 person sees only a flash.
+
+## 0.0.57 (2026-11-29): the whole suite green on Windows, the terminal kept open, several connections at once
+
+The whole suite ran on Windows in one go for the first time: 2467 passed, 243 skipped with their reasons, 0 failed, where
+about 190 failed in 0.0.56. `tests/test_transfers.py`, which hung there before, turned out to fail only where it needs rsync
+or POSIX rights. Most failures were tests that asked for the other computer's answer: a local path written the POSIX way, a
+home folder set under the one name Linux reads it by, a file written with `\n` that Windows writes as `\r\n`, a helper
+process watched with `select`, which Windows allows only on sockets. What needs POSIX rights, a POSIX shell, a symbolic link
+or a name Windows can't hold now skips there with that reason. The fake SFTP server answered as the Windows computer it runs
+on instead of as the POSIX server it stands in for: it could not flush a file, tell its free space or find the file
+check-file asked about. It now answers those as a POSIX server does.
+
+Three real faults of the program on Windows went, each found by a probe on that computer before it was changed. The left
+side took the folder tree's own spelling of a folder (Windows does not tell `rob` from `Rob`) for another folder, moved to
+it and added a false step to its history. The home folder came from two places, Qt's and Python's, and only Python's
+follows the person's profile setting; there is one now. A part file's note was kept under one spelling and looked up under
+another, so it was not found; its key no longer depends on case on Windows, and is unchanged on Linux.
+
+The terminal stays open when ssh ends with its own error (D-109), on both computers, under a small part of Chrono FTP that
+starts ssh from a list of words. The connections window selects several connections, and every action of its right-click
+menu acts on all of them (D-110). The project reaches the Windows twin through the private `push-to-development.sh`.
+
+Three review rounds of two reviewers each: round 1 found one message box per copy where a password store does not answer
+(now one), round 2 found the terminal's line untrue for a session that was cut off (now true for both), round 3 found
+nothing real.
+
+Still open: one load-sensitive Linux test with its cause found but not fixed, one that did not fail again, and one that
+failed once and is outside this work (`STATUS.md`); an rsync installed on Windows would get that computer's paths.

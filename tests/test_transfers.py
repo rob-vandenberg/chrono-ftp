@@ -32,9 +32,11 @@ from tests.test_engine import Scripted
 from chrono_ftp.connections.base import CommandResult
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfers.py 0.0.53"
+__version__ = "test_transfers.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Whether rsync is used is decided with an rsync on this computer stood in, so it is tested on both; the fake rsync is a
+#          POSIX shell script and the kept rights are POSIX rights, so those skip on Windows with that reason
 # v0.0.53: rsync is not used where the system's own ssh would go another way, and still is for an option that changes neither the
 #          way in nor the trust (FK, OR-19)
 # v0.0.12: The ways moved out of queue.py; tests that replace a file say so in their options, as nothing is replaced without asking;
@@ -141,6 +143,7 @@ def test_an_upload_replaces_the_old_file_only_when_it_is_complete(ftp: tuple[Ftp
     assert [path.name for path in root.iterdir() if "part" in path.name] == []
 
 
+@pytest.mark.posix_shell  # the fake rsync is a POSIX shell script
 def test_a_talkative_rsync_can_not_block(tmp_path: Path) -> None:
     queue = TransferQueue(lambda item: None, fake_rsync(tmp_path, "head -c 300000 /dev/zero >&2; exit 0"))
     item = job(scripted())
@@ -149,6 +152,7 @@ def test_a_talkative_rsync_can_not_block(tmp_path: Path) -> None:
     assert item.state == State.DONE
 
 
+@pytest.mark.posix_shell  # the fake rsync is a POSIX shell script
 def test_a_silent_rsync_can_be_stopped(tmp_path: Path) -> None:
     queue = TransferQueue(lambda item: None, fake_rsync(tmp_path, "sleep 30"))
     item = job(scripted())
@@ -223,7 +227,7 @@ def test_rsyncs_group_is_ended_while_rsync_is_not_yet_reaped(tmp_path: Path, mon
 
 
 def test_a_group_of_rsync_that_is_gone_already_is_no_error() -> None:
-    process = subprocess.Popen(["true"], stdout=subprocess.PIPE, start_new_session=True)
+    process = subprocess.Popen([sys.executable, "-c", "pass"], stdout=subprocess.PIPE, start_new_session=True)  # a program of both computers
     process.wait()  # reaped, and its group gone with it
     rsyncway._end_group(process)
     assert process.returncode == 0
@@ -247,6 +251,16 @@ def test_the_name_of_a_file_is_never_taken_for_progress() -> None:
     assert progress_in(b" 9999%\r") == ((100, None), b"")  # never above 100
 
 
+@pytest.fixture
+def rsync_here(monkeypatch: pytest.MonkeyPatch) -> None:
+    """This computer has an rsync: the decision is tested, not whether this computer happens to carry one (Windows does not)."""
+    def found(name: str) -> str:
+        return f"/usr/bin/{name}"
+
+    monkeypatch.setattr(rsyncway.shutil, "which", found)
+
+
+@pytest.mark.usefixtures("rsync_here")
 def test_rsync_is_not_used_with_a_password_or_without_rsync_on_the_server() -> None:
     assert rsync_possible(job(scripted()))
     assert not rsync_possible(job(scripted(), has_password=True))
@@ -254,6 +268,7 @@ def test_rsync_is_not_used_with_a_password_or_without_rsync_on_the_server() -> N
     assert not rsync_possible(job(scripted(), connection=Connection(name="T", host="h", protocol=FTP)))
 
 
+@pytest.mark.usefixtures("rsync_here")
 def test_rsync_is_not_used_at_all_when_the_servers_this_person_trusts_can_not_be_named_to_ssh(monkeypatch: pytest.MonkeyPatch) -> None:
     """ssh's setting for those files cannot hold a name on a Windows share: inside the quotes it needs for a space, a doubled backslash
     collapses to one. Rather than let rsync check the server's key against less, the transfer goes file by file over the connection
@@ -292,6 +307,7 @@ def test_rsync_is_not_used_where_the_systems_own_ssh_would_go_another_way(option
     "options",
     [SshOptions(compression=True), SshOptions(timeout_seconds=45), SshOptions(rekey_megabytes=512), SshOptions(use_agent=False), SshOptions(sftp_version=4), SshOptions(packet_bytes=16384)],
 )
+@pytest.mark.usefixtures("rsync_here")
 def test_rsync_is_still_used_for_an_option_that_changes_neither_the_way_in_nor_the_trust(options: SshOptions) -> None:
     """Being over-careful would make every such connection transfer file by file for no reason, which is far slower (G-2)."""
     assert rsync_possible(job(scripted(), connection=replace(SETTINGS, ssh=options)))
@@ -304,6 +320,7 @@ def fake_rsync(tmp_path: Path, script: str) -> str:
     return str(program)
 
 
+@pytest.mark.posix_shell  # the fake rsync is a POSIX shell script
 def test_progress_of_rsync_reaches_the_job(tmp_path: Path) -> None:
     seen: list[int] = []
     queue = TransferQueue(lambda item: seen.append(item.percent), fake_rsync(tmp_path, r"printf '   100  12%%  1MB/s\r   200  50%%  1MB/s\r'; exit 0"))
@@ -315,6 +332,7 @@ def test_progress_of_rsync_reaches_the_job(tmp_path: Path) -> None:
     assert 50 in seen
 
 
+@pytest.mark.posix_shell  # the fake rsync is a POSIX shell script
 def test_a_refusal_of_rsync_is_shown_in_its_words(tmp_path: Path) -> None:
     queue = TransferQueue(lambda item: None, fake_rsync(tmp_path, "echo 'rsync: Permission denied' >&2; exit 23"))
     item = job(scripted())
@@ -323,6 +341,7 @@ def test_a_refusal_of_rsync_is_shown_in_its_words(tmp_path: Path) -> None:
     assert item.state == State.FAILED and "Permission denied" in item.message
 
 
+@pytest.mark.posix_shell  # the fake rsync is a POSIX shell script
 def test_when_rsync_cannot_log_in_the_other_way_takes_over(tmp_path: Path) -> None:
     source = tmp_path / "file.txt"
     source.write_text("x", encoding="utf-8")
@@ -333,6 +352,7 @@ def test_when_rsync_cannot_log_in_the_other_way_takes_over(tmp_path: Path) -> No
     assert item.state == State.DONE and item.way == "SFTP"
 
 
+@pytest.mark.posix_shell  # the fake rsync is a POSIX shell script
 def test_a_running_rsync_can_be_stopped(tmp_path: Path) -> None:
     queue = TransferQueue(lambda item: None, fake_rsync(tmp_path, r"while true; do printf ' 1%%\r'; sleep 0.05; done"))
     item = job(scripted())
@@ -448,6 +468,7 @@ def upload_over_sftp(tmp_path: Path, root: Path, name: str, content: str) -> Job
     return item
 
 
+@pytest.mark.posix_rights
 def test_a_replaced_file_keeps_its_permissions(tmp_path: Path) -> None:
     root = tmp_path / "server"
     root.mkdir()
@@ -500,6 +521,7 @@ def test_a_leftover_of_an_earlier_drop_does_not_block_an_upload(tmp_path: Path) 
     assert (root / "a.txt").read_text(encoding="utf-8") == "new"
 
 
+@pytest.mark.posix_rights
 def test_a_local_file_replaced_by_a_download_keeps_its_permissions(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path) -> None:
     connection, settings, root = ftp
     (root / "a.txt").write_text("new", encoding="utf-8")

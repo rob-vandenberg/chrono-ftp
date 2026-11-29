@@ -13,9 +13,12 @@ from chrono_ftp.ui.filelist import FROM_LOCAL, FROM_REMOTE, LOCAL_COLUMN_COUNT, 
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
 
 # --- Version ------------------------------------------------------------
-__version__ = "localside.py 0.0.54"
+__version__ = "localside.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Two spellings of one folder are one folder: the tree's own spelling, which on Windows may differ in case, no longer
+#          moves the side or adds a step to its history (D-107)
+# v0.0.57: The home folder is the one the rest of the program uses (Path.home), not a second answer from Qt (D-107)
 # v0.0.54: The left side shows a path the way this computer writes one (FW-05)
 # v0.0.46: The folder tree is sorted by name; it showed folders in the order the file system handed them over, which was not always by
 #          name and left the tree jumbled
@@ -48,6 +51,11 @@ def local_parts(folder: str) -> list[tuple[str, str]]:
         found.append((shown_name(part), str(walked)))
     return found
 
+
+
+def one_folder(first: str, second: str) -> bool:
+    """Whether two paths of this computer name one folder: on Windows case and the slash do not matter, on Linux they do."""
+    return bool(first) and bool(second) and os.path.normcase(os.path.normpath(first)) == os.path.normcase(os.path.normpath(second))
 
 class LocalSide(QWidget):
     """The left side. A folder that can't be opened is shown as closed: its list is empty and the path line says so, so the tree, the list
@@ -128,14 +136,16 @@ class LocalSide(QWidget):
         self.folder: str = ""
         self.moved_by_itself: bool = False  # the side moves up because its folder went away: no step of the person
         self._walking: bool = False  # Back and Forward move through the history, they don't add to it
-        if not self.go_to(QDir.homePath()):
+        if not self.go_to(str(Path.home())):
             self.go_to(QDir.rootPath())
 
     def go_to(self, path: str) -> bool:
         clean = os.path.normpath(path)
         if not os.path.isdir(clean):
             return False
-        same = clean == self.folder
+        same = one_folder(clean, self.folder)
+        if same:
+            clean = self.folder  # one folder keeps one spelling: Windows answers C:\Users\rob and C:\Users\Rob for the same one
         if self.folder and not same and not self._walking:
             self.history.left(self.folder)
         self.folder = clean
@@ -171,7 +181,7 @@ class LocalSide(QWidget):
         elif name == "root":
             self.go_to(QDir.rootPath())
         elif name == "home":
-            self.go_to(QDir.homePath())
+            self.go_to(str(Path.home()))
         elif name == "refresh":
             self.refresh()
         elif name == "filter":
@@ -251,7 +261,7 @@ class LocalSide(QWidget):
 
     def _tree_moved(self, index: QModelIndex) -> None:
         path = self.tree_model.filePath(index)
-        if path and path != self.folder and os.path.isdir(self.folder):  # when the folder shown goes away, the tree moves to a neighbour by itself
+        if path and not one_folder(path, self.folder) and os.path.isdir(self.folder):  # when the folder shown goes away, the tree moves to a neighbour by itself
             self.go_to(path)
 
     def _folder_changed(self) -> None:

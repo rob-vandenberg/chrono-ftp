@@ -23,9 +23,10 @@ from tests.test_hashes import ftp_of
 from tests.test_server_actions import connected_ssh
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_synchronize.py 0.0.44"
+__version__ = "test_synchronize.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What needs a POSIX shell or POSIX rights on this computer skips on Windows with that reason
 # v0.0.44: The words of a row and of the delete question, gone over one by one (D-097)
 # v0.0.43: Initial: block FF, synchronize (FF-01 to FF-13); review round 1: a copy on this computer replaces the file that is
 #          there and refuses a link in its place, the delete question never says less than it does, a delete reversed copies from the
@@ -332,6 +333,7 @@ def test_a_mask_decides_what_the_scan_looks_at(tmp_path: Path) -> None:
 # --- what can't be read -------------------------------------------------------------------
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_folder_that_can_not_be_read_is_told_and_never_taken_for_empty(tmp_path: Path) -> None:
     here, there = two_folders(tmp_path)
     (here / "closed").mkdir(mode=0o000)
@@ -345,6 +347,7 @@ def test_a_folder_that_can_not_be_read_is_told_and_never_taken_for_empty(tmp_pat
         (here / "closed").chmod(0o755)
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_top_folder_that_can_not_be_read_says_so(tmp_path: Path) -> None:
     here, there = two_folders(tmp_path)
     here.chmod(0o000)

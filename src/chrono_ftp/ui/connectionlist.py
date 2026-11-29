@@ -47,9 +47,11 @@ from chrono_ftp.ui.sshimportdialog import SshImportDialog
 from chrono_ftp.ui.sshoptionspages import SshOptionsPages
 
 # --- Version ------------------------------------------------------------
-__version__ = "connectionlist.py 0.0.53"
+__version__ = "connectionlist.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Several connections can be selected; Connect, Duplicate, Delete (also the Delete key) and Copy the Address act on all
+#          of them, the fields are greyed and say how many are selected (D-110)
 # v0.0.53: The SSH options of a connection, on pages of their own beside its own fields, every one of them greyed with its reason on an
 #          FTP connection; a password for the proxy and one for the jump host, which follow the connection's name as its own does
 #          (FK-01 to FK-08, OR-7, OR-20)
@@ -110,6 +112,13 @@ WINDOW_HEIGHT: int = 460
 SET_ASIDE_TEXT: str = "Part of your connection list could not be read. A copy is kept here, so nothing is lost:"
 SAME_NAME_TEXT: str = "There is already a connection with this name. Please choose another name."
 DELETE_TEXT: str = "Delete the connection {name}?"
+DELETE_SEVERAL_TEXT: str = "Delete these {count}?\n\n{names}"
+MORE_NAMES: str = "and {count} more"
+LONGEST_NAME_LIST: int = 15  # names shown in a question about several; the rest are counted, so the box always fits on the screen
+SEVERAL_SELECTED: str = "{count} are selected. Connect, Duplicate, Delete and Copy the Address act on all of them; select one to see or change its settings."
+USE_FOR_NEW_ONE_TIP: str = "Select one connection: New can start with the settings of one connection only."
+NOTHING_CHANGED_SEVERAL: str = "Nothing changed: the {count} are as they were. {why}"
+PASSWORDS_LEFT_AFTER_DELETE: str = "{names} are deleted. Their passwords are still in your password store, which did not answer; nothing uses them."
 IMPORT_TEXT: str = "Import…"
 EXPORT_TEXT: str = "Export…"
 EXPORT_NOT_TEXT: str = "Chrono FTP does not write out a connection list."
@@ -319,6 +328,10 @@ class ConnectionList(QDialog):
         right = QVBoxLayout()
         margin = self.style().pixelMetric(QStyle.PixelMetric.PM_LayoutLeftMargin)
         right.setContentsMargins(margin, 0, 0, 0)  # room from the splitter; no top or bottom, as the list side: both start and end at one height
+        self.several = plain_label()  # how many are selected, while the fields of one can't be shown (D-110)
+        self.several.setWordWrap(True)
+        self.several.hide()
+        right.addWidget(self.several)
         right.addWidget(self.pages)
         right.addLayout(buttons)
         fields = QWidget()
@@ -342,7 +355,8 @@ class ConnectionList(QDialog):
         self.parts.setSizes([LIST_WIDTH, WINDOW_WIDTH - LIST_WIDTH])
         layout = QHBoxLayout(self)
         layout.addWidget(self.parts)
-        self.tree.currentItemChanged.connect(self._row_changed)
+        self.tree.itemSelectionChanged.connect(self._row_changed)  # the selection, which Ctrl and Shift change without moving the current row
+        self.tree.delete_pressed.connect(self.delete)  # the Delete key, in the list only (OR-21)
         self.tree.itemDoubleClicked.connect(self._double_clicked)
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._show_menu)
@@ -417,14 +431,30 @@ class ConnectionList(QDialog):
             return
         self.typing.setText((TYPING_NEXT_TEXT if self.tree.has_next_match() else TYPING_TEXT).format(typed=typed))
 
+    def chosen(self) -> list[Connection]:
+        """The selected connections, in the order the list shows them (D-110)."""
+        by_name = {connection.name: connection for connection in self.connections}
+        return [by_name[name] for name in self.tree.selected_names() if name in by_name]
+
     def selected(self) -> Connection | None:
-        name = self.tree.selected_name()
-        return next((connection for connection in self.connections if connection.name == name), None) if name else None
+        """The selected connection when exactly one is selected."""
+        chosen = self.chosen()
+        return chosen[0] if len(chosen) == 1 else None
+
+    def _show_several(self, count: int) -> None:
+        """The fields of one connection can't show several: they are emptied and greyed, and say how many are selected (D-110)."""
+        self.several.setVisible(count > 1)
+        self.several.setText(SEVERAL_SELECTED.format(count=counted(count, *CONNECTION_WORDS)) if count > 1 else "")
+        self.pages.setEnabled(count <= 1)
+        if count > 1:
+            self._empty_fields()
 
     def _row_changed(self) -> None:
+        count = len(self.chosen())
+        self._show_several(count)
         connection = self.selected()
         if connection is None:
-            self._update_buttons()  # a folder is selected: Connect and the rest grey out, never a button that can't act (OR-20)
+            self._update_buttons()  # a folder, or several: what can't act is greyed, never a button that can't act (OR-20)
             return
         self.name.setText(connection.name)
         self.note.setPlainText(connection.note)
@@ -480,10 +510,13 @@ class ConnectionList(QDialog):
         self.colour_button.setIcon(colour_block(self.colour))
 
     def _update_buttons(self) -> None:
-        self.save_button.setEnabled(bool(self.name.text().strip() and self.host.text().strip()))
-        chosen = self.selected() is not None
-        for action in (self.connect_action, self.duplicate_action, self.delete_action, self.copy_address_action, self.use_for_new_action):
-            action.setEnabled(chosen)
+        count = len(self.chosen())
+        self.save_button.setEnabled(count <= 1 and bool(self.name.text().strip() and self.host.text().strip()))
+        chosen = count >= 1
+        for action in (self.connect_action, self.duplicate_action, self.delete_action, self.copy_address_action):
+            action.setEnabled(chosen)  # each acts on every selected connection (D-110)
+        self.use_for_new_action.setEnabled(count == 1)
+        self.use_for_new_action.setToolTip(USE_FOR_NEW_ONE_TIP if count > 1 else "")  # greyed with its reason, never hidden (OR-20)
         self.empty_for_new_action.setEnabled(bool(self.new_from))
         self.empty_for_new_action.setToolTip("" if self.new_from else EMPTY_FOR_NEW_TIP)  # greyed with its reason, never hidden (OR-20)
         self.connect_button.setEnabled(chosen)
@@ -505,7 +538,8 @@ class ConnectionList(QDialog):
         item = self.tree.itemAt(place)
         if item is None:
             return None
-        self.tree.setCurrentItem(item)
+        if not (item.isSelected() and len(self.chosen()) > 1):
+            self.tree.setCurrentItem(item)  # a row outside the selection is chosen alone; inside it, the menu acts on all of them (D-110)
         folder = self.tree.folder_at(place)
         if folder is not None:
             return self.folder_menu_for(folder)
@@ -536,17 +570,9 @@ class ConnectionList(QDialog):
         """New: empty fields, or the settings of the connection the person chose for a new one, its name left empty (FJ-06)."""
         self.tree.clear_choice()
         self.tree.stop_typing()
+        self._show_several(0)
+        self._empty_fields()
         start = next((connection for connection in self.connections if connection.name == self.new_from), None)
-        for field in (self.name, self.host, self.user, self.password, self.key_file, self.start_folder, self.local_start_folder):
-            field.clear()
-        self.note.clear()
-        self.remember_folders.setChecked(False)  # off for a new connection
-        self.password.setPlaceholderText("")
-        self.protocol.setCurrentIndex(self.protocol.findData(SFTP))
-        self.port.setValue(DEFAULT_PORTS[SFTP])
-        self._set_colour("")
-        self.ssh_pages.show_options(STANDARD)  # a new connection starts with no SSH options of its own, as every other field is empty
-        self.ssh_pages.set_usable(True)
         if start is not None:
             self.protocol.setCurrentIndex(self.protocol.findData(start.protocol))
             self.host.setText(start.host)
@@ -562,6 +588,19 @@ class ConnectionList(QDialog):
             self.ssh_pages.show_options(start.ssh)
             self.ssh_pages.set_usable(start.protocol == SFTP)
         self._update_buttons()
+
+    def _empty_fields(self) -> None:
+        """Every field empty, as a new connection starts."""
+        for field in (self.name, self.host, self.user, self.password, self.key_file, self.start_folder, self.local_start_folder):
+            field.clear()
+        self.note.clear()
+        self.remember_folders.setChecked(False)  # off for a new connection
+        self.password.setPlaceholderText("")
+        self.protocol.setCurrentIndex(self.protocol.findData(SFTP))
+        self.port.setValue(DEFAULT_PORTS[SFTP])
+        self._set_colour("")
+        self.ssh_pages.show_options(STANDARD)  # a new connection starts with no SSH options of its own, as every other field is empty
+        self.ssh_pages.set_usable(True)
 
     def _browse(self) -> None:
         path, _filter = QFileDialog.getOpenFileName(self, "Key file")
@@ -806,34 +845,49 @@ class ConnectionList(QDialog):
         self.tree.select_name(name)
 
     def delete(self) -> None:
-        connection = self.selected()
-        if connection is None:
+        """Delete the selected connections, after one question that names them; all go in one write of the list, or none (D-110)."""
+        gone = self.chosen()
+        if not gone:
             return
-        answer = QMessageBox.question(self, WINDOW_TITLE, box_text(DELETE_TEXT.format(name=connection.name)))
+        if len(gone) == 1:
+            question = DELETE_TEXT.format(name=gone[0].name)
+        else:
+            names = [connection.name for connection in gone[:LONGEST_NAME_LIST]]
+            if len(gone) > LONGEST_NAME_LIST:
+                names.append(MORE_NAMES.format(count=len(gone) - LONGEST_NAME_LIST))
+            question = DELETE_SEVERAL_TEXT.format(count=counted(len(gone), *CONNECTION_WORDS), names="\n".join(names))
+        answer = QMessageBox.question(self, WINDOW_TITLE, box_text(question))
         if answer != QMessageBox.StandardButton.Yes:
             return
-        kept = [other for other in self.connections if other is not connection]
+        kept = [other for other in self.connections if all(other is not connection for connection in gone)]
         try:
             saved.save(kept)  # the list first: where it can't be written, nothing is deleted at all (OR-15, G-2)
         except OSError as error:
             why = NOT_SAVED_WHY.format(path=saved.list_path(), reason=error.strerror or str(error))
-            told(self, WINDOW_TITLE, NOTHING_CHANGED.format(name=connection.name, why=why))
+            said = NOTHING_CHANGED.format(name=gone[0].name, why=why) if len(gone) == 1 else NOTHING_CHANGED_SEVERAL.format(count=counted(len(gone), *CONNECTION_WORDS), why=why)
+            told(self, WINDOW_TITLE, said)
             return
         self.connections = kept
-        if self.new_from == connection.name:
-            self.new_from = ""  # New starts empty again: a connection of this name later is no connection the person chose (FJ-06)
-            self.new_from_kept.emit("")
-        self.deleted.emit(connection.name)  # its own bookmarks, location profiles and place in the row of tabs go with it
-        try:
-            credentials.removed(connection.name)  # its own password and those of its proxy and its jump host
-        except CredentialError:
-            told(self, WINDOW_TITLE, PASSWORD_LEFT_AFTER_DELETE.format(name=connection.name))
+        left: list[str] = []
+        for connection in gone:
+            if self.new_from == connection.name:
+                self.new_from = ""  # New starts empty again: a connection of this name later is no connection the person chose (FJ-06)
+                self.new_from_kept.emit("")
+            self.deleted.emit(connection.name)  # its own bookmarks, location profiles and place in the row of tabs go with it
+            try:
+                credentials.removed(connection.name)  # its own password and those of its proxy and its jump host
+            except CredentialError:
+                left.append(connection.name)
+        if len(left) == 1:
+            told(self, WINDOW_TITLE, PASSWORD_LEFT_AFTER_DELETE.format(name=left[0]))
+        elif left:
+            told(self, WINDOW_TITLE, PASSWORDS_LEFT_AFTER_DELETE.format(names=", ".join(left)))
         self._fill_list()
         self.clear_fields()
 
-    def copy_name(self, name: str) -> str:
+    def copy_name(self, name: str, taken: set[str] | None = None) -> str:
         """The first free name of a copy: "name (copy)", then "name (copy 2)" and so on."""
-        taken = {connection.name for connection in self.connections}
+        taken = {connection.name for connection in self.connections} if taken is None else taken
         candidate = COPY_NAME.format(name=name)
         number = 2
         while candidate in taken:
@@ -842,28 +896,43 @@ class ConnectionList(QDialog):
         return candidate
 
     def duplicate(self) -> None:
-        """A saved copy of the selected connection, its password too (OR-24), selected with its name ready to be typed over."""
-        original = self.selected()
-        if original is None:
+        """A saved copy of each selected connection, its password too (OR-24); one copy is selected with its name ready to be typed
+        over, several copies are selected together (D-110)."""
+        originals = self.chosen()
+        if not originals:
             return
-        copy = replace(original, name=self.copy_name(original.name))
-        try:
-            credentials.copied(original.name, copy.name)  # its own password and those of its proxy and its jump host
-        except CredentialError as error:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(str(error)))
-        kept = [*self.connections, copy]
+        taken = {connection.name for connection in self.connections}
+        copies: list[Connection] = []
+        problems: list[str] = []
+        for original in originals:
+            copy = replace(original, name=self.copy_name(original.name, taken))
+            taken.add(copy.name)
+            try:
+                credentials.copied(original.name, copy.name)  # its own password and those of its proxy and its jump host
+            except CredentialError as error:
+                if str(error) not in problems:
+                    problems.append(str(error))  # one box for them all: a store that does not answer says so once, not once per copy
+            copies.append(copy)
+        if problems:
+            QMessageBox.information(self, WINDOW_TITLE, box_text("\n".join(problems)))
+        kept = [*self.connections, *copies]
         try:
             saved.save(kept)  # the list first: where it can't be written, nothing is copied at all (OR-15, G-2)
         except OSError as error:
             why = NOT_SAVED_WHY.format(path=saved.list_path(), reason=error.strerror or str(error))
-            self._copy_dropped(original.name, copy.name)  # the password copied for a connection that is not there
-            told(self, WINDOW_TITLE, NOTHING_CHANGED.format(name=original.name, why=why))
+            for original, copy in zip(originals, copies, strict=True):
+                self._copy_dropped(original.name, copy.name)  # the password copied for a connection that is not there
+            said = NOTHING_CHANGED.format(name=originals[0].name, why=why) if len(originals) == 1 else NOTHING_CHANGED_SEVERAL.format(count=counted(len(originals), *CONNECTION_WORDS), why=why)
+            told(self, WINDOW_TITLE, said)
             return
         self.connections = kept
         self._fill_list()
-        self._select(copy.name)
-        self.name.setFocus()
-        self.name.selectAll()
+        if len(copies) == 1:
+            self._select(copies[0].name)
+            self.name.setFocus()
+            self.name.selectAll()
+        else:
+            self.tree.select_names([copy.name for copy in copies])
 
     def import_sessions(self) -> None:
         """A session list the person picked. A file that can't be read, a file without a single connection and a file whose connections
@@ -940,10 +1009,10 @@ class ConnectionList(QDialog):
     def copy_the_address(self) -> None:
         """Copy the Address of the selected connection: on the clipboard, and shown, so the person sees what they are about to paste.
         A password is never in it (OR-19, FJ-12)."""
-        connection = self.selected()
-        if connection is None:
+        chosen = self.chosen()
+        if not chosen:
             return
-        address = address_text(connection, connection.start_folder)
+        address = "\n".join(address_text(connection, connection.start_folder) for connection in chosen)  # one per line (D-110)
         QGuiApplication.clipboard().setText(address)
         show_address(self, address)
 
@@ -986,6 +1055,11 @@ class ConnectionList(QDialog):
         return connection is not None and (self.from_fields() != connection or typed)
 
     def _connect(self, *_ignored: object) -> None:
+        chosen = self.chosen()
+        if len(chosen) > 1:
+            self.folder_connect_requested.emit(chosen)  # a tab for each, in the order of the list; one with a tab keeps it (D-110, D-051)
+            self.hide()
+            return
         connection = self.selected()
         if connection is not None and self.has_changes():
             answer = QMessageBox.question(

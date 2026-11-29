@@ -8,6 +8,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
+import sys
+
 import pytest
 from PySide6.QtCore import QByteArray, QItemSelectionModel, QMimeData, QPointF, Qt
 from PySide6.QtGui import QColor, QDropEvent, QGuiApplication, QPalette
@@ -42,9 +44,10 @@ from tests.conftest import MemoryStore
 from tests.fakeservers import NOT_AS_ROOT, PASSWORD, USER, SshServer, ftp_server, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sessions.py 0.0.55"
+__version__ = "test_ui_sessions.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Tests that need the shell or the rights of a POSIX computer, or a name that is not UTF-8, skip on Windows with that reason
 # v0.0.55: The two tests about a server that is new answer the window that really asks (HostKeyDialog), not the message box it
 #          replaced, so nothing is left waiting for a click; No now proves nothing was trusted either, and Remember It proves this
 #          server's own key stands where every connection reads it (review round 24)
@@ -306,6 +309,7 @@ def test_shell_actions_are_greyed_on_sftp_without_a_shell(qtbot: QtBot, window: 
         assert enabled(window, "duplicate")  # this server copies a file itself (copy-data), without a shell
 
 
+@pytest.mark.posix_shell  # the fake server runs these commands with the shell of this computer
 def test_shell_actions_work_with_a_shell(qtbot: QtBot, window: MainWindow, tmp_path: Path) -> None:
     (tmp_path / "a.txt").write_text("x", encoding="utf-8")
     with ssh_server(tmp_path) as server:
@@ -370,6 +374,7 @@ def test_delete_asks_first(qtbot: QtBot, window: MainWindow, tmp_path: Path, mon
         assert (tmp_path / "a.txt").exists()
 
 
+@pytest.mark.posix_shell  # the fake server runs these commands with the shell of this computer
 def test_a_recursive_change_shows_the_exact_command_and_runs_it_on_the_whole_tree(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     tree = tmp_path / "my tree"
     (tree / "deep").mkdir(parents=True)
@@ -407,6 +412,7 @@ def test_a_recursive_change_shows_the_exact_command_and_runs_it_on_the_whole_tre
         qtbot.waitUntil(lambda: stat.S_IMODE((tree / "deep" / "f.txt").stat().st_mode) & 0o077 == 0)
 
 
+@pytest.mark.posix_shell  # the fake server runs these commands with the shell of this computer
 def test_no_means_no_command_runs(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / "a.txt").write_text("x", encoding="utf-8")
     before = stat.S_IMODE((tmp_path / "a.txt").stat().st_mode)
@@ -730,6 +736,7 @@ def test_arrow_keys_in_the_remote_tree_open_the_folder(qtbot: QtBot, window: Mai
         qtbot.waitUntil(lambda: window.remote_side.folder == "/a")
 
 
+@pytest.mark.posix_shell  # the fake server runs these commands with the shell of this computer
 def test_a_selected_link_can_not_get_a_recursive_change(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = tmp_path / "server"
     (root / "real").mkdir(parents=True)
@@ -907,6 +914,7 @@ def test_an_edited_file_goes_back_to_the_server_on_every_save(qtbot: QtBot, wind
         qtbot.waitUntil(lambda: all(job.state == State.DONE for job in window.queue.jobs))
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="every file name of Windows is valid Unicode")
 def test_a_name_that_is_not_utf8_can_be_copied_and_deleted_on_a_real_server(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root, here = tmp_path / "server", tmp_path / "here"
     root.mkdir()
@@ -929,6 +937,7 @@ def test_a_name_that_is_not_utf8_can_be_copied_and_deleted_on_a_real_server(qtbo
         qtbot.waitUntil(lambda: not Path(root, name).exists())
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="every file name of Windows is valid Unicode")
 def test_a_folder_with_a_name_that_is_not_utf8_can_be_entered(qtbot: QtBot, window: MainWindow, tmp_path: Path) -> None:
     root = tmp_path / "server"
     inner = root / "f\udcffd"
@@ -1196,6 +1205,7 @@ def editing(qtbot: QtBot, window: MainWindow, monkeypatch: pytest.MonkeyPatch, n
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # the server's folder is closed with chmod
 def test_a_refused_send_asks_and_try_again_sends_it(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = tmp_path / "server"
     root.mkdir()
@@ -1238,6 +1248,7 @@ def test_a_copy_that_never_reached_the_server_is_kept_when_its_edit_ends(qtbot: 
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # the server's folder is closed with chmod
 def test_a_refused_rename_leaves_the_edit_going(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = tmp_path / "server"
     root.mkdir()

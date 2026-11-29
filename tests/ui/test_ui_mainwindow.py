@@ -1,8 +1,10 @@
+import os
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QDir, QPoint, Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -15,12 +17,15 @@ from chrono_ftp.ui.localside import NO_ACCESS_TEXT, LocalSide
 from chrono_ftp.ui.mainwindow import MainWindow
 from chrono_ftp.ui.remoteside import NOT_CONNECTED_TEXT, RemoteSide
 from chrono_ftp.ui.settingsdialog import SettingsDialog
+from tests.conftest import set_home
 from tests.fakeservers import NOT_AS_ROOT
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_mainwindow.py 0.0.47"
+__version__ = "test_ui_mainwindow.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: Paths of this computer are compared in one spelling, the home folder is set under every name this computer reads it by,
+#          what needs POSIX rights or renames a watched folder skips on Windows with that reason, and centres are compared exactly
 # v0.0.47: The walk with the arrow keys waits until the tree holds the folders it walks, in the order the view shows them, with no
 #          further batch on its way: it waited for a count of rows, which is reached while the model can still add and move rows, so
 #          the test failed about one run in a hundred (AGENTS.md 4.4.4.1)
@@ -54,7 +59,7 @@ def walk_below(side: LocalSide, start: Path, count: int) -> list[str]:
     index = side.tree_model.index(str(start))
     for _ in range(count):
         index = side.tree.indexBelow(index)
-        found.append(side.tree_model.filePath(index))
+        found.append(os.path.normpath(side.tree_model.filePath(index)))  # Qt writes / where this computer may write \\
     return found
 
 
@@ -131,15 +136,15 @@ def test_the_left_side_keeps_the_neutral_colour(qtbot: QtBot, qapp: QApplication
 
 
 def test_the_left_side_starts_in_the_home_folder(qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("HOME", str(tmp_path))
+    set_home(monkeypatch, str(tmp_path))
     window = window_for(qtbot)
     assert window.local_side.folder == str(tmp_path)
 
 
 def test_without_a_home_folder_the_left_side_starts_at_the_root(qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("HOME", str(tmp_path / "gone"))
+    set_home(monkeypatch, str(tmp_path / "gone"))
     window = window_for(qtbot)
-    assert window.local_side.folder == "/"
+    assert window.local_side.folder == os.path.normpath(QDir.rootPath())  # the root of this computer: / or C:\\
 
 
 def test_the_left_side_shows_a_real_folder(qtbot: QtBot, tmp_path: Path) -> None:
@@ -189,7 +194,7 @@ def test_the_tree_follows_the_folder(qtbot: QtBot, tmp_path: Path) -> None:
     window = window_for(qtbot)
     local = window.local_side
     local.go_to(str(tmp_path))
-    assert local.tree_model.filePath(local.tree.currentIndex()) == str(tmp_path)
+    assert os.path.normpath(local.tree_model.filePath(local.tree.currentIndex())) == str(tmp_path)
 
 
 def test_every_colour_of_the_palette_comes_from_the_colour_file() -> None:
@@ -206,6 +211,7 @@ def test_disabled_text_differs_from_enabled_text() -> None:
 
 
 @pytest.mark.parametrize("rights", [0o444, 0o000])
+@pytest.mark.posix_rights  # a folder is closed with chmod, which gives Windows no closed folder
 def test_a_closed_folder_is_shown_as_closed(qtbot: QtBot, tmp_path: Path, rights: int) -> None:
     closed = tmp_path / "closed"
     closed.mkdir()
@@ -216,13 +222,14 @@ def test_a_closed_folder_is_shown_as_closed(qtbot: QtBot, tmp_path: Path, rights
         assert local.go_to(str(closed))
         assert local.folder == str(closed)
         assert local.path_line.text() == f"{closed} ({NO_ACCESS_TEXT})"
-        assert local.tree_model.filePath(local.tree.currentIndex()) == str(closed)
+        assert os.path.normpath(local.tree_model.filePath(local.tree.currentIndex())) == str(closed)
         assert names_in(local) == set()
     finally:
         closed.chmod(0o755)
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # a folder is closed with chmod, which gives Windows no closed folder
 def test_the_arrow_keys_pass_through_a_closed_folder_in_the_tree(qtbot: QtBot, tmp_path: Path) -> None:
     for name in ("a", "b", "c"):
         (tmp_path / name).mkdir()
@@ -240,7 +247,7 @@ def test_the_arrow_keys_pass_through_a_closed_folder_in_the_tree(qtbot: QtBot, t
         QTest.keyClick(local.tree, Qt.Key.Key_Down)
         assert local.folder == str(tmp_path / "b")
         selected = local.tree.selectedIndexes()
-        assert [local.tree_model.filePath(index) for index in selected] == [str(tmp_path / "b")]
+        assert [os.path.normpath(local.tree_model.filePath(index)) for index in selected] == [str(tmp_path / "b")]
         QTest.keyClick(local.tree, Qt.Key.Key_Down)
         assert local.folder == str(tmp_path / "c")
     finally:
@@ -285,7 +292,7 @@ def test_when_the_folder_shown_is_removed_the_side_moves_up(qtbot: QtBot, tmp_pa
 def test_the_root_folder_has_no_parent_entry(qtbot: QtBot) -> None:
     window = window_for(qtbot)
     local = window.local_side
-    local.go_to("/")
+    local.go_to(QDir.rootPath())
     qtbot.waitUntil(lambda: len(names_in(local)) > 1)
     assert ".." not in names_in(local)
 
@@ -302,6 +309,7 @@ def test_a_new_file_keeps_the_selection_in_the_list(qtbot: QtBot, tmp_path: Path
     assert local.file_list.currentIndex().data() == "keep.txt"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows refuses to rename a folder while a folder inside it is open, in any program")
 def test_when_a_folder_higher_up_is_renamed_the_side_moves_up(qtbot: QtBot, tmp_path: Path) -> None:
     deep = tmp_path / "p" / "q"
     deep.mkdir(parents=True)
@@ -310,9 +318,10 @@ def test_when_a_folder_higher_up_is_renamed_the_side_moves_up(qtbot: QtBot, tmp_
     local.go_to(str(deep))
     (tmp_path / "p").rename(tmp_path / "r")
     qtbot.waitUntil(lambda: local.folder == str(tmp_path))
-    assert local.tree_model.filePath(local.tree.currentIndex()) == str(tmp_path)
+    assert os.path.normpath(local.tree_model.filePath(local.tree.currentIndex())) == str(tmp_path)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows refuses to rename a folder while a folder inside it is open, in any program")
 def test_a_folder_removed_and_made_again_is_watched_again(qtbot: QtBot, tmp_path: Path) -> None:
     folder = tmp_path / "m"
     folder.mkdir()
@@ -332,6 +341,7 @@ def test_a_folder_removed_and_made_again_is_watched_again(qtbot: QtBot, tmp_path
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # a folder is closed with chmod, which gives Windows no closed folder
 def test_a_folder_opened_while_shown_shows_its_files(qtbot: QtBot, tmp_path: Path) -> None:
     folder = tmp_path / "f"
     folder.mkdir()
@@ -350,6 +360,7 @@ def test_a_folder_opened_while_shown_shows_its_files(qtbot: QtBot, tmp_path: Pat
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # a folder is closed with chmod, which gives Windows no closed folder
 def test_a_folder_closed_while_shown_is_shown_as_closed(qtbot: QtBot, tmp_path: Path) -> None:
     folder = tmp_path / "f"
     folder.mkdir()
@@ -367,6 +378,7 @@ def test_a_folder_closed_while_shown_is_shown_as_closed(qtbot: QtBot, tmp_path: 
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # a folder is closed with chmod, which gives Windows no closed folder
 def test_a_closed_folder_read_earlier_shows_nothing(qtbot: QtBot, tmp_path: Path) -> None:
     folder = tmp_path / "f"
     folder.mkdir()
@@ -402,6 +414,7 @@ def test_another_folder_renamed_to_the_same_name_is_read_anew(qtbot: QtBot, tmp_
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # a folder is closed with chmod, which gives Windows no closed folder
 def test_a_closed_folder_keeps_the_column_names(qtbot: QtBot, tmp_path: Path) -> None:
     closed = tmp_path / "closed"
     closed.mkdir()
@@ -500,6 +513,9 @@ def test_the_tabs_and_new_tab_share_one_centre_line(qtbot: QtBot) -> None:
     window.tab_bar.addTab("Shop")
     qtbot.waitUntil(window.tab_bar.isVisible)
     qtbot.wait(10)
-    tab_centre = window.tab_bar.mapTo(window.top_row, window.tab_bar.tabRect(0).center()).y()
-    button_centre = window.new_tab_button.geometry().center().y()
-    assert tab_centre == button_centre
+    tab = window.tab_bar.tabRect(0)
+    tab_top = window.tab_bar.mapTo(window.top_row, tab.topLeft()).y()
+    tab_centre = tab_top + tab.height() / 2  # the true centres: QRect.center() rounds down, differently for an odd and an even height
+    button = window.new_tab_button.geometry()
+    button_centre = button.top() + button.height() / 2
+    assert abs(tab_centre - button_centre) <= 0.5  # as close as whole pixels allow

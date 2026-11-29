@@ -26,9 +26,10 @@ from tests.fakeservers import NOT_AS_ROOT, PASSWORD, USER, Passwd, ftp_server, s
 from tests.test_engine import Scripted
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_server_actions.py 0.0.45"
+__version__ = "test_server_actions.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: What needs a POSIX shell or POSIX rights on this computer skips on Windows with that reason
 # v0.0.45: A copy the person agreed to replace drops only the guard, and still quotes every path (FI-03, OR-19)
 # v0.0.37: Initial: block FM, Properties and server actions (D-060 to D-063); review round 1: rights for everything inside through
 #          find, never X; a key comment beyond ASCII; a link never lost; a half copy removed; names of directories; a tree listed first;
@@ -125,6 +126,7 @@ def tree_in(folder: Path) -> Path:
 
 
 @pytest.mark.parametrize("mode,one_box,folders_run", [(0o640, False, True), (0o040, True, True), (0o600, False, False)], ids=["all boxes", "one box", "folders lose run"])
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_the_server_and_this_computer_give_a_tree_the_same_rights_and_files_never_gain_run(tmp_path: Path, mode: int, one_box: bool, folders_run: bool) -> None:
     """The command of the server, run by a real sh on one throwaway tree, and the walk on this computer on a copy: the same result.
     A file never gains Run it was not given, a Run switched off stays off, and folders that lose Run still have their inside changed."""
@@ -222,6 +224,7 @@ def test_the_group_can_be_changed_without_root_and_the_owner_only_as_root() -> N
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_several_files_here_keep_the_boxes_left_as_they_are(tmp_path: Path) -> None:
     (tmp_path / "a").write_text("a", encoding="utf-8")
     (tmp_path / "b").write_text("b", encoding="utf-8")
@@ -233,6 +236,7 @@ def test_several_files_here_keep_the_boxes_left_as_they_are(tmp_path: Path) -> N
     assert stat.S_IMODE((tmp_path / "b").stat().st_mode) == 0o640
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_everything_inside_a_folder_here_with_x_for_folders_and_no_link_followed(tmp_path: Path) -> None:
     tree, outside = tmp_path / "tree", tmp_path / "outside"
     (tree / "inner").mkdir(parents=True)
@@ -246,6 +250,7 @@ def test_everything_inside_a_folder_here_with_x_for_folders_and_no_link_followed
     assert stat.S_IMODE(outside.stat().st_mode) == 0o644  # the link was not followed
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_refusal_here_is_told_and_the_rest_goes_on(tmp_path: Path) -> None:
     (tmp_path / "a").write_text("a", encoding="utf-8")
     refused = localfiles.change_properties([str(tmp_path / "gone"), str(tmp_path / "a")], "", "", rights.rights_of(0o600), False)
@@ -254,6 +259,7 @@ def test_a_refusal_here_is_told_and_the_rest_goes_on(tmp_path: Path) -> None:
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_taking_read_away_here_still_changes_everything_inside(tmp_path: Path) -> None:
     tree = tmp_path / "tree"
     (tree / "inner").mkdir(parents=True)
@@ -268,6 +274,7 @@ def test_taking_read_away_here_still_changes_everything_inside(tmp_path: Path) -
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_folder_here_that_can_not_be_read_is_reported_never_skipped_in_silence(tmp_path: Path) -> None:
     tree = tmp_path / "tree"
     (tree / "closed").mkdir(parents=True)
@@ -287,6 +294,7 @@ def test_an_unknown_user_here_is_refused_calmly(tmp_path: Path) -> None:
         localfiles.change_properties([str(tmp_path / "a")], "no-such-user-of-chrono-ftp", "", None, False)
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_the_details_here_name_owner_group_and_link(tmp_path: Path) -> None:
     (tmp_path / "a").write_text("a", encoding="utf-8")
     (tmp_path / "l").symlink_to("a")
@@ -401,6 +409,7 @@ def test_a_copy_the_person_agreed_to_replace_is_made_under_our_own_name_and_quot
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_replacing_copy_that_fails_leaves_what_was_there_whole(tmp_path: Path) -> None:
     """The command of the server, run by a real sh on a throwaway folder (OR-26): a folder with a file cp can't read, copied onto a
     folder the person already had."""
@@ -418,6 +427,7 @@ def test_a_replacing_copy_that_fails_leaves_what_was_there_whole(tmp_path: Path)
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_replacing_copy_of_a_folder_really_takes_its_place(tmp_path: Path) -> None:
     """cp -a onto an existing folder would put the copy inside it: the copy takes the name itself instead."""
     source, there = tmp_path / "from" / "d", tmp_path / "onto" / "d"
@@ -432,6 +442,7 @@ def test_a_replacing_copy_of_a_folder_really_takes_its_place(tmp_path: Path) -> 
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_replacing_copy_refuses_when_the_name_it_needs_is_taken(tmp_path: Path) -> None:
     (tmp_path / "new.txt").write_text("new", encoding="utf-8")
     (tmp_path / "old.txt").write_text("old", encoding="utf-8")
@@ -442,6 +453,7 @@ def test_a_replacing_copy_refuses_when_the_name_it_needs_is_taken(tmp_path: Path
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_copy_cut_short_earlier_says_where_the_persons_own_file_is_and_what_to_do(tmp_path: Path) -> None:
     """Chrono FTP killed between the two steps leaves the person's own file under the aside name; the next paste says so (OR-23)."""
     (tmp_path / "new.txt").write_text("new", encoding="utf-8")
@@ -464,6 +476,7 @@ def test_every_step_of_a_replacing_copy_says_what_really_failed(tmp_path: Path) 
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_cp_that_fails_halfway_removes_its_half_copy_and_never_what_was_there(tmp_path: Path) -> None:
     """The command of the server, run by a real sh on a throwaway folder: a folder with a file cp can't read."""
     source = tmp_path / "source"
@@ -481,6 +494,7 @@ def test_a_cp_that_fails_halfway_removes_its_half_copy_and_never_what_was_there(
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_half_copy_with_closed_folders_is_removed_and_one_that_stays_is_said(tmp_path: Path) -> None:
     source = tmp_path / "source"
     (source / "closed").mkdir(parents=True)
@@ -499,6 +513,7 @@ def test_a_half_copy_with_closed_folders_is_removed_and_one_that_stays_is_said(t
     assert "An unfinished copy remains at" in commands.half_copy_removal("/srv/x")
 
 
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_a_link_that_leads_nowhere_is_a_taken_name_for_every_copy_and_link(tmp_path: Path) -> None:
     """Review round 2: [ -e ] and stat see no name where a link leads nowhere; cp then failed and its clean-up removed the link."""
     (tmp_path / "a.txt").write_text("a", encoding="utf-8")
@@ -607,6 +622,7 @@ def test_the_temporary_names_of_a_link_led_elsewhere_are_free_and_only_ours_are_
     assert sorted(path.name for path in tmp_path.iterdir()) == ["l", "l.aaaaaaaa.chrono-ftp-link", "l.chrono-ftp-link"]
 
 
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_with_a_shell_a_link_is_replaced_in_one_step_by_ln_and_mv(tmp_path: Path) -> None:
     server = Recording(Capabilities(shell=True, tools=frozenset({"ln", "mv"}), symlinks=True))
     link = tmp_path / "it's a link"
@@ -641,6 +657,7 @@ def test_over_sftp_links_are_made_and_a_taken_name_is_left_alone(tmp_path: Path)
             connection.close()
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_over_sftp_without_a_shell_the_server_copies_a_file_itself(tmp_path: Path) -> None:
     (tmp_path / "a.txt").write_text("content", encoding="utf-8")
     (tmp_path / "a.txt").chmod(0o640)
@@ -768,6 +785,7 @@ def test_a_key_is_found_also_with_options_before_it() -> None:
     assert not keyinstall.holds_key(b"# ssh-ed25519 AAAAkey\nssh-ed25519 AAAAother\n", key)
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_installing_a_key_makes_the_folder_and_file_with_only_my_rights(tmp_path: Path) -> None:
     root = tmp_path / "server"
     root.mkdir()
@@ -786,6 +804,7 @@ def test_installing_a_key_makes_the_folder_and_file_with_only_my_rights(tmp_path
             connection.close()
 
 
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_key_is_added_after_the_keys_that_are_there_and_loose_rights_are_put_right(tmp_path: Path) -> None:
     root = tmp_path / "server"
     (root / ".ssh").mkdir(parents=True)
@@ -807,6 +826,7 @@ def test_a_key_is_added_after_the_keys_that_are_there_and_loose_rights_are_put_r
 
 
 @NOT_AS_ROOT
+@pytest.mark.posix_rights  # POSIX rights, owners or a folder closed with chmod
 def test_a_server_that_refuses_to_tell_about_authorized_keys_says_why_and_nothing_is_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = tmp_path / "server"
     (root / ".ssh").mkdir(parents=True)
@@ -976,6 +996,7 @@ def test_without_passwd_the_password_is_not_changed(tmp_path: Path) -> None:
 # --- the terminal in the folder on the screen (FM-12) -------------------------
 
 
+@pytest.mark.posix_shell  # runs a POSIX shell or its tools on this computer
 def test_the_terminal_starts_in_the_folder_and_a_folder_it_can_not_enter_leaves_it_open(tmp_path: Path) -> None:
     assert shell_start("") == 'exec "$SHELL" -l'
     line = shell_start(str(tmp_path / "it's here"))

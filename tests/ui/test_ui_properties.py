@@ -35,9 +35,10 @@ from tests.fakeservers import PASSWORD, USER, Passwd, ftp_server, ssh_server
 from tests.ui.test_ui_sessions import connected, names_on_the_right, select, ssh_settings, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_properties.py 0.0.37"
+__version__ = "test_ui_properties.py 0.0.57"
 
 # --- Version history ----------------------------------------------------
+# v0.0.57: The file manager is the one of this computer; tests that need POSIX rights or shell skip on Windows with that reason
 # v0.0.37: Initial: block FM, Properties and server actions (D-060 to D-063); review round 2: Copy To goes on after a refusal and
 #          reads ~ and relative folders; review round 3: a connection lost while a window is open, a second F9, an incomplete octal
 #          number, a temporary file that can't be made; review round 4: touched boxes only, refusals go on, slow names, Enter in a
@@ -239,6 +240,7 @@ def test_on_ftp_everything_inside_is_not_shown(qtbot: QtBot) -> None:
 # --- Properties on this computer -----------------------------------------------
 
 
+@pytest.mark.posix_rights  # rights of this computer's files, which the fake server shows and changes
 def test_properties_here_change_only_the_touched_box_of_several_files(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for name, mode in (("a", 0o664), ("b", 0o644)):
         (tmp_path / name).write_text(name, encoding="utf-8")
@@ -256,6 +258,7 @@ def test_properties_here_change_only_the_touched_box_of_several_files(qtbot: QtB
     assert stat.S_IMODE((tmp_path / "a").stat().st_mode) == 0o660
 
 
+@pytest.mark.posix_rights  # rights of this computer's files, which the fake server shows and changes
 def test_everything_inside_here_changes_only_the_touched_box(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     folder = tmp_path / "shared"
     folder.mkdir()
@@ -323,6 +326,7 @@ def test_shift_f4_here_makes_an_empty_file_and_opens_it(qtbot: QtBot, window: Ma
     assert (tmp_path / "notes.txt").read_bytes() == b"" and opened == [str(tmp_path / "notes.txt")]
 
 
+@pytest.mark.posix_rights  # rights of this computer's files, which the fake server shows and changes
 def test_a_new_folder_here_can_get_its_rights(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     window.local_side.go_to(str(tmp_path))
 
@@ -371,14 +375,14 @@ def test_the_folder_on_the_left_opens_in_the_file_manager(qtbot: QtBot, window: 
     window.local_side.go_to(str(tmp_path))
     window.update_actions()
     window.actions_by_name["local_explore"].trigger()
-    assert started == [["xdg-open", str(tmp_path)]]
+    assert started == [[localfiles.FILE_MANAGER, str(tmp_path)]]  # xdg-open, or explorer on Windows
 
 
 def test_without_xdg_open_the_file_manager_is_greyed_with_its_reason(qtbot: QtBot, window: MainWindow, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(localfiles, "file_manager_available", lambda: False)
     window.update_actions()
     action = window.actions_by_name["local_explore"]
-    assert not action.isEnabled() and "xdg-open" in action.toolTip()
+    assert not action.isEnabled() and localfiles.FILE_MANAGER in action.toolTip()
 
 
 def test_the_terminal_opens_in_the_folder_on_the_screen(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -397,6 +401,7 @@ def test_the_terminal_opens_in_the_folder_on_the_screen(qtbot: QtBot, window: Ma
 # --- the server (FM-01, FM-05 to FM-10) -----------------------------------------
 
 
+@pytest.mark.posix_rights  # rights of this computer's files, which the fake server shows and changes
 def test_properties_without_a_shell_change_rights_through_the_protocol_file_by_file(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for name, mode in (("a", 0o664), ("b", 0o644)):
         (tmp_path / name).write_text(name, encoding="utf-8")
@@ -527,6 +532,7 @@ def test_a_connection_lost_while_a_window_is_open_says_nothing_was_changed(qtbot
     assert sorted(path.name for path in root.iterdir()) == ["a.txt"]
 
 
+@pytest.mark.posix_shell  # the users and groups are read with the shell of this computer
 def test_a_second_f9_while_the_names_are_read_opens_no_second_window(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / "a.txt").write_text("a", encoding="utf-8")
     opened: list[str] = []
@@ -590,6 +596,7 @@ def test_a_new_file_whose_temporary_copy_can_not_be_made_is_told_calmly(qtbot: Q
     assert "No space left" in told[0] and not (tmp_path / "new.txt").exists()
 
 
+@pytest.mark.posix_rights  # rights of this computer's files, which the fake server shows and changes
 def test_rights_without_a_shell_go_on_after_a_refusal_and_say_what_kept_its_rights(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("a", "b"):
         (tmp_path / name).write_text(name, encoding="utf-8")
@@ -691,6 +698,7 @@ def test_a_new_file_on_the_server_is_made_and_opened_in_the_editor(qtbot: QtBot,
         assert Path(opened[0]).name == "new.txt" and len(window.edited) == 1  # every save goes back, as with F4
 
 
+@pytest.mark.posix_rights  # rights of this computer's files, which the fake server shows and changes
 def test_a_new_folder_on_the_server_gets_its_rights(qtbot: QtBot, window: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def private(dialog: NewFolderDialog) -> int:
         dialog.name.setText("mine")
