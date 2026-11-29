@@ -14,11 +14,13 @@ from chrono_ftp.ui.sidebar import FolderHistory, NavigationBar, SideStatus, acti
 from chrono_ftp.ui.filelist import COLUMNS, FROM_LOCAL, FROM_OUTSIDE, FROM_REMOTE, FileList, status_text
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "remoteside.py 0.0.60"
+__version__ = "remoteside.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: The right side takes the program's palette of the moment, so a change of look reaches every colour it does not set itself (FQ-04)
 # v0.0.41: The active filter shows next to the path; a click changes it, its button clears it (FD-06)
@@ -106,11 +108,11 @@ class RemoteSide(QWidget):
         self.parts.setSizes([TREE_WIDTH, LIST_WIDTH])
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(1)
+        scale_spacing(layout, 1)
         layout.addLayout(button_row(self.navigation, self.actions_bar))
         path_row = QHBoxLayout()
         path_row.setContentsMargins(0, 0, 0, 0)
-        path_row.setSpacing(2)
+        scale_spacing(path_row, 2)
         path_row.addWidget(self.path_bar, 1)
         path_row.addWidget(self.filter_mark)
         layout.addLayout(path_row)

@@ -2,14 +2,16 @@ from typing import cast, override
 
 from PySide6.QtCore import QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPalette, QPen
-from PySide6.QtWidgets import QApplication, QProxyStyle, QStyle, QStyleFactory, QStyleOption, QWidget
+from PySide6.QtWidgets import QApplication, QStyle, QStyleFactory, QStyleOption, QWidget
 
 from chrono_ftp.core import colours
+from chrono_ftp.ui.scaling import ScaledStyle, scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "theme.py 0.0.51"
+__version__ = "theme.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: The program's style is drawn at the UI scaling, the menus' room too (D-113)
 # v0.0.51: The line round a tick box and a radio button is drawn in a colour of ours, so an empty box can be seen on the dark look too
 # v0.0.49: The look in use, dark or light, and the look the desktop asks for; the menu style is built each time a menu opens, so a
 #          menu after a change of look is drawn in the new colours (FQ-04)
@@ -25,11 +27,11 @@ def menu_style() -> str:
     """For menus only (menus.open_menu): on the whole program it stops the connection colour from showing. Built each time a menu
     opens, so a menu opened after a change of look is drawn in the look in use (FQ-04)."""
     return (
-        f"QMenu {{ background: {colours.MENU_BACKGROUND}; border: 1px solid {colours.MENU_BORDER}; padding: 4px; }}\n"
-        "QMenu::item { padding: 6px 28px 6px 22px; border-radius: 3px; }\n"
+        f"QMenu {{ background: {colours.MENU_BACKGROUND}; border: 1px solid {colours.MENU_BORDER}; padding: {scaled(4)}px; }}\n"
+        f"QMenu::item {{ padding: {scaled(6)}px {scaled(28)}px {scaled(6)}px {scaled(22)}px; border-radius: {scaled(3)}px; }}\n"
         "QMenu::item:selected { background: palette(highlight); color: palette(highlighted-text); }\n"
         f"QMenu::item:disabled {{ color: {colours.DISABLED_TEXT}; }}\n"
-        "QMenu::separator { height: 1px; background: palette(mid); margin: 4px 8px; }\n"
+        f"QMenu::separator {{ height: 1px; background: palette(mid); margin: {scaled(4)}px {scaled(8)}px; }}\n"
     )
 
 
@@ -43,7 +45,7 @@ def look_wanted(chosen: str, application: QApplication) -> str:
     return desktop_look(application) if chosen == colours.FOLLOW_DESKTOP else (chosen if chosen in colours.LOOKS else colours.DARK)
 
 
-class OwnTickBoxes(QProxyStyle):
+class OwnTickBoxes(ScaledStyle):
     """The line round a tick box and a radio button, in a colour of ours (OR-9). Fusion works that line out from the window colour
     alone — measured: no other colour of the palette changes it — and it darkens the window, so on a dark window the line is all but
     the window itself and an empty box cannot be seen (OR-22). The style draws the box as before; we draw its line over it."""

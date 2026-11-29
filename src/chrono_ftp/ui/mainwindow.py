@@ -46,11 +46,13 @@ from chrono_ftp.ui.windowworkspaces import WorkspacesPart
 from chrono_ftp.ui.windowtransfers import TransfersPart
 from chrono_ftp.ui.plaintext import asked, box_text
 from chrono_ftp.core.language import _, Plural
+from chrono_ftp.ui.scaling import scale_margins, scale_spacing, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 0.0.60"
+__version__ = "mainwindow.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: A computer without the terminal, or without symbolic links, greys the action with a reason that says what will
 #          really happen (FW-04, OR-22)
@@ -152,7 +154,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self.all_tabs_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.all_tabs_button.setToolTip(ALL_TABS_TIP)
         self.top_row = QWidget()
-        self.top_row.setMinimumHeight(self.fontMetrics().height() * EMPTY_TAB_BAR_LINES)  # the same height with or without tabs: nothing below jumps
+        when_scaled(self.top_row, lambda: self.top_row.setMinimumHeight(self.fontMetrics().height() * EMPTY_TAB_BAR_LINES))  # the same height with or without tabs: nothing below jumps
         top = QHBoxLayout(self.top_row)
         top.setContentsMargins(0, 0, 0, 0)
         top.addWidget(self.tab_bar)
@@ -192,8 +194,8 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self._connect_queue_panel()
         centre = QWidget()
         layout = QVBoxLayout(centre)
-        layout.setContentsMargins(CENTRE_MARGIN, CENTRE_MARGIN, CENTRE_MARGIN, 0)
-        layout.setSpacing(CENTRE_MARGIN)
+        scale_margins(layout, CENTRE_MARGIN, CENTRE_MARGIN, CENTRE_MARGIN, 0)
+        scale_spacing(layout, CENTRE_MARGIN)
         layout.addWidget(self.top_row)
         layout.addWidget(self.body, 1)
         self.setCentralWidget(centre)

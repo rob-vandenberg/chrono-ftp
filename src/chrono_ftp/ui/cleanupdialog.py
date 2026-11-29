@@ -11,11 +11,13 @@ from chrono_ftp.engine.cleanup import StoredKind, clean
 from chrono_ftp.engine.serverinfo import size_text
 from chrono_ftp.ui.plaintext import box_text, plain_label
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "cleanupdialog.py 0.0.60"
+__version__ = "cleanupdialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Initial: the kinds of stored data with their size and place, none ticked; Remove asks first and removes exactly what is
 #          ticked; a kind in use is greyed with its reason (FP-04, OR-20)
@@ -59,7 +61,7 @@ class CleanupWindow(QDialog):
         layout.addWidget(introduction)
         layout.addWidget(self.tree, 1)
         layout.addLayout(buttons)
-        self.resize(WIDTH, HEIGHT)
+        self.resize(scaled_size(WIDTH, HEIGHT))
         self.fill()
 
     def fill(self) -> None:

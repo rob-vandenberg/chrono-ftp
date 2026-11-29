@@ -13,11 +13,13 @@ from chrono_ftp.core.transferoptions import TransferOptions
 from chrono_ftp.ui.transferoptionsform import TransferOptionsDialog, summary_text
 from chrono_ftp.ui.plaintext import box_text, fitting, plain_label
 from chrono_ftp.core.language import _, Plural
+from chrono_ftp.ui.scaling import scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "transferdialog.py 0.0.60"
+__version__ = "transferdialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: The preset whose rules fit the transfer is chosen and named; another can be chosen, and its settings show at once (FD-04);
 #          Transfer settings offers the masks typed before
@@ -74,7 +76,7 @@ class TransferDialog(QDialog):
         self.browse: Callable[[str], str | None] = browse
         title = UPLOAD_TITLE if upload else DOWNLOAD_TITLE
         self.setWindowTitle(title)
-        self.setMinimumWidth(WIDTH)
+        self.setMinimumWidth(scaled(WIDTH))
         self.what = plain_label()
         if len(names) == 1:
             self.what.setText((UPLOAD_ONE_TEXT if upload else DOWNLOAD_ONE_TEXT).format(name=fitting(shown_name(names[0]), self.what)))

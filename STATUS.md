@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 0.0.61: Settings, General (D-113). The page starts with Language (US English and every language with a translation file, from the next start), Theme (Dark, Light, Follow the system: the old Look, same stored values), UI scaling (50 % to 200 % in steps of 5 %) and Row height (Compact, Normal, Roomy); Folder tree, Keys, Title bar and Stored data follow. The UI scaling makes the whole program larger or smaller together, text, icons, boxes, padding, spacing and margins, as the other Chrono programs do; 100 % is the desktop's own size and looks as before. Row height adds room to every row of every list and tree; Compact is the height rows always had. Theme, scaling and row height show at once while chosen; Cancel puts back the kept ones. The settings window's list of pages keeps its width. Tested on Linux and Windows.
+
 Version 0.0.60: language support (D-112). Every text the person sees is marked for translation, 1,620 in all; `src/chrono_ftp/core/language.py` loads the language named by `language` in `settings.json` at the first text, so named texts come out in it too, and a missing or broken translation gives US English. Qt's own buttons follow. The template `src/chrono_ftp/translations/chrono-ftp.pot` is made by `packaging/update_translations.sh`; a translator makes `<code>.po` in PoEdit, which writes the `<code>.mo` the program reads. Sentences with a number have a form per number, and glued sentences became whole ones: an abort now reads "Aborted: 1 of 6 was done. 5 were not; what was done stays done.", and files and folders deleted together are a sentence each. No translation exists yet, so everything still shows in US English. The field to choose the language comes in 0.0.61. The Windows setup of 0.0.60 was not built.
 
 Version 0.0.59: the Connection tab of the connections window has the same margins as the tabs beside it. It kept the zero margin it had in 0.0.20, when its fields stood straight beside the splitter, after 0.0.53 put them on a tab of their own, so its labels and fields touched the tab's edges.
@@ -140,7 +142,7 @@ Tested by the owner on real work: the connection and terminal colours, the start
 
 ## Next task
 
-Version 0.0.61: Settings, General: Language, Theme, UI scaling and Row height at the top of the page, and a settings list that keeps its width (step G of the owner's ask of 2026-11-29).
+None chosen yet: the owner decides the next step.
 
 ## Open questions
 

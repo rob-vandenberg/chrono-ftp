@@ -7,11 +7,13 @@ from PySide6.QtWidgets import QStyleOptionTab, QStylePainter, QTabBar, QWidget
 
 from chrono_ftp.core import colours
 from chrono_ftp.ui.filelist import DRAG_MARK, FROM_LOCAL, FROM_OUTSIDE, LOCAL_FILES
+from chrono_ftp.ui.scaling import scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "tabbar.py 0.0.45"
+__version__ = "tabbar.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: The room beside a tab's name and the border of a tab that takes files follow the UI scaling (D-113)
 # v0.0.45: Review round 2: the tab a drag is over is told even when it can't take the files, so the window says why (OR-7)
 # v0.0.45: A tab can be dragged to another place in the row; files dragged from the left side or from a file manager can be dropped on
 #          a tab, which is drawn with a clear border while it is the one that would take them, and a tab that can't take them is never
@@ -72,10 +74,12 @@ class ConnectionTabBar(QTabBar):
             rectangle = self.tabRect(index)
             painter.fillRect(rectangle, QColor(background))
             painter.setPen(QColor(colours.readable_text(background)))
-            painter.drawText(rectangle.adjusted(TEXT_MARGIN, 0, -TEXT_MARGIN, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.tabText(index))
+            margin = scaled(TEXT_MARGIN)
+            painter.drawText(rectangle.adjusted(margin, 0, -margin, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.tabText(index))
             if index == self.taking:  # it is the tab that would take what is being dragged: a border nobody can miss (FI-01)
-                painter.setPen(QPen(QColor(colours.TAB_TAKES_FILES), TAKES_FILES_WIDTH))
-                painter.drawRect(rectangle.adjusted(TAKES_FILES_WIDTH // 2, TAKES_FILES_WIDTH // 2, -TAKES_FILES_WIDTH, -TAKES_FILES_WIDTH))
+                border = scaled(TAKES_FILES_WIDTH)
+                painter.setPen(QPen(QColor(colours.TAB_TAKES_FILES), border))
+                painter.drawRect(rectangle.adjusted(border // 2, border // 2, -border, -border))
 
     # --- files dropped on a tab (FI-01) --------------------------------------------------
 

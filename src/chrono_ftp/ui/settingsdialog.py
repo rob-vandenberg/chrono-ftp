@@ -1,9 +1,10 @@
 from collections.abc import Callable
 from dataclasses import replace
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QSpinBox, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtCore import QLocale, Qt
+from PySide6.QtWidgets import QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QRadioButton, QSlider, QSpinBox, QStackedWidget, QVBoxLayout, QWidget
 
+from chrono_ftp.config.settings import COMPACT, LARGEST_SCALE, NORMAL_ROWS, ROOMY, SCALE_STEP, SMALLEST_SCALE, STANDARD_SCALE
 from chrono_ftp.config.settings import BYTES, CLASSIC_KEYS, FILE_MANAGER_KEYS, KILOBYTES, SHORT, TITLE_FULL, TITLE_NONE, TITLE_SHORT
 from chrono_ftp.config.settings import DOUBLE_CLICKS, FEWEST_AT_ONCE, FEWEST_REFRESH_SECONDS, FEWEST_THUMBNAIL_MEGABYTES, MOST_AT_ONCE, MOST_KEEP_DONE_SECONDS, MOST_REFRESH_SECONDS, MOST_THUMBNAIL_MEGABYTES, OPEN, TRANSFER, TREE_ABOVE, TREE_HIDDEN, TREE_LEFT, Settings
 from chrono_ftp.connections.base import shown_name
@@ -15,12 +16,16 @@ from chrono_ftp.ui.colourrules import ColourRulesEditor
 from chrono_ftp.ui.queueview import AT_ONCE_TEXT, AT_ONCE_TIP
 from chrono_ftp.ui.presetseditor import PresetsEditor
 from chrono_ftp.ui.transferoptionsform import TransferOptionsForm
+from chrono_ftp.core import language
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import scaled, valid_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 0.0.60"
+__version__ = "settingsdialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: General starts with Language, Theme, UI scaling and Row height; the theme, the scaling and the row height show at once and
+#          Cancel puts them back; the list of pages keeps its width, a wider window gives the room to the page (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.50: OK keeps every setting this window does not show: it changes the settings it was given instead of building new ones, so the
 #          checksum algorithm, the Synchronize choices, the counted folder pairs, the order of the tabs, the open folders of the
@@ -63,7 +68,6 @@ LOG_LEVEL_LABELS: dict[int, str] = {OFF: _("Off"), NORMAL: _("Normal: each reque
 LOG_TIP: str = _("A log per connection of what Chrono FTP asks the server and what it answers. Passwords and keys are never written.")
 CLEAN_UP_TEXT: str = _("Clean Up Stored Data…")
 CLEAN_UP_TIP: str = _("See what Chrono FTP keeps on this computer, and remove what you choose")
-PAGE_LIST_CHARACTERS: int = 14
 THUMBNAIL_SIZE_TIP: str = _("A larger file gets no thumbnail, so a picture is never a long wait. Thumbnails are kept in memory only.")
 KEY_SET_LABELS: dict[str, str] = {CLASSIC_KEYS: _("Classic two-pane keys"), FILE_MANAGER_KEYS: _("File manager keys")}
 KEY_SET_TIP: str = _("Classic two-pane keys: Alt+F7 finds files and Ctrl+F4 sorts by extension. File manager keys: Ctrl+F finds files. The other keys are the same in both.")
@@ -77,29 +81,99 @@ NATURAL_TIP: str = _("Folders always come first, ordered by their names.")
 DRAG_MOVE_TEXT: str = _("Offer Move Here after dragging with the right mouse button")
 DRAG_MOVE_TIP: str = _("Dragging with the right mouse button ends with a small menu: Copy Here, Move Here or Cancel. Dragging with the left button is not changed.")
 THUMBNAIL_MASK_TIP: str = _("The names that get a thumbnail in the Thumbnails view; other files keep their normal icon. Empty: no thumbnails.")
-LOOK_LABELS: dict[str, str] = {FOLLOW_DESKTOP: _("The same as my desktop"), DARK: _("Dark"), LIGHT: _("Light")}
-LOOK_TIP: str = _("The colours of the window. The same as my desktop: Chrono FTP turns light or dark along with your desktop, while it is open; where your desktop says nothing about it, Chrono FTP stays dark. The colours you gave a connection, and the colours of your file rules, stay as you chose them.")
+LOOK_LABELS: dict[str, str] = {DARK: _("Dark"), LIGHT: _("Light"), FOLLOW_DESKTOP: _("Follow the system")}
+LOOK_TIP: str = _("The colours of the window. Follow the system: Chrono FTP turns light or dark along with your desktop, while it is open; where your desktop says nothing about it, Chrono FTP stays dark. The colours you gave a connection, and the colours of your file rules, stay as you chose them.")
+LANGUAGE_TIP: str = _("The language of every text of Chrono FTP")
+LANGUAGE_LATER_TEXT: str = _("Chrono FTP shows the new language from its next start.")
+SCALE_TEXT: str = _("{percent} %")
+SCALE_TIP: str = _("How large Chrono FTP draws everything: text, icons, buttons and the room around them. 100 % is the size your desktop uses.")
+SCALE_MARKS_EVERY: int = 25
+SCALE_PAGE_STEP: int = 25
+ROW_HEIGHT_LABELS: dict[str, str] = {COMPACT: _("Compact"), NORMAL_ROWS: _("Normal"), ROOMY: _("Roomy")}
+ROW_HEIGHT_TIP: str = _("The room of each row in every list and tree: the files, the folders, the connections and the queue.")
+DEFAULT_LANGUAGE_NAME: str = "US English"  # a language is named as it calls itself, so this name is never translated
+PAGE_LIST_ROOM: int = 16  # pixels at 100 % beside the longest page name in the list of pages
+
+
+def language_name(code: str) -> str:
+    """A language as it calls itself, with its country where the code names one: Nederlands, português (Brasil)."""
+    if code == language.DEFAULT_LANGUAGE:
+        return DEFAULT_LANGUAGE_NAME
+    locale = QLocale(code)
+    if locale.language() == QLocale.Language.C:
+        return code
+    name = locale.nativeLanguageName() or QLocale.languageToString(locale.language())
+    name = name[:1].upper() + name[1:]
+    if "_" in code:
+        country = locale.nativeTerritoryName()
+        if country:
+            name = f"{name} ({country})"
+    return name
 
 
 class SettingsDialog(QDialog):
-    def __init__(self, settings: Settings, parent: QWidget | None = None, clean_up: Callable[[], bool] | None = None) -> None:
-        """clean_up: opens the Clean Up window; True when it removed the settings, which closes this window without keeping anything."""
+    def __init__(self, settings: Settings, parent: QWidget | None = None, clean_up: Callable[[], bool] | None = None,
+                 show_appearance: Callable[[str, int, str], None] | None = None) -> None:
+        """clean_up: opens the Clean Up window; True when it removed the settings, which closes this window without keeping anything.
+        show_appearance: puts a theme, a UI scaling and a row height in use at once, so they are seen while they are chosen; the
+        caller puts the kept ones back when this window is not closed with OK."""
         super().__init__(parent)
+        self.show_appearance_callback: Callable[[str, int, str], None] | None = show_appearance
         self.setWindowTitle(WINDOW_TITLE)
         self.given: Settings = settings  # the settings as they were: chosen() changes only what this window shows, so nothing else is lost
         self.clean_up_callback: Callable[[], bool] | None = clean_up
         self.pages = QStackedWidget()
         self.page_list = QListWidget()
         self.page_list.addItems(list(PAGES))
-        self.page_list.setMaximumWidth(self.fontMetrics().averageCharWidth() * PAGE_LIST_CHARACTERS * 2)
+        when_scaled(self.page_list, self._fit_page_list)  # its width stays: a wider window gives the room to the page
         self.page_list.currentRowChanged.connect(self.pages.setCurrentIndex)
 
         # General
-        self.look = QComboBox()
+        self.language = QComboBox()
+        for code in language.available():
+            self.language.addItem(language_name(code), code)
+        if self.language.findData(settings.language) < 0:
+            self.language.addItem(language_name(settings.language), settings.language)  # chosen, though its file is gone: kept as it is
+        self.language.setCurrentIndex(self.language.findData(settings.language))
+        self.language.setToolTip(LANGUAGE_TIP)
+        self.language_later = QLabel(LANGUAGE_LATER_TEXT)
+        self.language_later.setVisible(False)
+        self.language.currentIndexChanged.connect(self._language_chosen)
+        self.looks = QButtonGroup(self)
+        look_column = QVBoxLayout()
+        look_column.setContentsMargins(0, 0, 0, 0)
+        self.look_buttons: dict[str, QRadioButton] = {}
         for look, label in LOOK_LABELS.items():
-            self.look.addItem(label, look)
-        self.look.setCurrentIndex(self.look.findData(settings.look))
-        self.look.setToolTip(LOOK_TIP)
+            button = QRadioButton(label)
+            button.setToolTip(LOOK_TIP)
+            self.looks.addButton(button)
+            self.look_buttons[look] = button
+            look_column.addWidget(button)
+        self.look_buttons.get(settings.look, self.look_buttons[FOLLOW_DESKTOP]).setChecked(True)
+        self.looks.idClicked.connect(self._appearance_chosen)
+        self.scale = QSlider(Qt.Orientation.Horizontal)
+        self.scale.setRange(SMALLEST_SCALE, LARGEST_SCALE)
+        self.scale.setSingleStep(SCALE_STEP)
+        self.scale.setPageStep(SCALE_PAGE_STEP)
+        self.scale.setTickInterval(SCALE_MARKS_EVERY)
+        self.scale.setTickPosition(QSlider.TickPosition.TicksAbove)
+        self.scale.setToolTip(SCALE_TIP)
+        self.scale.setValue(valid_scale(settings.ui_scale))
+        self.scale_text = QLabel()
+        self.scale_text.setMinimumWidth(self.scale_text.fontMetrics().horizontalAdvance(SCALE_TEXT.format(percent=LARGEST_SCALE)))
+        self.scale.valueChanged.connect(self._scale_moved)
+        self.scale.sliderReleased.connect(self._show_appearance)  # while it is dragged nothing grows: the slider would move from under the pointer
+        scale_row = QHBoxLayout()
+        scale_row.setContentsMargins(0, 0, 0, 0)
+        scale_row.addWidget(self.scale, 1)
+        scale_row.addWidget(self.scale_text)
+        self.scale_text.setText(SCALE_TEXT.format(percent=self.scale.value()))
+        self.row_height = QComboBox()
+        for rows, label in ROW_HEIGHT_LABELS.items():
+            self.row_height.addItem(label, rows)
+        self.row_height.setCurrentIndex(max(0, self.row_height.findData(settings.row_height)))
+        self.row_height.setToolTip(ROW_HEIGHT_TIP)
+        self.row_height.currentIndexChanged.connect(self._appearance_chosen)
         self.tree_place = QComboBox()
         for place, label in TREE_LABELS.items():
             self.tree_place.addItem(label, place)
@@ -119,7 +193,11 @@ class SettingsDialog(QDialog):
         self.title_path.setCurrentIndex(self.title_path.findData(settings.title_path))
         self.title_path.setToolTip(TITLE_TIP)
         general = QFormLayout()
-        general.addRow(_("Look"), self.look)
+        general.addRow(_("Language"), self.language)
+        general.addRow("", self.language_later)
+        general.addRow(_("Theme"), look_column)
+        general.addRow(_("UI scaling"), scale_row)
+        general.addRow(_("Row height"), self.row_height)
         general.addRow(_("Folder tree"), self.tree_place)
         general.addRow(_("Keys"), self.key_set)
         general.addRow(_("Title bar"), self.title_path)
@@ -275,6 +353,37 @@ class SettingsDialog(QDialog):
         outer.addLayout(body)
         outer.addWidget(self.buttons)
 
+    def _fit_page_list(self) -> None:
+        """As wide as its longest page name, at every scale."""
+        self.page_list.setFixedWidth(self.page_list.sizeHintForColumn(0) + 2 * self.page_list.frameWidth() + scaled(PAGE_LIST_ROOM))
+
+    def chosen_look(self) -> str:
+        return next((look for look, button in self.look_buttons.items() if button.isChecked()), FOLLOW_DESKTOP)
+
+    def chosen_rows(self) -> str:
+        rows = self.row_height.currentData()
+        return rows if isinstance(rows, str) else COMPACT
+
+    def _scale_moved(self) -> None:
+        valid = valid_scale(self.scale.value())
+        if valid != self.scale.value():
+            self.scale.setValue(valid)  # a drag stops on a step of 5 %: this comes back here with that step
+            return
+        self.scale_text.setText(SCALE_TEXT.format(percent=valid))
+        if not self.scale.isSliderDown():
+            self._show_appearance()
+
+    def _language_chosen(self, _index: int) -> None:
+        self.language_later.setVisible(self.language.currentData() != self.given.language)
+
+    def _appearance_chosen(self, _index: int) -> None:
+        self._show_appearance()
+
+    def _show_appearance(self) -> None:
+        """The theme, the scaling and the row height are seen at once while they are chosen; Cancel puts back the kept ones."""
+        if self.show_appearance_callback is not None:
+            self.show_appearance_callback(self.chosen_look(), valid_scale(self.scale.value()), self.chosen_rows())
+
     def show_page(self, name: str) -> None:
         self.page_list.setCurrentRow(PAGES.index(name))
 
@@ -325,5 +434,8 @@ class SettingsDialog(QDialog):
             title_path=place if isinstance(place := self.title_path.currentData(), str) else TITLE_SHORT,
             drag_move=self.drag_move.isChecked(),
             presets=self.presets.chosen(),
-            look=look if isinstance(look := self.look.currentData(), str) else FOLLOW_DESKTOP,
+            look=self.chosen_look(),
+            ui_scale=valid_scale(self.scale.value()),
+            row_height=self.chosen_rows(),
+            language=code if isinstance(code := self.language.currentData(), str) else language.DEFAULT_LANGUAGE,
         )

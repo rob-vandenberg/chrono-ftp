@@ -17,11 +17,13 @@ from chrono_ftp.ui.startabort import ABORT_TIP, START_TEXT as START_TEXT, WORKIN
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.synchronizeoptions import SynchronizeOptions
 from chrono_ftp.core.language import _, Plural
+from chrono_ftp.ui.scaling import follow_row_height, scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "comparedialog.py 0.0.60"
+__version__ = "comparedialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Its counts are whole sentences with the form for their number in each language (D-112)
 # v0.0.45: Review round 4: the line after looking inside the files reads as a person writes it, for one file and for none (OR-23)
 # v0.0.45: The Start/Abort button and the words of work on this computer come from ui/startabort.py: there is one of them, shared
@@ -147,7 +149,7 @@ class CompareDialog(QDialog):
         self.running: bool = False  # the work itself is being done, here on this computer (FF-14)
         self.ran: bool = False  # it ran once: the list is from before that run
         self.setWindowTitle(WINDOW_TITLE)
-        self.resize(WIDTH, HEIGHT)
+        self.resize(scaled_size(WIDTH, HEIGHT))
         self.rows: list[Row] = []
         self.here_folder: str = local_folder
         self.there_folder: str = remote_folder
@@ -162,6 +164,7 @@ class CompareDialog(QDialog):
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.verticalHeader().hide()
+        follow_row_height(self.table)
         self.table.setSortingEnabled(True)
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(NAME_COLUMN, QHeaderView.ResizeMode.Stretch)

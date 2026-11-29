@@ -10,11 +10,13 @@ from chrono_ftp.ui import icons
 from chrono_ftp.ui.menus import as_drop_down
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "sidebar.py 0.0.60"
+__version__ = "sidebar.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.40: Back and Forward have a drop-down with the last folders, and the history can go several steps at once (FG-10); the status
 #          line of a side, with the hidden and filtered counts to click (FG-09)
@@ -177,7 +179,7 @@ def action_bar() -> QToolBar:
 def button_row(navigation: QToolBar, actions: QToolBar) -> QHBoxLayout:
     row = QHBoxLayout()
     row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(ROW_GAP)
+    scale_spacing(row, ROW_GAP)
     row.addWidget(navigation)
     row.addWidget(actions, 1)
     return row

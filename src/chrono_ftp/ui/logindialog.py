@@ -3,11 +3,13 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel, QL
 from chrono_ftp.ui.passwordeye import PasswordEye
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "logindialog.py 0.0.60"
+__version__ = "logindialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.21: An eye in the password field while it holds typed text
 # v0.0.12: The name of the connection is shown as written, never read as HTML
@@ -45,12 +47,12 @@ class LoginDialog(QDialog):
         font.setBold(True)
         heading.setFont(font)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN)
-        layout.setSpacing(MARGIN)
+        layout.setContentsMargins(scaled(MARGIN), scaled(MARGIN), scaled(MARGIN), scaled(MARGIN))
+        layout.setSpacing(scaled(MARGIN))
         layout.addWidget(heading)
         layout.addLayout(form)
         layout.addWidget(self.buttons)
-        self.setMinimumWidth(WIDTH)
+        self.setMinimumWidth(scaled(WIDTH))
         self.user.textChanged.connect(self._show_state)
         self.password.textChanged.connect(self._show_state)
         self._show_state()

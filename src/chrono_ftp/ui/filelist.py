@@ -17,11 +17,13 @@ from chrono_ftp.engine.listing import size_text as size_text  # given on: the si
 from chrono_ftp.engine.listing import summary_text as summary_text
 from chrono_ftp.ui.menus import open_menu
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import at_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "filelist.py 0.0.60"
+__version__ = "filelist.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: The thumbnail view's rows follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: A file rule that gives only a background gets black or white text by that background's brightness, so it stays readable
 #          on both looks (FQ-04, D-007)
@@ -321,6 +323,7 @@ class FileList(QTreeView):
         self.setRootIsDecorated(False)
         self.setItemsExpandable(False)
         self.setUniformRowHeights(True)  # a folder of a hundred thousand files stays quick
+        when_scaled(self, self._size_thumbnails, now=False)
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setColumnWidth(0, NAME_COLUMN_WIDTH)
@@ -693,8 +696,12 @@ class FileList(QTreeView):
         if thumbnail_of is self.files.thumbnail_of:
             return
         self.files.thumbnail_of = thumbnail_of
-        self.setIconSize(QSize(THUMBNAIL_PIXELS, THUMBNAIL_PIXELS) if thumbnail_of is not None else QSize())
+        self._size_thumbnails()
         self.view_moved.emit()
+
+    def _size_thumbnails(self) -> None:
+        pixels = at_scale(THUMBNAIL_PIXELS)
+        self.setIconSize(QSize(pixels, pixels) if self.files.thumbnail_of is not None else QSize())
 
     def thumbnail_arrived(self, name: str) -> None:
         """A picture came: its row is drawn again; anything else stays exactly as it is."""

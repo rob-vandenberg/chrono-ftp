@@ -13,11 +13,13 @@ from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.ui.bridge import Bridge
 from chrono_ftp.ui.icons import application_icon
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import at_scale, scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "aboutdialog.py 0.0.60"
+__version__ = "aboutdialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Licence shows the full AGPL-3.0 text shipped with the program (FP-05); Check for Updates asks GitHub, only when pressed and
 #          on a thread of its own, and says calmly whether a newer version is there, with a link to its page (FP-06)
@@ -57,7 +59,7 @@ class LicenceWindow(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(self.text, 1)
         layout.addLayout(bottom)
-        self.resize(LICENCE_WIDTH, LICENCE_HEIGHT)
+        self.resize(scaled_size(LICENCE_WIDTH, LICENCE_HEIGHT))
 
 
 class AboutWindow(QDialog):
@@ -66,7 +68,7 @@ class AboutWindow(QDialog):
         self.setWindowTitle(TITLE)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         icon = QLabel()
-        icon.setPixmap(application_icon().pixmap(ICON_SIZE, ICON_SIZE))
+        icon.setPixmap(application_icon().pixmap(at_scale(ICON_SIZE), at_scale(ICON_SIZE)))
         icon.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.text = QLabel()
         self.text.setTextFormat(Qt.TextFormat.RichText)

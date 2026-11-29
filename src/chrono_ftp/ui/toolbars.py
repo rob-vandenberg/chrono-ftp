@@ -12,11 +12,13 @@ from PySide6.QtWidgets import QMenu, QToolBar, QToolButton, QWidget
 from chrono_ftp.config.settings import ICON_SIZES, LARGE, MEDIUM, SMALL, ToolbarChoices
 from chrono_ftp.ui.menus import open_menu
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import at_scale
 
 # --- Version ------------------------------------------------------------
-__version__ = "toolbars.py 0.0.60"
+__version__ = "toolbars.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: The icons of the toolbars follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.39: Initial: show or hide each toolbar, three icon sizes, text under chosen buttons, restore the standard layout (FQ-03, D-071)
 
@@ -73,7 +75,7 @@ class Toolbars(QObject):
         self.choices = choices
         for toolbar in self.bars.values():
             bar = toolbar.bar
-            pixels = scaled(toolbar.size, choices.icon_size)
+            pixels = at_scale(scaled(toolbar.size, choices.icon_size))
             bar.setIconSize(QSize(pixels, pixels))
             for button_name, action in toolbar.buttons.items():
                 widget = bar.widgetForAction(action)

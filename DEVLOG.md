@@ -695,3 +695,15 @@ The reference program's name stays out of the template. Two review rounds: round
 the template one fix behind, both fixed; round 2 found nothing. Linux tests pass. The Windows run was stopped by the owner
 as not needed for texts; the Windows setup was not built.
 
+## 0.0.61 (2026-11-29): Settings, General
+
+Settings, General starts with Language, Theme, UI scaling and Row height (D-113). The UI scaling follows Chrono Rename's
+way, written anew in Python: `ui/scaling.py` holds a proxy style over Fusion that asks every size and drawing as at
+100 % and enlarges it exactly, with the font times the scale; the sizes the program sets itself (toolbar icons, margins,
+first window sizes, thumbnails, the tab bar, the menus) follow through `scaled()` and `when_scaled()`. Row height adds 7 or
+14 pixels per row in every list and tree, tables through their row header. Theme, scaling and row height show at once and
+Cancel puts them back. The page list of the settings window keeps its width. Windows showed that a part gets its new font
+only after the waiting events, so the parts are told through a posted event after it. Eight tests in
+`tests/ui/test_ui_appearance.py`; the related tests pass on Linux (342) and Windows (330, 12 skipped). One review round
+of two reviewers found nothing real.
+

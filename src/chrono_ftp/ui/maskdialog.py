@@ -5,11 +5,13 @@ from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QLabel, QPus
 from chrono_ftp.ui.maskfield import MaskField
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "maskdialog.py 0.0.60"
+__version__ = "maskdialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: Initial: select and unselect by mask, with folders too where ticked; the filter, with Clear; each with the masks typed
 #          before (D-085, D-086)
@@ -63,7 +65,7 @@ class MaskDialog(QDialog):
         self.buttons.accepted.connect(self._accept)
         self.buttons.rejected.connect(self.reject)
         self.field.changed.connect(self._check)
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(scaled(460))
         self._check()
         self.field.combo.setFocus()
 

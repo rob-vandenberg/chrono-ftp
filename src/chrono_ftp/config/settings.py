@@ -17,9 +17,10 @@ from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, P
 from chrono_ftp.core.transferoptions import NAME_CASES, RESUME_MODES, TRANSFER_MODES, TransferOptions, rights_valid
 
 # --- Version ------------------------------------------------------------
-__version__ = "settings.py 0.0.60"
+__version__ = "settings.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: The UI scaling, 50 % to 200 % in steps of 5 %, and the row height of every list, Compact, Normal or Roomy, checked on load (D-113)
 # v0.0.60: The language the program is shown in, checked on load: an unknown code gives US English (D-112)
 # v0.0.52: Only a new installation follows the desktop; one that already existed, which has a settings file or window places,
 #          keeps the dark look it had, because an update must not change colours nobody asked to change; the look a new installation
@@ -77,6 +78,14 @@ LONGEST_TOOLBAR_NAME: int = 100
 CLASSIC_KEYS: str = "classic"  # the classic two-pane key set: Alt+F7 finds files, Ctrl+F4 sorts by extension (FG-04)
 FILE_MANAGER_KEYS: str = "file manager"  # the key set of a file manager: Ctrl+F finds files, Ctrl+F4 is free
 KEY_SETS: tuple[str, ...] = (CLASSIC_KEYS, FILE_MANAGER_KEYS)
+SMALLEST_SCALE: int = 50  # the UI scaling, in percent of the size the desktop itself uses (D-113)
+LARGEST_SCALE: int = 200
+SCALE_STEP: int = 5
+STANDARD_SCALE: int = 100
+COMPACT: str = "compact"  # the row height of every list and tree: Compact is the height the rows always had (D-113)
+NORMAL_ROWS: str = "normal"
+ROOMY: str = "roomy"
+ROW_HEIGHTS: tuple[str, ...] = (COMPACT, NORMAL_ROWS, ROOMY)
 TITLE_SHORT: str = "short"  # the last folder of the right side after the name and version in the title bar (FG-12)
 TITLE_FULL: str = "full"
 TITLE_NONE: str = "none"
@@ -140,6 +149,8 @@ class Settings:
     new_connection_from: str = ""  # the connection a new one starts with; empty: a new connection starts with empty fields (FJ-06)
     look: str = FOLLOW_DESKTOP  # dark, light, or the look of the desktop, which is where a new installation starts (FQ-04)
     language: str = DEFAULT_LANGUAGE  # the code of the language the program is shown in, from the next start on (D-112)
+    ui_scale: int = STANDARD_SCALE  # how large the whole program is drawn, in percent (D-113)
+    row_height: str = COMPACT  # the room of each row in every list and tree (D-113)
 
 
 def remember_mask(history: tuple[str, ...], mask: str) -> tuple[str, ...]:
@@ -199,6 +210,10 @@ def at_once_valid(value: object) -> bool:
 
 def refresh_valid(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and (value == 0 or FEWEST_REFRESH_SECONDS <= value <= MOST_REFRESH_SECONDS)
+
+
+def scale_valid(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and SMALLEST_SCALE <= value <= LARGEST_SCALE and value % SCALE_STEP == 0
 
 
 def thumbnail_megabytes_valid(value: object) -> bool:
@@ -414,6 +429,8 @@ def load() -> Settings:
         new_connection_from=from_name if isinstance(from_name := data.get("new_connection_from"), str) and len(from_name) <= LONGEST_CONNECTION_NAME else "",
         look=choice("look", LOOK_CHOICES, _standard_look()),
         language=code if isinstance(code := data.get("language"), str) and valid_code(code) else DEFAULT_LANGUAGE,
+        ui_scale=number("ui_scale", scale_valid, STANDARD_SCALE),
+        row_height=choice("row_height", ROW_HEIGHTS, COMPACT),
     )
 
 

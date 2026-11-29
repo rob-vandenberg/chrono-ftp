@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Chrono FTP\n"
 "Report-Msgid-Bugs-To: https://github.com/rob-vandenberg/chrono-ftp/issues\n"
-"POT-Creation-Date: 2026-11-29 21:17+0100\n"
+"POT-Creation-Date: 2026-11-29 21:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1221,8 +1221,8 @@ msgstr ""
 msgid "Both ways"
 msgstr ""
 
-#: chrono_ftp/core/synchronizing.py:28 chrono_ftp/ui/comparedialog.py:47
-#: chrono_ftp/ui/mainwindow.py:320 chrono_ftp/ui/windowsynchronize.py:399
+#: chrono_ftp/core/synchronizing.py:28 chrono_ftp/ui/comparedialog.py:49
+#: chrono_ftp/ui/mainwindow.py:322 chrono_ftp/ui/windowsynchronize.py:399
 msgid "Synchronize"
 msgstr ""
 
@@ -1345,7 +1345,7 @@ msgstr ""
 msgid "Also the paths typed in Open folder"
 msgstr ""
 
-#: chrono_ftp/engine/cleanup.py:127 chrono_ftp/ui/bookmarksdialog.py:42
+#: chrono_ftp/engine/cleanup.py:127 chrono_ftp/ui/bookmarksdialog.py:44
 msgid "Bookmarks and location profiles"
 msgstr ""
 
@@ -1666,7 +1666,7 @@ msgid "There is already something with this name here."
 msgstr ""
 
 #: chrono_ftp/engine/localfiles.py:37 chrono_ftp/transfers/filebyfile.py:94
-#: chrono_ftp/ui/overwritedialog.py:35 chrono_ftp/ui/windowbase.py:92
+#: chrono_ftp/ui/overwritedialog.py:35 chrono_ftp/ui/windowbase.py:93
 msgid "A name can't hold a slash."
 msgstr ""
 
@@ -1787,7 +1787,7 @@ msgid "File"
 msgstr ""
 
 #: chrono_ftp/engine/properties.py:52 chrono_ftp/engine/serverinfo.py:120
-#: chrono_ftp/ui/bookmarksdialog.py:170
+#: chrono_ftp/ui/bookmarksdialog.py:172
 msgid "Folder"
 msgstr ""
 
@@ -1890,12 +1890,12 @@ msgstr ""
 msgid "Change the password"
 msgstr ""
 
-#: chrono_ftp/engine/serverinfo.py:106 chrono_ftp/ui/bookmarksdialog.py:44
-#: chrono_ftp/ui/sshimportdialog.py:35
+#: chrono_ftp/engine/serverinfo.py:106 chrono_ftp/ui/bookmarksdialog.py:46
+#: chrono_ftp/ui/sshimportdialog.py:37
 msgid "Server"
 msgstr ""
 
-#: chrono_ftp/engine/serverinfo.py:107 chrono_ftp/ui/connectionlist.py:299
+#: chrono_ftp/engine/serverinfo.py:107 chrono_ftp/ui/connectionlist.py:301
 msgid "Protocol"
 msgstr ""
 
@@ -1912,7 +1912,7 @@ msgstr ""
 msgid "Identity"
 msgstr ""
 
-#: chrono_ftp/engine/serverinfo.py:116 chrono_ftp/ui/connectionlist.py:136
+#: chrono_ftp/engine/serverinfo.py:116 chrono_ftp/ui/connectionlist.py:138
 msgid "Connection"
 msgstr ""
 
@@ -2804,16 +2804,16 @@ msgstr ""
 msgid "a folder is in the way of this name"
 msgstr ""
 
-#: chrono_ftp/transfers/sidework.py:34 chrono_ftp/ui/bookmarksdialog.py:48
-#: chrono_ftp/ui/colourrules.py:50 chrono_ftp/ui/connectionlist.py:290
-#: chrono_ftp/ui/mainwindow.py:290 chrono_ftp/ui/mainwindow.py:302
-#: chrono_ftp/ui/presetseditor.py:30 chrono_ftp/ui/queueview.py:71
+#: chrono_ftp/transfers/sidework.py:34 chrono_ftp/ui/bookmarksdialog.py:50
+#: chrono_ftp/ui/colourrules.py:50 chrono_ftp/ui/connectionlist.py:292
+#: chrono_ftp/ui/mainwindow.py:292 chrono_ftp/ui/mainwindow.py:304
+#: chrono_ftp/ui/presetseditor.py:30 chrono_ftp/ui/queueview.py:73
 #: chrono_ftp/ui/windowlocal.py:65 chrono_ftp/ui/windowlocal.py:69
 #: chrono_ftp/ui/windownavigation.py:62 chrono_ftp/ui/windowserver.py:98
 msgid "Delete"
 msgstr ""
 
-#: chrono_ftp/transfers/sidework.py:35 chrono_ftp/ui/mainwindow.py:304
+#: chrono_ftp/transfers/sidework.py:35 chrono_ftp/ui/mainwindow.py:306
 #: chrono_ftp/ui/windowserver.py:70
 msgid "Move"
 msgstr ""
@@ -2824,7 +2824,7 @@ msgstr ""
 
 #: chrono_ftp/transfers/sidework.py:37 chrono_ftp/ui/actiondialogs.py:129
 #: chrono_ftp/ui/hostkeydialog.py:34 chrono_ftp/ui/propertiesdialog.py:57
-#: chrono_ftp/ui/rightseditor.py:30 chrono_ftp/ui/serverinfodialog.py:35
+#: chrono_ftp/ui/rightseditor.py:30 chrono_ftp/ui/serverinfodialog.py:37
 msgid "Copy"
 msgstr ""
 
@@ -2833,69 +2833,69 @@ msgstr ""
 msgid "{work} is not done on the server here."
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:26 chrono_ftp/ui/mainwindow.py:330
+#: chrono_ftp/ui/aboutdialog.py:28 chrono_ftp/ui/mainwindow.py:332
 #: chrono_ftp/ui/windownavigation.py:71
 msgid "About Chrono FTP"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:27
+#: chrono_ftp/ui/aboutdialog.py:29
 msgid "An open-source file transfer program for Linux."
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:30
+#: chrono_ftp/ui/aboutdialog.py:32
 msgid "Licence of Chrono FTP"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:31
+#: chrono_ftp/ui/aboutdialog.py:33
 msgid ""
 "The licence text is not with this copy of Chrono FTP. Chrono FTP is licensed "
 "under the GNU Affero General Public License, version 3 only; its text is at "
 "https://www.gnu.org/licenses/agpl-3.0.html"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:32
+#: chrono_ftp/ui/aboutdialog.py:34
 msgid "Asking GitHub…"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:33
+#: chrono_ftp/ui/aboutdialog.py:35
 #, python-brace-format
 msgid ""
 "Version {newest} is available; you have {running}. <a href=\"{page}\">See "
 "what is new</a>"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:34
+#: chrono_ftp/ui/aboutdialog.py:36
 #, python-brace-format
 msgid "You have the newest version, {running}."
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:40
+#: chrono_ftp/ui/aboutdialog.py:42
 #, python-brace-format
 msgid ""
 "<b>Chrono FTP</b> version {version}<br>{description}<br><br>License: "
 "{licence}"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:51 chrono_ftp/ui/aboutdialog.py:86
-#: chrono_ftp/ui/cleanupdialog.py:49 chrono_ftp/ui/comparedialog.py:184
-#: chrono_ftp/ui/copydialog.py:37 chrono_ftp/ui/logwindow.py:53
-#: chrono_ftp/ui/serverinfodialog.py:39
+#: chrono_ftp/ui/aboutdialog.py:53 chrono_ftp/ui/aboutdialog.py:88
+#: chrono_ftp/ui/cleanupdialog.py:51 chrono_ftp/ui/comparedialog.py:187
+#: chrono_ftp/ui/copydialog.py:37 chrono_ftp/ui/logwindow.py:55
+#: chrono_ftp/ui/serverinfodialog.py:41
 msgid "Close"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:80
+#: chrono_ftp/ui/aboutdialog.py:82
 msgid "Licence"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:81
+#: chrono_ftp/ui/aboutdialog.py:83
 msgid "The full text of the licence, GNU AGPL version 3"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:83
+#: chrono_ftp/ui/aboutdialog.py:85
 msgid "Check for Updates"
 msgstr ""
 
-#: chrono_ftp/ui/aboutdialog.py:84
+#: chrono_ftp/ui/aboutdialog.py:86
 msgid ""
 "Asks GitHub whether a newer version of Chrono FTP is there. Nothing is "
 "downloaded or installed."
@@ -2977,11 +2977,11 @@ msgstr ""
 msgid "To the folder"
 msgstr ""
 
-#: chrono_ftp/ui/actiondialogs.py:131 chrono_ftp/ui/bookmarksdialog.py:169
-#: chrono_ftp/ui/bookmarksdialog.py:188 chrono_ftp/ui/comparedialog.py:53
-#: chrono_ftp/ui/connectionlist.py:298 chrono_ftp/ui/filelist.py:51
+#: chrono_ftp/ui/actiondialogs.py:131 chrono_ftp/ui/bookmarksdialog.py:171
+#: chrono_ftp/ui/bookmarksdialog.py:190 chrono_ftp/ui/comparedialog.py:55
+#: chrono_ftp/ui/connectionlist.py:300 chrono_ftp/ui/filelist.py:53
 #: chrono_ftp/ui/propertiesdialog.py:67 chrono_ftp/ui/propertiesdialog.py:342
-#: chrono_ftp/ui/queueview.py:37 chrono_ftp/ui/sshimportdialog.py:35
+#: chrono_ftp/ui/queueview.py:39 chrono_ftp/ui/sshimportdialog.py:37
 msgid "Name"
 msgstr ""
 
@@ -3025,7 +3025,7 @@ msgstr ""
 msgid "Paste an address first."
 msgstr ""
 
-#: chrono_ftp/ui/addressdialog.py:26 chrono_ftp/ui/connectionlist.py:143
+#: chrono_ftp/ui/addressdialog.py:26 chrono_ftp/ui/connectionlist.py:145
 #: chrono_ftp/ui/windowselection.py:69
 msgid "Copy the Address"
 msgstr ""
@@ -3138,39 +3138,39 @@ msgid ""
 "The computer could not be asked to do this ({reason}), so it stays as it is."
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:43
+#: chrono_ftp/ui/bookmarksdialog.py:45
 msgid "This computer"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:45
+#: chrono_ftp/ui/bookmarksdialog.py:47
 msgid "Location profiles"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:46
+#: chrono_ftp/ui/bookmarksdialog.py:48
 msgid "Show on every connection"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:47
+#: chrono_ftp/ui/bookmarksdialog.py:49
 #, python-brace-format
 msgid "On: every connection shows it. Off: only {name} shows it."
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:49
+#: chrono_ftp/ui/bookmarksdialog.py:51
 msgid ""
 "A key that opens this bookmark while its side has the keyboard focus: with "
 "Ctrl or Alt, or a free F-key. Clear removes it."
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:50 chrono_ftp/ui/maskdialog.py:29
+#: chrono_ftp/ui/bookmarksdialog.py:52 chrono_ftp/ui/maskdialog.py:31
 msgid "Clear"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:51
+#: chrono_ftp/ui/bookmarksdialog.py:53
 #, python-brace-format
 msgid "{key} already opens {what}. Please choose another key."
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:52
+#: chrono_ftp/ui/bookmarksdialog.py:54
 #, python-brace-format
 msgid ""
 "{key} can't open a bookmark, as lists and fields need it. A bookmark key "
@@ -3178,61 +3178,61 @@ msgid ""
 "FTP doesn't use itself."
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:56
+#: chrono_ftp/ui/bookmarksdialog.py:58
 #, python-brace-format
 msgid ""
 "The home folder of this server is not known here, so {typed} can't be read. "
 "Please type the full path, starting with /."
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:57
+#: chrono_ftp/ui/bookmarksdialog.py:59
 msgid "Drag an entry to change the order."
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:58
+#: chrono_ftp/ui/bookmarksdialog.py:60
 msgid "  (every connection)"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:171
+#: chrono_ftp/ui/bookmarksdialog.py:173
 msgid "Key"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:179 chrono_ftp/ui/bookmarksdialog.py:186
+#: chrono_ftp/ui/bookmarksdialog.py:181 chrono_ftp/ui/bookmarksdialog.py:188
 msgid "this connection"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:188
+#: chrono_ftp/ui/bookmarksdialog.py:190
 msgid "In folder"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:188 chrono_ftp/ui/presetseditor.py:70
+#: chrono_ftp/ui/bookmarksdialog.py:190 chrono_ftp/ui/presetseditor.py:70
 msgid "Local folder"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:188 chrono_ftp/ui/presetseditor.py:69
+#: chrono_ftp/ui/bookmarksdialog.py:190 chrono_ftp/ui/presetseditor.py:69
 msgid "Remote folder"
 msgstr ""
 
-#: chrono_ftp/ui/bookmarksdialog.py:322
+#: chrono_ftp/ui/bookmarksdialog.py:324
 #, python-brace-format
 msgid "the bookmark {name}"
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:23
+#: chrono_ftp/ui/cleanupdialog.py:25
 msgid "Clean Up Stored Data"
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:24
+#: chrono_ftp/ui/cleanupdialog.py:26
 msgid ""
 "Chrono FTP keeps these on this computer. Tick what you want to remove; the "
 "rest stays as it is."
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:25
+#: chrono_ftp/ui/cleanupdialog.py:27
 msgid "Remove…"
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:26
+#: chrono_ftp/ui/cleanupdialog.py:28
 #, python-brace-format
 msgid ""
 "Remove these for good?\n"
@@ -3242,7 +3242,7 @@ msgid ""
 "This can't be undone."
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:27
+#: chrono_ftp/ui/cleanupdialog.py:29
 #, python-brace-format
 msgid ""
 "Most of it was removed, but not all:\n"
@@ -3250,21 +3250,21 @@ msgid ""
 "{problems}"
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:28
+#: chrono_ftp/ui/cleanupdialog.py:30
 msgid "nothing stored"
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:44 chrono_ftp/ui/filelist.py:51
+#: chrono_ftp/ui/cleanupdialog.py:46 chrono_ftp/ui/filelist.py:53
 #: chrono_ftp/ui/propertiesdialog.py:53 chrono_ftp/ui/propertiesdialog.py:155
 #: chrono_ftp/ui/propertiesdialog.py:346
 msgid "Size"
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:44
+#: chrono_ftp/ui/cleanupdialog.py:46
 msgid "What"
 msgstr ""
 
-#: chrono_ftp/ui/cleanupdialog.py:44
+#: chrono_ftp/ui/cleanupdialog.py:46
 msgid "Where"
 msgstr ""
 
@@ -3302,15 +3302,15 @@ msgstr ""
 msgid "Background"
 msgstr ""
 
-#: chrono_ftp/ui/colourrules.py:49 chrono_ftp/ui/connectionlist.py:269
+#: chrono_ftp/ui/colourrules.py:49 chrono_ftp/ui/connectionlist.py:271
 msgid "New"
 msgstr ""
 
-#: chrono_ftp/ui/colourrules.py:51 chrono_ftp/ui/queueview.py:66
+#: chrono_ftp/ui/colourrules.py:51 chrono_ftp/ui/queueview.py:68
 msgid "Move Up"
 msgstr ""
 
-#: chrono_ftp/ui/colourrules.py:52 chrono_ftp/ui/queueview.py:67
+#: chrono_ftp/ui/colourrules.py:52 chrono_ftp/ui/queueview.py:69
 msgid "Move Down"
 msgstr ""
 
@@ -3339,104 +3339,104 @@ msgstr ""
 msgid "Make a new rule at the end of the list"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:54
+#: chrono_ftp/ui/comparedialog.py:56
 msgid "What will happen"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:55
+#: chrono_ftp/ui/comparedialog.py:57
 #, python-brace-format
 msgid "Size on {side}"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:56
+#: chrono_ftp/ui/comparedialog.py:58
 #, python-brace-format
 msgid "Date on {side}"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:57
+#: chrono_ftp/ui/comparedialog.py:59
 msgid "Why"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:58
+#: chrono_ftp/ui/comparedialog.py:60
 msgid "Wait until the list is finished."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:59
+#: chrono_ftp/ui/comparedialog.py:61
 msgid "Does everything that is ticked. Nothing happens before you press this."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:60
+#: chrono_ftp/ui/comparedialog.py:62
 msgid ""
 "Puts everything that is ticked in the queue under the two panels, where you "
 "can watch, pause and stop it."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:61
+#: chrono_ftp/ui/comparedialog.py:63
 msgid "Nothing is ticked yet, so there is nothing to start."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:62
+#: chrono_ftp/ui/comparedialog.py:64
 msgid ""
 "This list is from before the last run. Press Compare the Folders Again for a "
 "fresh look."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:63
+#: chrono_ftp/ui/comparedialog.py:65
 msgid "Compare the Folders Again"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:64
+#: chrono_ftp/ui/comparedialog.py:66
 msgid ""
 "Goes through both folders again with the choices above and makes a new list."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:65
+#: chrono_ftp/ui/comparedialog.py:67
 msgid "Stop Comparing the Folders"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:66
+#: chrono_ftp/ui/comparedialog.py:68
 msgid "Stop Counting the Folders"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:67
+#: chrono_ftp/ui/comparedialog.py:69
 msgid "Stops working out how much is in the folders that are on one side only."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:68
+#: chrono_ftp/ui/comparedialog.py:70
 msgid "Act on the Other Side"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:69
+#: chrono_ftp/ui/comparedialog.py:71
 msgid ""
 "Makes the selected rows act on the other side: a copy goes the other way, "
 "and a delete becomes the copy that keeps the file."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:70
+#: chrono_ftp/ui/comparedialog.py:72
 msgid "Tick Rows"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:71
+#: chrono_ftp/ui/comparedialog.py:73
 msgid "Ticks every row, no row, or only the rows that do one thing."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:72
+#: chrono_ftp/ui/comparedialog.py:74
 msgid "Everything"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:73 chrono_ftp/ui/comparedialog.py:91
+#: chrono_ftp/ui/comparedialog.py:75 chrono_ftp/ui/comparedialog.py:93
 msgid "Nothing"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:74
+#: chrono_ftp/ui/comparedialog.py:76
 msgid "Look Inside the Files"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:75
+#: chrono_ftp/ui/comparedialog.py:77
 msgid "Stop Looking Inside the Files"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:76
+#: chrono_ftp/ui/comparedialog.py:78
 msgid ""
 "Opens every file of the same size on both sides and reads it from beginning "
 "to end, then takes out the rows whose two files turn out to hold exactly the "
@@ -3444,17 +3444,17 @@ msgid ""
 "the folders again."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:77
+#: chrono_ftp/ui/comparedialog.py:79
 msgid ""
 "There are no files of the same size on both sides, so there is nothing to "
 "look inside."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:78
+#: chrono_ftp/ui/comparedialog.py:80
 msgid "Looking inside the files on both sides…"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:79
+#: chrono_ftp/ui/comparedialog.py:81
 #, python-brace-format
 msgid ""
 "{count} file turned out to be the same on both sides and is gone from the "
@@ -3465,18 +3465,18 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/comparedialog.py:80
+#: chrono_ftp/ui/comparedialog.py:82
 #, python-brace-format
 msgid " {count} thing is left to do."
 msgid_plural " {count} things are left to do."
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/comparedialog.py:81
+#: chrono_ftp/ui/comparedialog.py:83
 msgid " Nothing is left to do."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:82
+#: chrono_ftp/ui/comparedialog.py:84
 #, python-brace-format
 msgid ""
 " {count} file could not be opened on one of the two sides and stays as it "
@@ -3487,76 +3487,76 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/comparedialog.py:83
+#: chrono_ftp/ui/comparedialog.py:85
 msgid "Looking inside the files was stopped; the list stays as it was."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:84
+#: chrono_ftp/ui/comparedialog.py:86
 #, python-brace-format
 msgid "Going through {here} and {there}…"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:85
+#: chrono_ftp/ui/comparedialog.py:87
 #, python-brace-format
 msgid "Working out how much is in {count} folder…"
 msgid_plural "Working out how much is in {count} folders…"
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/comparedialog.py:86
+#: chrono_ftp/ui/comparedialog.py:88
 msgid ""
 "Counting the folders was stopped; the sizes it had not reached stay unknown."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:87
+#: chrono_ftp/ui/comparedialog.py:89
 #, python-brace-format
 msgid "{count} thing to do. Nothing happens until you press Start."
 msgid_plural "{count} things to do. Nothing happens until you press Start."
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/comparedialog.py:88
+#: chrono_ftp/ui/comparedialog.py:90
 msgid "These two folders are already the same: there is nothing to do."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:89
+#: chrono_ftp/ui/comparedialog.py:91
 msgid ""
 "The choices changed: press Compare the Folders Again to see what that means."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:90
+#: chrono_ftp/ui/comparedialog.py:92
 msgid "Comparing the folders was stopped; the list stays as it was."
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:92
+#: chrono_ftp/ui/comparedialog.py:94
 msgid "counting…"
 msgstr ""
 
-#: chrono_ftp/ui/comparedialog.py:114
+#: chrono_ftp/ui/comparedialog.py:116
 msgid " at least"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:110
+#: chrono_ftp/ui/connectionlist.py:112
 msgid "Connections"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:115
+#: chrono_ftp/ui/connectionlist.py:117
 msgid ""
 "Part of your connection list could not be read. A copy is kept here, so "
 "nothing is lost:"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:116
+#: chrono_ftp/ui/connectionlist.py:118
 msgid ""
 "There is already a connection with this name. Please choose another name."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:117
+#: chrono_ftp/ui/connectionlist.py:119
 #, python-brace-format
 msgid "Delete the connection {name}?"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:118
+#: chrono_ftp/ui/connectionlist.py:120
 #, python-brace-format
 msgid ""
 "Delete these {count} connection?\n"
@@ -3569,12 +3569,12 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/connectionlist.py:119
+#: chrono_ftp/ui/connectionlist.py:121
 #, python-brace-format
 msgid "and {count} more"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:121
+#: chrono_ftp/ui/connectionlist.py:123
 #, python-brace-format
 msgid ""
 "{count} connection is selected. Connect, Duplicate, Delete and Copy the "
@@ -3585,86 +3585,86 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/connectionlist.py:122
+#: chrono_ftp/ui/connectionlist.py:124
 msgid ""
 "Select one connection: New can start with the settings of one connection "
 "only."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:123
+#: chrono_ftp/ui/connectionlist.py:125
 #, python-brace-format
 msgid "Nothing changed: the {count} connection is as it was. {why}"
 msgid_plural "Nothing changed: the {count} connections are as they were. {why}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/connectionlist.py:124
+#: chrono_ftp/ui/connectionlist.py:126
 #, python-brace-format
 msgid ""
 "{names} are deleted. Their passwords are still in your password store, which "
 "did not answer; nothing uses them."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:125
+#: chrono_ftp/ui/connectionlist.py:127
 msgid "Import…"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:126
+#: chrono_ftp/ui/connectionlist.py:128
 msgid "Export…"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:127
+#: chrono_ftp/ui/connectionlist.py:129
 msgid "Chrono FTP does not write out a connection list."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:129
+#: chrono_ftp/ui/connectionlist.py:131
 #, python-brace-format
 msgid "Save changes to {name}?"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:131
+#: chrono_ftp/ui/connectionlist.py:133
 msgid "Remember the last folders"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:132
+#: chrono_ftp/ui/connectionlist.py:134
 msgid ""
 "On: when its tab or Chrono FTP closes, the folders open on both sides become "
 "the starting folders of this connection."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:133
+#: chrono_ftp/ui/connectionlist.py:135
 msgid ""
 "The folder on this computer that the left side opens with this connection. "
 "Empty: the left side stays where it is."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:134
+#: chrono_ftp/ui/connectionlist.py:136
 msgid ""
 "The folder on the server that opens first. Empty: the home folder of the "
 "login."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:137
+#: chrono_ftp/ui/connectionlist.py:139
 msgid "Note"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:138
+#: chrono_ftp/ui/connectionlist.py:140
 msgid ""
 "Anything you want to remember about this connection. It shows when you rest "
 "the mouse on it in the list."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:139
+#: chrono_ftp/ui/connectionlist.py:141
 msgid ""
 "A name with a slash in it puts the connection in a folder of the list: Work/"
 "Mail server stands in the folder Work."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:140
+#: chrono_ftp/ui/connectionlist.py:142
 msgid "Open Every Connection in This Folder"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:141
+#: chrono_ftp/ui/connectionlist.py:143
 #, python-brace-format
 msgid ""
 "Opens a tab for {count} connection in {folder}, in the order they stand here."
@@ -3674,248 +3674,248 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/connectionlist.py:142
+#: chrono_ftp/ui/connectionlist.py:144
 msgid "There is no connection in this folder."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:144
+#: chrono_ftp/ui/connectionlist.py:146
 msgid "Use This Connection's Settings for a New One"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:145
+#: chrono_ftp/ui/connectionlist.py:147
 msgid "Use Empty Settings for a New One"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:146
+#: chrono_ftp/ui/connectionlist.py:148
 msgid "A new connection already starts with empty settings."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:147
+#: chrono_ftp/ui/connectionlist.py:149
 #, python-brace-format
 msgid "New now starts with the settings of {name}, except its name."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:148
+#: chrono_ftp/ui/connectionlist.py:150
 msgid "New starts with empty settings again."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:149
+#: chrono_ftp/ui/connectionlist.py:151
 msgid "Open an Address…"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:150
+#: chrono_ftp/ui/connectionlist.py:152
 msgid ""
 "Opens an address you paste, such as sftp://user@server.example.com/var/log, "
 "as a tab. It is not saved in this list."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:151
+#: chrono_ftp/ui/connectionlist.py:153
 msgid "Read the SSH Settings on This Computer…"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:152
+#: chrono_ftp/ui/connectionlist.py:154
 #, python-brace-format
 msgid ""
 "This computer has no SSH settings ({path}), so there is nothing to take over."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:153
+#: chrono_ftp/ui/connectionlist.py:155
 msgid "Your SSH settings name no server, so there is nothing to take over."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:154
+#: chrono_ftp/ui/connectionlist.py:156
 #, python-brace-format
 msgid ""
 "Your SSH settings could not be read ({path}), so nothing was taken over. "
 "Check that you may read that file."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:155
+#: chrono_ftp/ui/connectionlist.py:157
 #, python-brace-format
 msgid "{count} connection was added to your list."
 msgid_plural "{count} connections were added to your list."
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/connectionlist.py:156
+#: chrono_ftp/ui/connectionlist.py:158
 #, python-brace-format
 msgid ""
 "That file could not be read ({reason}), so nothing was taken over. Check "
 "that you picked the file you meant and that you may read it."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:157
+#: chrono_ftp/ui/connectionlist.py:159
 msgid "That file holds no connection, so there was nothing to take over."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:158
+#: chrono_ftp/ui/connectionlist.py:160
 msgid ""
 "Your list already holds every connection of that file, so nothing was added."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:159 chrono_ftp/ui/filelist.py:75
+#: chrono_ftp/ui/connectionlist.py:161 chrono_ftp/ui/filelist.py:77
 #, python-brace-format
 msgid "Find: {typed}"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:160 chrono_ftp/ui/filelist.py:76
+#: chrono_ftp/ui/connectionlist.py:162 chrono_ftp/ui/filelist.py:78
 #, python-brace-format
 msgid "Find: {typed}   (Tab: the next one)"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:161
+#: chrono_ftp/ui/connectionlist.py:163
 #, python-brace-format
 msgid ""
 "The folder {folder} already holds a connection called {name}, so nothing was "
 "moved."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:162
+#: chrono_ftp/ui/connectionlist.py:164
 #, python-brace-format
 msgid ""
 "Outside every folder there is already a connection called {name}, so nothing "
 "was moved."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:166
+#: chrono_ftp/ui/connectionlist.py:168
 #, python-brace-format
 msgid "Nothing changed: {name} is as it was. {why}"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:167
+#: chrono_ftp/ui/connectionlist.py:169
 #, python-brace-format
 msgid "{name} was not saved. {why}"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:168
+#: chrono_ftp/ui/connectionlist.py:170
 #, python-brace-format
 msgid "{name} is as it was, but the name {other} now holds {what}. {why}"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:169
+#: chrono_ftp/ui/connectionlist.py:171
 #, python-brace-format
 msgid ""
 "{name} is deleted. Its password is still in your password store, which did "
 "not answer; nothing uses it."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:170
+#: chrono_ftp/ui/connectionlist.py:172
 #, python-brace-format
 msgid ""
 "{name} kept its password. A copy of it is left under the name {other} in "
 "your password store, where nothing uses it."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:171
+#: chrono_ftp/ui/connectionlist.py:173
 #, python-brace-format
 msgid "{path} could not be saved: {reason}."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:172
+#: chrono_ftp/ui/connectionlist.py:174
 msgid "Your password store could not be read."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:173
+#: chrono_ftp/ui/connectionlist.py:175
 msgid "Your password store could not be written."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:174
+#: chrono_ftp/ui/connectionlist.py:176
 msgid "your connection list"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:175
+#: chrono_ftp/ui/connectionlist.py:177
 msgid ""
 "Your bookmarks could not be read in full, and they would have to follow the "
 "new name."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:176
+#: chrono_ftp/ui/connectionlist.py:178
 msgid " and "
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:178
+#: chrono_ftp/ui/connectionlist.py:180
 msgid "its bookmarks"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:179
+#: chrono_ftp/ui/connectionlist.py:181
 msgid "its place in the row of tabs"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:180
+#: chrono_ftp/ui/connectionlist.py:182
 msgid "its workspaces"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:212
+#: chrono_ftp/ui/connectionlist.py:214
 msgid ""
 "A name can't have an empty part. Write it as Work/Mail server, with "
 "something in every part."
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:259 chrono_ftp/ui/connectionlist.py:264
+#: chrono_ftp/ui/connectionlist.py:261 chrono_ftp/ui/connectionlist.py:266
 #: chrono_ftp/ui/sshoptionspages.py:129
 msgid "Browse"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:267
+#: chrono_ftp/ui/connectionlist.py:269
 msgid "Choose colour"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:268
+#: chrono_ftp/ui/connectionlist.py:270
 msgid "Use a colour"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:270
+#: chrono_ftp/ui/connectionlist.py:272
 msgid "Save"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:271 chrono_ftp/ui/connectionlist.py:288
+#: chrono_ftp/ui/connectionlist.py:273 chrono_ftp/ui/connectionlist.py:290
 msgid "Connect"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:289 chrono_ftp/ui/presetseditor.py:29
+#: chrono_ftp/ui/connectionlist.py:291 chrono_ftp/ui/presetseditor.py:29
 #: chrono_ftp/ui/windowproperties.py:484 chrono_ftp/ui/windowproperties.py:488
 msgid "Duplicate"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:300 chrono_ftp/ui/presetseditor.py:67
+#: chrono_ftp/ui/connectionlist.py:302 chrono_ftp/ui/presetseditor.py:67
 msgid "Host"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:301
+#: chrono_ftp/ui/connectionlist.py:303
 msgid "Port"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:302 chrono_ftp/ui/logindialog.py:37
-#: chrono_ftp/ui/presetseditor.py:68 chrono_ftp/ui/sshimportdialog.py:35
+#: chrono_ftp/ui/connectionlist.py:304 chrono_ftp/ui/logindialog.py:39
+#: chrono_ftp/ui/presetseditor.py:68 chrono_ftp/ui/sshimportdialog.py:37
 msgid "User"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:303 chrono_ftp/ui/logindialog.py:39
+#: chrono_ftp/ui/connectionlist.py:305 chrono_ftp/ui/logindialog.py:41
 msgid "Password"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:304 chrono_ftp/ui/connectionlist.py:607
-#: chrono_ftp/ui/sshimportdialog.py:35
+#: chrono_ftp/ui/connectionlist.py:306 chrono_ftp/ui/connectionlist.py:608
+#: chrono_ftp/ui/sshimportdialog.py:37
 msgid "Key file"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:305
+#: chrono_ftp/ui/connectionlist.py:307
 msgid "Remote starting folder"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:309 chrono_ftp/ui/connectionlist.py:612
+#: chrono_ftp/ui/connectionlist.py:311 chrono_ftp/ui/connectionlist.py:613
 msgid "Local starting folder"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:316
+#: chrono_ftp/ui/connectionlist.py:318
 msgid "Colour"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:474 chrono_ftp/ui/sshoptionspages.py:128
+#: chrono_ftp/ui/connectionlist.py:475 chrono_ftp/ui/sshoptionspages.py:128
 msgid "Stored"
 msgstr ""
 
-#: chrono_ftp/ui/connectionlist.py:617
+#: chrono_ftp/ui/connectionlist.py:618
 msgid "Colour of this connection"
 msgstr ""
 
@@ -3982,65 +3982,65 @@ msgstr ""
 msgid "Copying {number} of {count}: {name}"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:51
+#: chrono_ftp/ui/filelist.py:53
 msgid "Changed"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:51 chrono_ftp/ui/propertiesdialog.py:353
+#: chrono_ftp/ui/filelist.py:53 chrono_ftp/ui/propertiesdialog.py:353
 #: chrono_ftp/ui/rightseditor.py:20
 msgid "Group"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:51 chrono_ftp/ui/propertiesdialog.py:349
+#: chrono_ftp/ui/filelist.py:53 chrono_ftp/ui/propertiesdialog.py:349
 msgid "Link target"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:51 chrono_ftp/ui/propertiesdialog.py:352
+#: chrono_ftp/ui/filelist.py:53 chrono_ftp/ui/propertiesdialog.py:352
 #: chrono_ftp/ui/rightseditor.py:20
 msgid "Owner"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:51 chrono_ftp/ui/propertiesdialog.py:358
+#: chrono_ftp/ui/filelist.py:53 chrono_ftp/ui/propertiesdialog.py:358
 #: chrono_ftp/ui/transferoptionsform.py:158
 msgid "Rights"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:69
+#: chrono_ftp/ui/filelist.py:71
 msgid "Sort Ascending"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:70
+#: chrono_ftp/ui/filelist.py:72
 msgid "Sort Descending"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:71
+#: chrono_ftp/ui/filelist.py:73
 msgid "Hide This Column"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:72
+#: chrono_ftp/ui/filelist.py:74
 msgid "The name column always shows."
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:73
+#: chrono_ftp/ui/filelist.py:75
 msgid "Fit Column Widths"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:74
+#: chrono_ftp/ui/filelist.py:76
 msgid "Restore the Standard Columns"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:77
+#: chrono_ftp/ui/filelist.py:79
 #, python-brace-format
 msgid "at least {size}"
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:78
+#: chrono_ftp/ui/filelist.py:80
 msgid ""
 "Some folders inside could not be read, so the folder holds at least this "
 "much."
 msgstr ""
 
-#: chrono_ftp/ui/filelist.py:102
+#: chrono_ftp/ui/filelist.py:104
 #, python-brace-format
 msgid " (filter: {mask})"
 msgstr ""
@@ -4106,61 +4106,61 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: chrono_ftp/ui/localside.py:40
+#: chrono_ftp/ui/localside.py:42
 msgid "no access"
 msgstr ""
 
-#: chrono_ftp/ui/localside.py:41
+#: chrono_ftp/ui/localside.py:43
 msgid ""
 "This computer. Click a folder to open it; click the empty part, or press "
 "Ctrl+L, to type a path."
 msgstr ""
 
-#: chrono_ftp/ui/logindialog.py:16
+#: chrono_ftp/ui/logindialog.py:18
 msgid "Log in"
-msgstr ""
-
-#: chrono_ftp/ui/logwindow.py:25
-#, python-brace-format
-msgid "Session Log: {name}"
-msgstr ""
-
-#: chrono_ftp/ui/logwindow.py:26
-msgid ""
-"The session log is off. You can switch it on in Settings, on the Log page."
 msgstr ""
 
 #: chrono_ftp/ui/logwindow.py:27
 #, python-brace-format
+msgid "Session Log: {name}"
+msgstr ""
+
+#: chrono_ftp/ui/logwindow.py:28
+msgid ""
+"The session log is off. You can switch it on in Settings, on the Log page."
+msgstr ""
+
+#: chrono_ftp/ui/logwindow.py:29
+#, python-brace-format
 msgid "Written to {path}"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:101
+#: chrono_ftp/ui/mainwindow.py:103
 msgid "All Tabs"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:102
+#: chrono_ftp/ui/mainwindow.py:104
 msgid "Every open tab; click one to go to it"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:103 chrono_ftp/ui/windowtabs.py:133
+#: chrono_ftp/ui/mainwindow.py:105 chrono_ftp/ui/windowtabs.py:133
 msgid "No tab is open."
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:107
+#: chrono_ftp/ui/mainwindow.py:109
 msgid ""
 "The highest speed of all transfers together: the running items share it. An "
 "item with a speed limit of its own keeps that one."
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:108
+#: chrono_ftp/ui/mainwindow.py:110
 #, python-brace-format
 msgid "{count} transfer is not finished."
 msgid_plural "{count} transfers are not finished."
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/mainwindow.py:111
+#: chrono_ftp/ui/mainwindow.py:113
 msgid ""
 "The terminal opens with the SSH program of this computer, which can't be "
 "told the way in this connection uses (its proxy, its jump host, the address "
@@ -4168,25 +4168,25 @@ msgid ""
 "clear those on the SSH pages of this connection."
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:146
+#: chrono_ftp/ui/mainwindow.py:148
 msgid "New Tab"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:148
+#: chrono_ftp/ui/mainwindow.py:150
 msgid "Open a connection in a new tab"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:288 chrono_ftp/ui/queueview.py:103
-#: chrono_ftp/ui/transferdialog.py:37 chrono_ftp/ui/windownavigation.py:56
+#: chrono_ftp/ui/mainwindow.py:290 chrono_ftp/ui/queueview.py:105
+#: chrono_ftp/ui/transferdialog.py:39 chrono_ftp/ui/windownavigation.py:56
 msgid "Upload"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:289 chrono_ftp/ui/mainwindow.py:301
+#: chrono_ftp/ui/mainwindow.py:291 chrono_ftp/ui/mainwindow.py:303
 #: chrono_ftp/ui/windownavigation.py:59
 msgid "Edit"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:291 chrono_ftp/ui/mainwindow.py:303
+#: chrono_ftp/ui/mainwindow.py:293 chrono_ftp/ui/mainwindow.py:305
 #: chrono_ftp/ui/overwritedialog.py:146 chrono_ftp/ui/overwritedialog.py:151
 #: chrono_ftp/ui/overwritedialog.py:154 chrono_ftp/ui/windowlocal.py:56
 #: chrono_ftp/ui/windownavigation.py:58 chrono_ftp/ui/windowserver.py:52
@@ -4194,146 +4194,146 @@ msgstr ""
 msgid "Rename"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:292 chrono_ftp/ui/mainwindow.py:308
+#: chrono_ftp/ui/mainwindow.py:294 chrono_ftp/ui/mainwindow.py:310
 msgid "New Folder"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:293 chrono_ftp/ui/mainwindow.py:309
+#: chrono_ftp/ui/mainwindow.py:295 chrono_ftp/ui/mainwindow.py:311
 msgid "New File"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:294 chrono_ftp/ui/mainwindow.py:310
+#: chrono_ftp/ui/mainwindow.py:296 chrono_ftp/ui/mainwindow.py:312
 msgid "Link…"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:295 chrono_ftp/ui/mainwindow.py:307
+#: chrono_ftp/ui/mainwindow.py:297 chrono_ftp/ui/mainwindow.py:309
 #: chrono_ftp/ui/propertiesdialog.py:40 chrono_ftp/ui/windownavigation.py:72
 msgid "Properties"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:296
+#: chrono_ftp/ui/mainwindow.py:298
 msgid "Open in File Manager"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:300 chrono_ftp/ui/queueview.py:103
-#: chrono_ftp/ui/transferdialog.py:40 chrono_ftp/ui/windownavigation.py:57
+#: chrono_ftp/ui/mainwindow.py:302 chrono_ftp/ui/queueview.py:105
+#: chrono_ftp/ui/transferdialog.py:42 chrono_ftp/ui/windownavigation.py:57
 msgid "Download"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:305
+#: chrono_ftp/ui/mainwindow.py:307
 msgid "Duplicate…"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:306
+#: chrono_ftp/ui/mainwindow.py:308
 msgid "Copy To…"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:318
+#: chrono_ftp/ui/mainwindow.py:320
 msgid "Sync Browsing"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:319
+#: chrono_ftp/ui/mainwindow.py:321
 msgid "Location Profiles"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:321 chrono_ftp/ui/windownavigation.py:83
+#: chrono_ftp/ui/mainwindow.py:323 chrono_ftp/ui/windownavigation.py:83
 #: chrono_ftp/ui/windownavigation.py:84
 msgid "Find Files"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:322
+#: chrono_ftp/ui/mainwindow.py:324
 msgid "Terminal"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:323 chrono_ftp/ui/windowtabs.py:121
+#: chrono_ftp/ui/mainwindow.py:325 chrono_ftp/ui/windowtabs.py:121
 msgid "Reconnect"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:324 chrono_ftp/ui/settingsdialog.py:45
+#: chrono_ftp/ui/mainwindow.py:326 chrono_ftp/ui/settingsdialog.py:50
 msgid "Queue"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:325 chrono_ftp/ui/queueview.py:72
+#: chrono_ftp/ui/mainwindow.py:327 chrono_ftp/ui/queueview.py:74
 msgid "Stop All"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:326 chrono_ftp/ui/settingsdialog.py:44
+#: chrono_ftp/ui/mainwindow.py:328 chrono_ftp/ui/settingsdialog.py:49
 msgid "Settings"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:337 chrono_ftp/ui/mainwindow.py:343
-#: chrono_ftp/ui/sidebar.py:36 chrono_ftp/ui/windownavigation.py:60
+#: chrono_ftp/ui/mainwindow.py:339 chrono_ftp/ui/mainwindow.py:345
+#: chrono_ftp/ui/sidebar.py:38 chrono_ftp/ui/windownavigation.py:60
 #: chrono_ftp/ui/windownavigation.py:96 chrono_ftp/ui/windowselection.py:139
 msgid "Refresh"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:348 chrono_ftp/ui/queueview.py:37
-#: chrono_ftp/ui/queueview.py:308
+#: chrono_ftp/ui/mainwindow.py:350 chrono_ftp/ui/queueview.py:39
+#: chrono_ftp/ui/queueview.py:311
 msgid "Speed limit"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:350 chrono_ftp/ui/queueview.py:51
+#: chrono_ftp/ui/mainwindow.py:352 chrono_ftp/ui/queueview.py:53
 msgid "None"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:358
+#: chrono_ftp/ui/mainwindow.py:360
 msgid "This connection is encrypted"
 msgstr ""
 
-#: chrono_ftp/ui/mainwindow.py:374
+#: chrono_ftp/ui/mainwindow.py:376
 msgid "Close Chrono FTP?"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:20 chrono_ftp/ui/maskdialog.py:26
-#: chrono_ftp/ui/sidebar.py:37
+#: chrono_ftp/ui/maskdialog.py:22 chrono_ftp/ui/maskdialog.py:28
+#: chrono_ftp/ui/sidebar.py:39
 msgid "Filter"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:20
+#: chrono_ftp/ui/maskdialog.py:22
 msgid "Select by Mask"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:20
+#: chrono_ftp/ui/maskdialog.py:22
 msgid "Unselect by Mask"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:22
+#: chrono_ftp/ui/maskdialog.py:24
 msgid "Select the files that fit this mask, such as *.txt or *.jpg; *.png:"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:23
+#: chrono_ftp/ui/maskdialog.py:25
 msgid "Unselect the files that fit this mask, such as *.txt or *.jpg; *.png:"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:24
+#: chrono_ftp/ui/maskdialog.py:26
 msgid ""
 "Show only the files that fit this mask, such as *.txt or | *.bak; folders "
 "always stay in view:"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:26 chrono_ftp/ui/windowselection.py:83
+#: chrono_ftp/ui/maskdialog.py:28 chrono_ftp/ui/windowselection.py:83
 msgid "Select"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:26
+#: chrono_ftp/ui/maskdialog.py:28
 msgid "Unselect"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:27
+#: chrono_ftp/ui/maskdialog.py:29
 msgid "Folders too"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:28
+#: chrono_ftp/ui/maskdialog.py:30
 msgid ""
 "Folders whose names fit the mask count as well. A pattern that ends in /, "
 "such as build/, is for folders always."
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:30
+#: chrono_ftp/ui/maskdialog.py:32
 msgid "Show every file again"
 msgstr ""
 
-#: chrono_ftp/ui/maskdialog.py:31
+#: chrono_ftp/ui/maskdialog.py:33
 msgid "Please type a mask first."
 msgstr ""
 
@@ -4493,12 +4493,12 @@ msgstr ""
 msgid "Continue the unfinished copy instead of starting again"
 msgstr ""
 
-#: chrono_ftp/ui/overwritedialog.py:59 chrono_ftp/ui/queueview.py:63
+#: chrono_ftp/ui/overwritedialog.py:59 chrono_ftp/ui/queueview.py:65
 msgid "Resume"
 msgstr ""
 
 #: chrono_ftp/ui/overwritedialog.py:60 chrono_ftp/ui/propertiesdialog.py:56
-#: chrono_ftp/ui/queueview.py:65
+#: chrono_ftp/ui/queueview.py:67
 msgid "Stop"
 msgstr ""
 
@@ -4611,7 +4611,7 @@ msgid "Name of the preset:"
 msgstr ""
 
 #: chrono_ftp/ui/presetseditor.py:129 chrono_ftp/ui/presetseditor.py:135
-#: chrono_ftp/ui/transferdialog.py:97
+#: chrono_ftp/ui/transferdialog.py:99
 msgid "Preset"
 msgstr ""
 
@@ -4673,7 +4673,7 @@ msgstr ""
 msgid "A link has no rights of its own: change those of the file it leads to."
 msgstr ""
 
-#: chrono_ftp/ui/propertiesdialog.py:52 chrono_ftp/ui/settingsdialog.py:45
+#: chrono_ftp/ui/propertiesdialog.py:52 chrono_ftp/ui/settingsdialog.py:50
 msgid "General"
 msgstr ""
 
@@ -4759,234 +4759,234 @@ msgstr ""
 msgid "Modified"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:37
+#: chrono_ftp/ui/queueview.py:39
 msgid "Direction"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:37
+#: chrono_ftp/ui/queueview.py:39
 msgid "Progress"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:37
+#: chrono_ftp/ui/queueview.py:39
 msgid "Speed"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:37
+#: chrono_ftp/ui/queueview.py:39
 msgid "State"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:37
+#: chrono_ftp/ui/queueview.py:39
 msgid "Time left"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:37
+#: chrono_ftp/ui/queueview.py:39
 msgid "Way"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:41
+#: chrono_ftp/ui/queueview.py:43
 msgid ""
 "Another transfer works in the same place; this item starts as soon as that "
 "one has ended."
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:41
+#: chrono_ftp/ui/queueview.py:43
 msgid "Waits for the same place"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:42
+#: chrono_ftp/ui/queueview.py:44
 msgid ""
 "The server takes no more connections at the moment; this item starts as soon "
 "as another transfer to it has ended."
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:42
+#: chrono_ftp/ui/queueview.py:44
 msgid "Waits for a free connection"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:43
+#: chrono_ftp/ui/queueview.py:45
 msgid "Runs next"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:43
+#: chrono_ftp/ui/queueview.py:45
 msgid "This item starts as soon as a running transfer has ended."
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:45
+#: chrono_ftp/ui/queueview.py:47
 msgid "Transfers at once"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:46
+#: chrono_ftp/ui/queueview.py:48
 msgid ""
 "How many transfers run at the same time. Fewer lets the running ones finish "
 "first; more starts waiting items at once."
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:47
+#: chrono_ftp/ui/queueview.py:49
 msgid "Pausing"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:48
+#: chrono_ftp/ui/queueview.py:50
 msgid "Stopping"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:49
+#: chrono_ftp/ui/queueview.py:51
 msgid ""
 "Retry tries it again and continues where it can; Delete removes it from the "
 "queue."
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:50
+#: chrono_ftp/ui/queueview.py:52
 msgid ""
 "This item's own speed limit. Without one, it shares the speed limit of the "
 "status bar with the other running items."
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:52 chrono_ftp/ui/queueview.py:70
+#: chrono_ftp/ui/queueview.py:54 chrono_ftp/ui/queueview.py:72
 msgid "Speed Limit"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:53
+#: chrono_ftp/ui/queueview.py:55
 msgid "Use the speed limit of the status bar"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:55 chrono_ftp/ui/settingsdialog.py:49
+#: chrono_ftp/ui/queueview.py:57 chrono_ftp/ui/settingsdialog.py:54
 msgid "Start items by themselves"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:56 chrono_ftp/ui/settingsdialog.py:50
+#: chrono_ftp/ui/queueview.py:58 chrono_ftp/ui/settingsdialog.py:55
 msgid ""
 "When this is off, a new item waits in the queue, paused, until you start it "
 "with Resume"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:57
+#: chrono_ftp/ui/queueview.py:59
 msgid "When done"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:58
+#: chrono_ftp/ui/queueview.py:60
 msgid "Its tab is closed, so it can't go on."
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:59
+#: chrono_ftp/ui/queueview.py:61
 msgid "Its tab is not connected. Reconnect it first."
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:60
+#: chrono_ftp/ui/queueview.py:62
 msgid "Stop every transfer that runs, waits or is paused"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:63
+#: chrono_ftp/ui/queueview.py:65
 msgid "Start or continue the selected items"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:64
+#: chrono_ftp/ui/queueview.py:66
 msgid "Pause"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:64
+#: chrono_ftp/ui/queueview.py:66
 msgid ""
 "Pause the selected items; what arrived is kept, so Resume continues from "
 "there"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:65
+#: chrono_ftp/ui/queueview.py:67
 msgid "Stop the selected items; Retry queues them again"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:66
+#: chrono_ftp/ui/queueview.py:68
 msgid "Move the selected items one place up among the items that wait"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:67
+#: chrono_ftp/ui/queueview.py:69
 msgid "Move the selected items one place down among the items that wait"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:68
+#: chrono_ftp/ui/queueview.py:70
 msgid "Run Now"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:68
+#: chrono_ftp/ui/queueview.py:70
 msgid "Run the selected item next, before the other items that wait"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:69
+#: chrono_ftp/ui/queueview.py:71
 msgid ""
 "Queue the selected stopped or failed items again; they continue where they "
 "can"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:69
+#: chrono_ftp/ui/queueview.py:71
 msgid "Retry"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:70
+#: chrono_ftp/ui/queueview.py:72
 msgid ""
 "Set a speed limit for the selected items; it holds at once, also while they "
 "run"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:71
+#: chrono_ftp/ui/queueview.py:73
 msgid ""
 "Remove the selected items from the queue (Del); a running item is stopped "
 "first"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:73
+#: chrono_ftp/ui/queueview.py:75
 msgid "Pause All"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:73
+#: chrono_ftp/ui/queueview.py:75
 msgid "Pause every item that waits or runs"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:74
+#: chrono_ftp/ui/queueview.py:76
 msgid "Resume All"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:74
+#: chrono_ftp/ui/queueview.py:76
 msgid "Start or continue every paused item"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:75
+#: chrono_ftp/ui/queueview.py:77
 msgid "Clear Finished"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:75
+#: chrono_ftp/ui/queueview.py:77
 msgid "Remove every finished, stopped and failed item from the queue"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:81 chrono_ftp/ui/queueview.py:104
+#: chrono_ftp/ui/queueview.py:83 chrono_ftp/ui/queueview.py:106
 msgid "Download, then delete the source"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:82
+#: chrono_ftp/ui/queueview.py:84
 msgid "Waiting for your answer"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:85 chrono_ftp/ui/settingsdialog.py:45
+#: chrono_ftp/ui/queueview.py:87 chrono_ftp/ui/settingsdialog.py:50
 msgid "Transfers"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:88
+#: chrono_ftp/ui/queueview.py:90
 msgid "Keep this list on the screen when no transfer is running"
-msgstr ""
-
-#: chrono_ftp/ui/queueview.py:96
-#, python-brace-format
-msgid "{seconds} s"
 msgstr ""
 
 #: chrono_ftp/ui/queueview.py:98
 #, python-brace-format
+msgid "{seconds} s"
+msgstr ""
+
+#: chrono_ftp/ui/queueview.py:100
+#, python-brace-format
 msgid "{minutes} min {seconds} s"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:99
+#: chrono_ftp/ui/queueview.py:101
 #, python-brace-format
 msgid "{hours} h {minutes} min"
 msgstr ""
 
-#: chrono_ftp/ui/queueview.py:104
+#: chrono_ftp/ui/queueview.py:106
 msgid "Upload, then delete the source"
 msgstr ""
 
@@ -5027,15 +5027,15 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
-#: chrono_ftp/ui/remoteside.py:39
+#: chrono_ftp/ui/remoteside.py:41
 msgid "Not connected"
 msgstr ""
 
-#: chrono_ftp/ui/remoteside.py:45
+#: chrono_ftp/ui/remoteside.py:47
 msgid "The connection was lost. Reconnect first to open a folder here."
 msgstr ""
 
-#: chrono_ftp/ui/remoteside.py:46
+#: chrono_ftp/ui/remoteside.py:48
 msgid ""
 "Click a folder to open it; click the empty part, or press Ctrl+L, to type a "
 "path."
@@ -5113,38 +5113,38 @@ msgstr ""
 msgid "Octal"
 msgstr ""
 
-#: chrono_ftp/ui/searchdialog.py:17
+#: chrono_ftp/ui/searchdialog.py:19
 msgid "Find files"
 msgstr ""
 
-#: chrono_ftp/ui/searchdialog.py:31
+#: chrono_ftp/ui/searchdialog.py:33
 msgid "Find"
 msgstr ""
 
-#: chrono_ftp/ui/searchdialog.py:32
+#: chrono_ftp/ui/searchdialog.py:34
 #, python-brace-format
 msgid "Searching below {folder}"
 msgstr ""
 
-#: chrono_ftp/ui/searchdialog.py:49
+#: chrono_ftp/ui/searchdialog.py:51
 msgid "Searching on the server"
-msgstr ""
-
-#: chrono_ftp/ui/serverinfodialog.py:18
-#, python-brace-format
-msgid "Server Information: {name}"
-msgstr ""
-
-#: chrono_ftp/ui/serverinfodialog.py:19
-msgid "Asking the server…"
 msgstr ""
 
 #: chrono_ftp/ui/serverinfodialog.py:20
 #, python-brace-format
+msgid "Server Information: {name}"
+msgstr ""
+
+#: chrono_ftp/ui/serverinfodialog.py:21
+msgid "Asking the server…"
+msgstr ""
+
+#: chrono_ftp/ui/serverinfodialog.py:22
+#, python-brace-format
 msgid "The server could not be asked: {reason}"
 msgstr ""
 
-#: chrono_ftp/ui/serverinfodialog.py:36
+#: chrono_ftp/ui/serverinfodialog.py:38
 msgid "Copy everything shown here, as text"
 msgstr ""
 
@@ -5154,413 +5154,463 @@ msgid ""
 "nothing of it is kept on this computer."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:45
+#: chrono_ftp/ui/settingsdialog.py:50
 msgid "Colours"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:45
+#: chrono_ftp/ui/settingsdialog.py:50
 msgid "Confirmations"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:45
+#: chrono_ftp/ui/settingsdialog.py:50
 msgid "Log"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:45
+#: chrono_ftp/ui/settingsdialog.py:50
 msgid "Panels"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:45
+#: chrono_ftp/ui/settingsdialog.py:50
 msgid "Presets"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:46
+#: chrono_ftp/ui/settingsdialog.py:51
 msgid "Above the file list"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:46
+#: chrono_ftp/ui/settingsdialog.py:51
 msgid "Hidden"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:46
+#: chrono_ftp/ui/settingsdialog.py:51
 msgid "To the left of the file list"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:47
+#: chrono_ftp/ui/settingsdialog.py:52
 msgid "Go on with the next item"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:48
+#: chrono_ftp/ui/settingsdialog.py:53
 msgid "Pause the queue"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:51
+#: chrono_ftp/ui/settingsdialog.py:56
 msgid ""
 "A finished item stays in the queue this long, so you can see it went well. "
 "Stopped and failed items stay until you retry, delete or clear them."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:52
+#: chrono_ftp/ui/settingsdialog.py:57
 msgid ""
 "What the queue does when an item can't be transferred. Paused items go on "
 "with Resume All."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:53
+#: chrono_ftp/ui/settingsdialog.py:58
 msgid "Copies it to the other side"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:53
+#: chrono_ftp/ui/settingsdialog.py:58
 msgid "Opens it (on the server through Edit)"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:54
+#: chrono_ftp/ui/settingsdialog.py:59
 msgid "Never by itself"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:55
+#: chrono_ftp/ui/settingsdialog.py:60
 msgid ""
 "The server's folder on the right is read again this often while the tab is "
 "shown. Each time asks the server a little work."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:56
+#: chrono_ftp/ui/settingsdialog.py:61
 msgid ""
 "On: each tab keeps its own sort order and column widths. The folders are "
 "kept per tab always."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:57
+#: chrono_ftp/ui/settingsdialog.py:62
 msgid "Ask before closing a tab whose transfers are not finished"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:58
+#: chrono_ftp/ui/settingsdialog.py:63
 msgid "Ask before deleting"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:59
+#: chrono_ftp/ui/settingsdialog.py:64
 msgid ""
 "On this computer files go to the Trash; on a server they are gone for good."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:60
+#: chrono_ftp/ui/settingsdialog.py:65
 msgid "Ask before a dragged file is transferred"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:61
+#: chrono_ftp/ui/settingsdialog.py:66
 msgid ""
 "The transfer window shows first, or a short question where that window is "
 "switched off on the Transfers page."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:62
+#: chrono_ftp/ui/settingsdialog.py:67
 msgid "Debug: also the connection itself"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:62
+#: chrono_ftp/ui/settingsdialog.py:67
 msgid "Detailed: also every line of each answer"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:62
+#: chrono_ftp/ui/settingsdialog.py:67
 msgid "Normal: each request and answer"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:62
+#: chrono_ftp/ui/settingsdialog.py:67
 msgid "Off"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:63
+#: chrono_ftp/ui/settingsdialog.py:68
 msgid ""
 "A log per connection of what Chrono FTP asks the server and what it answers. "
 "Passwords and keys are never written."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:64
+#: chrono_ftp/ui/settingsdialog.py:69
 msgid "Clean Up Stored Data…"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:65
+#: chrono_ftp/ui/settingsdialog.py:70
 msgid "See what Chrono FTP keeps on this computer, and remove what you choose"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:67
+#: chrono_ftp/ui/settingsdialog.py:71
 msgid ""
 "A larger file gets no thumbnail, so a picture is never a long wait. "
 "Thumbnails are kept in memory only."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:68
+#: chrono_ftp/ui/settingsdialog.py:72
 msgid "Classic two-pane keys"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:68
+#: chrono_ftp/ui/settingsdialog.py:72
 msgid "File manager keys"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:69
+#: chrono_ftp/ui/settingsdialog.py:73
 msgid ""
 "Classic two-pane keys: Alt+F7 finds files and Ctrl+F4 sorts by extension. "
 "File manager keys: Ctrl+F finds files. The other keys are the same in both."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:70
+#: chrono_ftp/ui/settingsdialog.py:74
 msgid "No path"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:70
+#: chrono_ftp/ui/settingsdialog.py:74
 msgid "The last folder of the server"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:70
+#: chrono_ftp/ui/settingsdialog.py:74
 msgid "The whole path on the server"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:71
+#: chrono_ftp/ui/settingsdialog.py:75
 msgid "What the title bar shows after the name and version of Chrono FTP"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:72
+#: chrono_ftp/ui/settingsdialog.py:76
 msgid "Bytes: 1,234,567"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:72
+#: chrono_ftp/ui/settingsdialog.py:76
 msgid "Kilobytes: 1,206 KB"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:72
+#: chrono_ftp/ui/settingsdialog.py:76
 msgid "Short: 1.2 MB"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:73
+#: chrono_ftp/ui/settingsdialog.py:77
 msgid "Two-pane selection: a click or an arrow key moves without selecting"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:74
+#: chrono_ftp/ui/settingsdialog.py:78
 msgid ""
 "Insert or Space marks the file under the cursor, Ctrl+click marks too. An "
 "action works on the marked files, or on the file under the cursor when "
 "nothing is marked."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:75
+#: chrono_ftp/ui/settingsdialog.py:79
 msgid "Natural order of names: file2 before file10"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:76
+#: chrono_ftp/ui/settingsdialog.py:80
 msgid "Folders always come first, ordered by their names."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:77
+#: chrono_ftp/ui/settingsdialog.py:81
 msgid "Offer Move Here after dragging with the right mouse button"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:78
+#: chrono_ftp/ui/settingsdialog.py:82
 msgid ""
 "Dragging with the right mouse button ends with a small menu: Copy Here, Move "
 "Here or Cancel. Dragging with the left button is not changed."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:79
+#: chrono_ftp/ui/settingsdialog.py:83
 msgid ""
 "The names that get a thumbnail in the Thumbnails view; other files keep "
 "their normal icon. Empty: no thumbnails."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:80
+#: chrono_ftp/ui/settingsdialog.py:84
 msgid "Dark"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:80
+#: chrono_ftp/ui/settingsdialog.py:84
+msgid "Follow the system"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:84
 msgid "Light"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:80
-msgid "The same as my desktop"
-msgstr ""
-
-#: chrono_ftp/ui/settingsdialog.py:81
+#: chrono_ftp/ui/settingsdialog.py:85
 msgid ""
-"The colours of the window. The same as my desktop: Chrono FTP turns light or "
-"dark along with your desktop, while it is open; where your desktop says "
-"nothing about it, Chrono FTP stays dark. The colours you gave a connection, "
-"and the colours of your file rules, stay as you chose them."
+"The colours of the window. Follow the system: Chrono FTP turns light or dark "
+"along with your desktop, while it is open; where your desktop says nothing "
+"about it, Chrono FTP stays dark. The colours you gave a connection, and the "
+"colours of your file rules, stay as you chose them."
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:122
-msgid "Look"
+#: chrono_ftp/ui/settingsdialog.py:86
+msgid "The language of every text of Chrono FTP"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:123
+#: chrono_ftp/ui/settingsdialog.py:87
+msgid "Chrono FTP shows the new language from its next start."
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:88
+#, python-brace-format
+msgid "{percent} %"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:89
+#, python-format
+msgid ""
+"How large Chrono FTP draws everything: text, icons, buttons and the room "
+"around them. 100 % is the size your desktop uses."
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:92
+msgid "Compact"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:92
+msgid "Normal"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:92
+msgid "Roomy"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:93
+msgid ""
+"The room of each row in every list and tree: the files, the folders, the "
+"connections and the queue."
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:196
+msgid "Language"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:198
+msgid "Theme"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:199
+msgid "UI scaling"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:200
+msgid "Row height"
+msgstr ""
+
+#: chrono_ftp/ui/settingsdialog.py:201
 msgid "Folder tree"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:124
+#: chrono_ftp/ui/settingsdialog.py:202
 msgid "Keys"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:125
+#: chrono_ftp/ui/settingsdialog.py:203
 msgid "Title bar"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:126
+#: chrono_ftp/ui/settingsdialog.py:204
 msgid "Stored data"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:129
+#: chrono_ftp/ui/settingsdialog.py:207
 msgid "Show hidden files"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:141
+#: chrono_ftp/ui/settingsdialog.py:219
 msgid "Each tab keeps its own sort order and columns"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:168
+#: chrono_ftp/ui/settingsdialog.py:246
 msgid "Sizes"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:171
+#: chrono_ftp/ui/settingsdialog.py:249
 msgid "A double-click on a file"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:172
+#: chrono_ftp/ui/settingsdialog.py:250
 msgid "Refresh the server's folder"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:174
+#: chrono_ftp/ui/settingsdialog.py:252
 msgid "Thumbnails of files up to"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:175
+#: chrono_ftp/ui/settingsdialog.py:253
 msgid "Thumbnails of the names"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:185
+#: chrono_ftp/ui/settingsdialog.py:263
 msgid "Show the transfer window before each upload and download"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:186
+#: chrono_ftp/ui/settingsdialog.py:264
 msgid ""
 "It shows the target folder and the settings of a transfer before it starts"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:217
+#: chrono_ftp/ui/settingsdialog.py:295
 msgid "Keep finished items for"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:218
+#: chrono_ftp/ui/settingsdialog.py:296
 msgid "When an item fails"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:244
+#: chrono_ftp/ui/settingsdialog.py:322
 msgid ""
 "A log that reaches this size starts afresh; the earlier one is kept as an "
 "older log"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:248
+#: chrono_ftp/ui/settingsdialog.py:326
 msgid "How many older logs of each connection stay; the oldest goes first"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:252
+#: chrono_ftp/ui/settingsdialog.py:330
 msgid "Session log"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:253
+#: chrono_ftp/ui/settingsdialog.py:331
 msgid "Largest log"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:254
+#: chrono_ftp/ui/settingsdialog.py:332
 msgid "Older logs kept"
 msgstr ""
 
-#: chrono_ftp/ui/settingsdialog.py:255
+#: chrono_ftp/ui/settingsdialog.py:333
 msgid "Written to"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:30 chrono_ftp/ui/windownavigation.py:92
+#: chrono_ftp/ui/sidebar.py:32 chrono_ftp/ui/windownavigation.py:92
 msgid "Back"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:31 chrono_ftp/ui/windownavigation.py:93
+#: chrono_ftp/ui/sidebar.py:33 chrono_ftp/ui/windownavigation.py:93
 msgid "Forward"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:32
+#: chrono_ftp/ui/sidebar.py:34
 msgid "Parent folder"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:33
+#: chrono_ftp/ui/sidebar.py:35
 msgid "Root folder"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:34
+#: chrono_ftp/ui/sidebar.py:36
 msgid "Home folder"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:35
+#: chrono_ftp/ui/sidebar.py:37
 msgid "Bookmarks: add this folder, open a folder, organize"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:38
+#: chrono_ftp/ui/sidebar.py:40
 msgid "Thumbnails: small pictures of image files"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:42
+#: chrono_ftp/ui/sidebar.py:44
 #, python-brace-format
 msgid "{count} hidden"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:43
+#: chrono_ftp/ui/sidebar.py:45
 #, python-brace-format
 msgid "{count} hidden, shown"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:44
+#: chrono_ftp/ui/sidebar.py:46
 msgid ""
 "Hidden files, whose names start with a dot, are not shown. Click, or press "
 "Ctrl+Alt+H, to show them."
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:45
+#: chrono_ftp/ui/sidebar.py:47
 msgid ""
 "Files whose names start with a dot are shown. Click, or press Ctrl+Alt+H, to "
 "hide them."
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:46
+#: chrono_ftp/ui/sidebar.py:48
 #, python-brace-format
 msgid "{count} filtered"
 msgstr ""
 
-#: chrono_ftp/ui/sidebar.py:47
+#: chrono_ftp/ui/sidebar.py:49
 #, python-brace-format
 msgid "Only names like {mask} are shown. Click to change the filter."
 msgstr ""
 
-#: chrono_ftp/ui/sshimportdialog.py:26
+#: chrono_ftp/ui/sshimportdialog.py:28
 msgid "The SSH Settings on This Computer"
 msgstr ""
 
-#: chrono_ftp/ui/sshimportdialog.py:27
+#: chrono_ftp/ui/sshimportdialog.py:29
 msgid ""
 "These servers stand in your SSH settings. Tick the ones to add to your "
 "connection list.\n"
 "Your settings themselves are only read, never changed."
 msgstr ""
 
-#: chrono_ftp/ui/sshimportdialog.py:28
+#: chrono_ftp/ui/sshimportdialog.py:30
 msgid "Add"
 msgstr ""
 
-#: chrono_ftp/ui/sshimportdialog.py:29
+#: chrono_ftp/ui/sshimportdialog.py:31
 msgid "Tick at least one server first."
 msgstr ""
 
-#: chrono_ftp/ui/sshimportdialog.py:30
+#: chrono_ftp/ui/sshimportdialog.py:32
 msgid "This server can't be added. Under it stands what is in the way."
 msgstr ""
 
-#: chrono_ftp/ui/sshimportdialog.py:31
+#: chrono_ftp/ui/sshimportdialog.py:33
 #, python-brace-format
 msgid ""
 "None of these {count} servers can be added. Under each one stands what is in "
@@ -5571,20 +5621,20 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/sshimportdialog.py:32
+#: chrono_ftp/ui/sshimportdialog.py:34
 msgid ""
 "Your list already holds a connection of this name, so this one is added "
 "under a name of its own."
 msgstr ""
 
-#: chrono_ftp/ui/sshimportdialog.py:36
+#: chrono_ftp/ui/sshimportdialog.py:38
 #, python-brace-format
 msgid "{count} server found."
 msgid_plural "{count} servers found."
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/sshimportdialog.py:37
+#: chrono_ftp/ui/sshimportdialog.py:39
 #, python-brace-format
 msgid "{host} port {port}"
 msgstr ""
@@ -6097,98 +6147,98 @@ msgstr ""
 msgid "No file is copied and no file is deleted; only dates are set."
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:24
+#: chrono_ftp/ui/toolbars.py:26
 msgid "Large Icons"
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:24
+#: chrono_ftp/ui/toolbars.py:26
 msgid "Medium Icons"
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:24
+#: chrono_ftp/ui/toolbars.py:26
 msgid "Small Icons"
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:25
+#: chrono_ftp/ui/toolbars.py:27
 msgid "Text under this button"
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:26
+#: chrono_ftp/ui/toolbars.py:28
 msgid "Show the name of this button under its icon"
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:27
+#: chrono_ftp/ui/toolbars.py:29
 msgid "Right-click a button to choose this for that button"
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:28
+#: chrono_ftp/ui/toolbars.py:30
 msgid "Restore the standard layout"
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:29
+#: chrono_ftp/ui/toolbars.py:31
 msgid ""
 "Every toolbar shown, medium icons, and no text under the buttons that have "
 "none at first"
 msgstr ""
 
-#: chrono_ftp/ui/toolbars.py:30
+#: chrono_ftp/ui/toolbars.py:32
 msgid "Show or hide this toolbar; its keys keep working while it is hidden"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:38
+#: chrono_ftp/ui/transferdialog.py:40
 #, python-brace-format
 msgid "Upload {name} to this folder on the server:"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:39
+#: chrono_ftp/ui/transferdialog.py:41
 #, python-brace-format
 msgid "Upload {count} item to this folder on the server:"
 msgid_plural "Upload {count} items to this folder on the server:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/transferdialog.py:41
+#: chrono_ftp/ui/transferdialog.py:43
 #, python-brace-format
 msgid "Download {name} to this folder on this computer:"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:42
+#: chrono_ftp/ui/transferdialog.py:44
 #, python-brace-format
 msgid "Download {count} item to this folder on this computer:"
 msgid_plural "Download {count} items to this folder on this computer:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: chrono_ftp/ui/transferdialog.py:43
+#: chrono_ftp/ui/transferdialog.py:45
 msgid ""
 "Each file is removed from this computer once it arrived safely on the "
 "server. Folders that end up empty go too."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:44
+#: chrono_ftp/ui/transferdialog.py:46
 msgid ""
 "Each file is removed from this computer once it arrived on the server at its "
 "size and it did not change here meanwhile; this server can't confirm it is "
 "on its disk. Folders that end up empty go too."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:45
+#: chrono_ftp/ui/transferdialog.py:47
 msgid ""
 "Each file is removed from the server once it arrived safely on this "
 "computer. Folders that end up empty go too."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:46
+#: chrono_ftp/ui/transferdialog.py:48
 msgid ""
 "Uploads and downloads then start at once, with the settings of Settings, "
 "where you can bring this window back."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:47
+#: chrono_ftp/ui/transferdialog.py:49
 msgid "This folder is not on this computer. Please choose one that is."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:48
+#: chrono_ftp/ui/transferdialog.py:50
 #, python-brace-format
 msgid ""
 "This folder isn't on this computer yet:\n"
@@ -6197,71 +6247,71 @@ msgid ""
 "Make it?"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:49
+#: chrono_ftp/ui/transferdialog.py:51
 #, python-brace-format
 msgid ""
 "The folder {folder} could not be made on this computer ({reason}), so "
 "nothing was fetched."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:50
+#: chrono_ftp/ui/transferdialog.py:52
 msgid "A folder on the server starts with a slash, such as /home."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:51
+#: chrono_ftp/ui/transferdialog.py:53
 msgid "This is a file on this computer, not a folder. Please choose a folder."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:52
+#: chrono_ftp/ui/transferdialog.py:54
 msgid ""
 "Files can't be saved in this folder on this computer. Please choose another "
 "folder."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:53
+#: chrono_ftp/ui/transferdialog.py:55
 msgid "Please give the folder to transfer to."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:54
+#: chrono_ftp/ui/transferdialog.py:56
 msgid ""
 "Please give the whole path of the folder, starting with / (or ~ for your "
 "home folder)."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:55
+#: chrono_ftp/ui/transferdialog.py:57
 msgid ""
 "The named set of transfer settings this transfer starts with: the first "
 "preset whose rules fit, else the settings of Settings, Transfers. Presets "
 "are made in Settings, Presets."
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:86
+#: chrono_ftp/ui/transferdialog.py:88
 msgid "Browse…"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:87
+#: chrono_ftp/ui/transferdialog.py:89
 msgid "Choose the folder on the server"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:87
+#: chrono_ftp/ui/transferdialog.py:89
 msgid "Choose the folder on this computer"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:99
+#: chrono_ftp/ui/transferdialog.py:101
 msgid "Transfer settings…"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:100
+#: chrono_ftp/ui/transferdialog.py:102
 msgid ""
 "The settings for this transfer only; Settings keeps the ones every transfer "
 "starts with"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:101
+#: chrono_ftp/ui/transferdialog.py:103
 msgid "Delete the source once it arrived"
 msgstr ""
 
-#: chrono_ftp/ui/transferdialog.py:104
+#: chrono_ftp/ui/transferdialog.py:106
 msgid "Don't show this window again"
 msgstr ""
 
@@ -6581,25 +6631,25 @@ msgstr ""
 msgid "Text and names"
 msgstr ""
 
-#: chrono_ftp/ui/windowbase.py:70
+#: chrono_ftp/ui/windowbase.py:71
 msgid "Chrono FTP"
 msgstr ""
 
-#: chrono_ftp/ui/windowbase.py:71
+#: chrono_ftp/ui/windowbase.py:72
 msgid ""
 "The connection was lost meanwhile, so nothing was transferred. Reconnect and "
 "try again."
 msgstr ""
 
-#: chrono_ftp/ui/windowbase.py:72
+#: chrono_ftp/ui/windowbase.py:73
 msgid "Its tab was closed meanwhile, so nothing was transferred."
 msgstr ""
 
-#: chrono_ftp/ui/windowbase.py:91
+#: chrono_ftp/ui/windowbase.py:92
 msgid "These settings apply now, but could not be kept for next time."
 msgstr ""
 
-#: chrono_ftp/ui/windowbase.py:93
+#: chrono_ftp/ui/windowbase.py:94
 msgid ""
 "This name can't be handed to another program. You can still download, rename "
 "or delete it."
@@ -6677,27 +6727,27 @@ msgstr ""
 msgid "These could not go to the Trash and are still here: {names}"
 msgstr ""
 
-#: chrono_ftp/ui/windowlooks.py:35
+#: chrono_ftp/ui/windowlooks.py:36
 msgid "Top Bar"
 msgstr ""
 
-#: chrono_ftp/ui/windowlooks.py:36
+#: chrono_ftp/ui/windowlooks.py:37
 msgid "Left Side: Folder Buttons"
 msgstr ""
 
-#: chrono_ftp/ui/windowlooks.py:37
+#: chrono_ftp/ui/windowlooks.py:38
 msgid "Left Side: File Buttons"
 msgstr ""
 
-#: chrono_ftp/ui/windowlooks.py:38
+#: chrono_ftp/ui/windowlooks.py:39
 msgid "Right Side: Folder Buttons"
 msgstr ""
 
-#: chrono_ftp/ui/windowlooks.py:39
+#: chrono_ftp/ui/windowlooks.py:40
 msgid "Right Side: File Buttons"
 msgstr ""
 
-#: chrono_ftp/ui/windowlooks.py:40
+#: chrono_ftp/ui/windowlooks.py:41
 msgid "Queue Buttons"
 msgstr ""
 

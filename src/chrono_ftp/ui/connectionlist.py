@@ -46,11 +46,13 @@ from chrono_ftp.ui.plaintext import box_text, plain_label, told
 from chrono_ftp.ui.sshimportdialog import SshImportDialog
 from chrono_ftp.ui.sshoptionspages import SshOptionsPages
 from chrono_ftp.core.language import _, Plural
+from chrono_ftp.ui.scaling import at_scale, scaled_size, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "connectionlist.py 0.0.60"
+__version__ = "connectionlist.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.59: The Connection tab has the style's own margins, as the tabs beside it: it kept the zero margin it had beside the splitter
 # v0.0.57: Several connections can be selected; Connect, Duplicate, Delete (also the Delete key) and Copy the Address act on all
@@ -213,7 +215,7 @@ EMPTY_PART_TEXT: str = _("A name can't have an empty part. Write it as Work/Mail
 
 
 def colour_block(colour: str) -> QIcon:
-    pixmap = QPixmap(COLOUR_BLOCK_SIZE, COLOUR_BLOCK_SIZE)
+    pixmap = QPixmap(at_scale(COLOUR_BLOCK_SIZE), at_scale(COLOUR_BLOCK_SIZE))
     pixmap.fill(QColor(colour))
     return QIcon(pixmap)
 
@@ -230,7 +232,7 @@ class ConnectionList(QDialog):
     def __init__(self, parent: QWidget | None = None, open_folders: tuple[str, ...] = (), new_from: str = "") -> None:
         super().__init__(parent)
         self.setWindowTitle(WINDOW_TITLE)
-        self.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
+        self.resize(scaled_size(WINDOW_WIDTH, WINDOW_HEIGHT))
         self.colour: str = colours.FIRST_CONNECTION
         self.stored_password: bool = False
         self.connections: list[Connection] = []
@@ -327,8 +329,7 @@ class ConnectionList(QDialog):
         self.pages.addTab(own_page, CONNECTION_PAGE)
         self.ssh_pages = SshOptionsPages(self.pages, self._options_changed, self._ask_for_a_file)
         right = QVBoxLayout()
-        margin = self.style().pixelMetric(QStyle.PixelMetric.PM_LayoutLeftMargin)
-        right.setContentsMargins(margin, 0, 0, 0)  # room from the splitter; no top or bottom, as the list side: both start and end at one height
+        when_scaled(self, lambda: right.setContentsMargins(self.style().pixelMetric(QStyle.PixelMetric.PM_LayoutLeftMargin), 0, 0, 0))  # room from the splitter; no top or bottom, as the list side: both start and end at one height
         self.several = plain_label()  # how many are selected, while the fields of one can't be shown (D-110)
         self.several.setWordWrap(True)
         self.several.hide()

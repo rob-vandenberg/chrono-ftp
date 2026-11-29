@@ -16,11 +16,13 @@ from chrono_ftp.core.errors import ConnectionLost, RefusedForNow, TransferInterr
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.engine.thumbnails import MEGABYTE, Key, key_of, to_fetch
 from chrono_ftp.ui.filelist import THUMBNAIL_PIXELS, FileList
+from chrono_ftp.ui.scaling import at_scale, scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "thumbnails.py 0.0.39"
+__version__ = "thumbnails.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Thumbnails are read at the UI scaling, and read again when it changes (D-113)
 # v0.0.39: Review: a refusal for now or a read that broke off is tried again later, with a growing wait, and only a lasting answer
 #          is kept; a lost connection is told for the tab whose fetch found it; a picture is decoded on a thread of its own, so the
 #          tab's own thread only reads its bytes
@@ -54,16 +56,17 @@ def picture_from(data: bytes) -> QImage | None:
     if not buffer.open(QIODevice.OpenModeFlag.ReadOnly):
         return None
     reader = QImageReader(buffer)
+    pixels = at_scale(THUMBNAIL_PIXELS)  # read at the size it is shown at
     reader.setAutoTransform(True)
     size = reader.size()
-    if size.isValid() and (size.width() > THUMBNAIL_PIXELS or size.height() > THUMBNAIL_PIXELS):
-        reader.setScaledSize(size.scaled(THUMBNAIL_PIXELS, THUMBNAIL_PIXELS, Qt.AspectRatioMode.KeepAspectRatio))  # a small one stays as it is
+    if size.isValid() and (size.width() > pixels or size.height() > pixels):
+        reader.setScaledSize(size.scaled(pixels, pixels, Qt.AspectRatioMode.KeepAspectRatio))  # a small one stays as it is
     image = reader.read()
     buffer.close()
     if image.isNull() or image.width() <= 0 or image.height() <= 0:
         return None
-    if image.width() > THUMBNAIL_PIXELS or image.height() > THUMBNAIL_PIXELS:  # a format that can't read at a size
-        image = image.scaled(THUMBNAIL_PIXELS, THUMBNAIL_PIXELS, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+    if image.width() > pixels or image.height() > pixels:  # a format that can't read at a size
+        image = image.scaled(pixels, pixels, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
     return image
 
 
@@ -86,6 +89,17 @@ class ThumbnailSide(QObject):
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.fetch_next)
         file_list.view_moved.connect(self._view_moved)
+        self.kept_at: int = scale()  # the UI scaling the kept pictures were read at
+        when_scaled(file_list, self._scale_changed, now=False)  # goes with the list it reads: the pictures are that list's
+
+    def _scale_changed(self) -> None:
+        """Pictures read at another scale are read again at the new one, as they come into view."""
+        if self.kept_at == scale():
+            return
+        self.kept_at = scale()
+        self.kept.clear()
+        self.later.clear()
+        self._view_moved()
 
     def set_rules(self, limit_megabytes: int, mask: str) -> None:
         self.limit_bytes = limit_megabytes * MEGABYTE

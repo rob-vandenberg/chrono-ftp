@@ -30,9 +30,10 @@ from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowbase.py 0.0.60"
+__version__ = "windowbase.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: show_appearance: the theme, the UI scaling and the row height put in use together (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Review round 4: the parts that keep something by a connection's name write it under the new name themselves and say
 #          what could not follow, so the window can put back what did and move nothing at all (FJ-02)
@@ -314,6 +315,15 @@ class WindowBase(QMainWindow):
         raise NotImplementedError
 
     def _apply_looks(self) -> None:
+        raise NotImplementedError
+
+    def show_appearance(self, look: str, scale: int, rows: str) -> None:
+        raise NotImplementedError
+
+    def preview_appearance(self, look: str, scale: int, rows: str) -> None:
+        raise NotImplementedError
+
+    def end_preview(self) -> None:
         raise NotImplementedError
 
     def _enter_looks(self, session: Session | None) -> None:

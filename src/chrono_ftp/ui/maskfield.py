@@ -6,11 +6,13 @@ from PySide6.QtWidgets import QComboBox, QCompleter, QLabel, QVBoxLayout, QWidge
 
 from chrono_ftp.core.masks import HELP_TEXT, LONGEST_MASK, MaskError, parse
 from chrono_ftp.ui.plaintext import plain_label
+from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "maskfield.py 0.0.41"
+__version__ = "maskfield.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.41: Initial: a mask with its history, the syntax as its hover text, and the fault of a mask said and selected (D-081); typing is
 #          never completed from the history
 
@@ -39,7 +41,7 @@ class MaskField(QWidget):
         self.problem.hide()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(2)
+        scale_spacing(layout, 2)
         layout.addWidget(self.combo)
         layout.addWidget(self.problem)
         self.combo.editTextChanged.connect(self._typed)

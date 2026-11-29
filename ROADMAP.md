@@ -74,4 +74,4 @@ One milestone per block of the private `FEATURES.md` (D-001, OR-13), in the orde
 ## Language and the General settings (the owner's ask of 2026-11-29)
 
 23. Language support: done in 0.0.60. Every text the person sees can come in another language through gettext files that PoEdit edits; the chosen language loads at the start, a missing or broken one gives US English, sentences with a number have their own forms, and the template is made from the code (D-112).
-24. Settings, General: open, version 0.0.61. Language, Theme, UI scaling and Row height at the top of the General page, and a settings window whose list keeps its width.
+24. Settings, General: done in 0.0.61. Language, Theme, UI scaling and Row height at the top of the General page; the whole program scales together, 50 % to 200 %, on Linux and Windows; every list and tree has Compact, Normal or Roomy rows; the settings window's list keeps its width (D-113).

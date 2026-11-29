@@ -62,3 +62,4 @@
 60. [[D-108]] The terminal on Windows
 61. [[D-109]] The terminal stays open when the login fails
 62. [[D-110]] Several connections selected at once
+63. [[D-113]] Settings, General: language, theme, UI scaling and row height

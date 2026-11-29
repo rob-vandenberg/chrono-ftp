@@ -12,7 +12,7 @@ from chrono_ftp.core import colours
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.engine.thumbnails import MEGABYTE, reader_for
 from chrono_ftp.transfers.queue import State
-from chrono_ftp.ui import icons, queueview, sidebar, theme
+from chrono_ftp.ui import icons, queueview, scaling, sidebar, theme
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.thumbnails import Source, ThumbnailSide
 from chrono_ftp.ui.toolbars import Toolbars
@@ -20,9 +20,10 @@ from chrono_ftp.ui.windowbase import GENERAL_ICON_SIZE, LOCK_SIZE, SETTINGS_NOT_
 from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlooks.py 0.0.60"
+__version__ = "windowlooks.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: The theme, the UI scaling and the row height are put in use together, also while the settings window shows them before OK (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: The look, dark, light or the desktop's: it is put in use at once, the desktop is listened to while the program runs, and the
 #          tabs and the right side, which keep a colour of their own, are told again (FQ-04)
@@ -73,6 +74,7 @@ class LooksPart(WindowBase):
             on_bar = bar.actions()
             self.toolbars.add(name, TOOLBAR_LABELS[name], bar, size, {button: action for button, action in buttons.items() if action in on_bar}, keep_width)
         self.toolbars.changed.connect(self._toolbars_chosen)
+        scaling.when_scaled(self, self._scaled, now=False)
         self.top_row.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)  # with every toolbar hidden, the menu is still here
         self.top_row.customContextMenuRequested.connect(self._top_row_menu_wanted)
 
@@ -80,20 +82,51 @@ class LooksPart(WindowBase):
 
     def _build_look(self) -> None:
         """The desktop is listened to from the start, so Follow the desktop means follow it while the program runs, not only at start."""
+        self.previewed_look: str | None = None  # the look the settings window shows before OK; None: the kept one is on screen
         application = QApplication.instance()
         if isinstance(application, QApplication):
             application.styleHints().colorSchemeChanged.connect(self._desktop_look_changed)
 
     def _desktop_look_changed(self) -> None:
-        if self.settings.look == colours.FOLLOW_DESKTOP:
-            self._apply_look()
+        look = self.settings.look if self.previewed_look is None else self.previewed_look
+        if look == colours.FOLLOW_DESKTOP:
+            self._apply_look(look)
 
-    def _apply_look(self) -> None:
+    @override
+    def preview_appearance(self, look: str, scale: int, rows: str) -> None:
+        """The settings window shows a theme, a scaling and a row height before OK; end_preview puts the kept ones back on."""
+        self.previewed_look = look
+        self.show_appearance(look, scale, rows)
+
+    @override
+    def end_preview(self) -> None:
+        self.previewed_look = None
+        self.show_appearance(self.settings.look, self.settings.ui_scale, self.settings.row_height)
+
+    @override
+    def show_appearance(self, look: str, scale: int, rows: str) -> None:
+        """Puts the theme, the UI scaling and the row height in use at once, on every window: for the settings window while they are
+        chosen (Cancel puts back the kept ones by calling this again with them), and for the kept ones (D-113)."""
+        application = QApplication.instance()
+        if not isinstance(application, QApplication):
+            return
+        scaling.set_scale(application, scale)
+        scaling.set_row_height(application, rows)
+        self._apply_look(look)
+
+    def _scaled(self) -> None:
+        """The sizes the program sets itself, at a new UI scaling: the toolbars' icons, the lock and the colour blocks (D-113)."""
+        self.toolbars.apply(self.toolbars.choices)
+        self.draw_the_lock()
+        if self.connection_list is not None:
+            self.connection_list.draw_the_colour_blocks()
+
+    def _apply_look(self, chosen: str) -> None:
         """Puts the chosen look in use and shows it at once: the palette, the menus, the icons, the tabs and the right side (FQ-04)."""
         application = QApplication.instance()
         if not isinstance(application, QApplication):
             return
-        look = theme.look_wanted(self.settings.look, application)
+        look = theme.look_wanted(chosen, application)
         if look == colours.in_use():
             return
         theme.apply(application, look)
@@ -106,7 +139,7 @@ class LooksPart(WindowBase):
 
     def draw_the_lock(self) -> None:
         """The lock in the status bar is a picture in a label, not a button with an icon, so it is drawn again by name (FQ-04)."""
-        self.lock_label.setPixmap(icons.icon("object-locked").pixmap(LOCK_SIZE, LOCK_SIZE))
+        self.lock_label.setPixmap(icons.icon("object-locked").pixmap(scaling.at_scale(LOCK_SIZE), scaling.at_scale(LOCK_SIZE)))
 
     def _colour_the_right_side(self) -> None:
         """The right side keeps a palette of its own for the connection's colour, so it is told again after a change of look; a live
@@ -117,7 +150,7 @@ class LooksPart(WindowBase):
     @override
     def _apply_looks(self) -> None:
         settings = self.settings
-        self._apply_look()
+        self.show_appearance(settings.look, settings.ui_scale, settings.row_height)
         for side in (self.local_side, self.remote_side):
             side.file_list.set_file_colours(settings.file_colours, side.file_list.files.colours_shown)  # the right side shows them only while live
         for thumbnails in (self.local_thumbnails, self.remote_thumbnails):

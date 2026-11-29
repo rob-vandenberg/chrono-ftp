@@ -12,11 +12,13 @@ from chrono_ftp.ui.afterqueue import CHOICE_TIPS, CHOICES, NOT_POSSIBLE_TIPS, ST
 from chrono_ftp.ui.filelist import size_text
 from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import follow_row_height, scaled, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "queueview.py 0.0.60"
+__version__ = "queueview.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.13: Queue control (FC-02 to FC-04): buttons with hover texts for resume, pause, move up and down, run now, retry, speed limit,
 #          delete, pause all, resume all and clear finished, greyed where they don't apply; the Delete key on the list; a switch to start
@@ -139,6 +141,7 @@ class QueueView(QTableWidget):
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.verticalHeader().hide()
+        follow_row_height(self)  # a table takes its rows' height from its row header (D-113)
         self.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         metrics = self.fontMetrics()
         state_texts = (WAITING_TEXT, *(text for text, _tip in HELD_TEXTS.values()))
@@ -372,4 +375,4 @@ class QueuePanel(QWidget):
         layout.setSpacing(0)
         layout.addLayout(row)
         layout.addWidget(view, 1)
-        self.setMinimumHeight(LOWEST_HEIGHT)
+        when_scaled(self, lambda: self.setMinimumHeight(scaled(LOWEST_HEIGHT)))

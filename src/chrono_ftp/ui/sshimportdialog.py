@@ -10,11 +10,13 @@ from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.sshsettings import FoundServer
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.core.language import _, Plural
+from chrono_ftp.ui.scaling import scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshimportdialog.py 0.0.60"
+__version__ = "sshimportdialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Review round 7: the reason Add is greyed says "added", the word a person uses, and promises no version (FJ-13)
 # v0.0.47: Review round 5: the reason no server can come over reads right for one server too (FJ-13, OR-23)
@@ -44,7 +46,7 @@ class SshImportDialog(QDialog):
     def __init__(self, found: Sequence[FoundServer], taken: set[str], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle(WINDOW_TITLE)
-        self.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
+        self.resize(scaled_size(WINDOW_WIDTH, WINDOW_HEIGHT))
         self.found: tuple[FoundServer, ...] = tuple(found)
         self.list = QTreeWidget()
         self.list.setColumnCount(len(COLUMNS))

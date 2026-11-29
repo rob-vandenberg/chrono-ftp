@@ -18,9 +18,10 @@ from chrono_ftp.ui.settingsdialog import SettingsDialog
 from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, CONNECTION_LIST_SIZE, HIGHEST_QUEUE_HEIGHT, LOCAL_MENU, REMOTE_MENU, SETTINGS_NOT_KEPT_TEXT, WindowBase
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlayout.py 0.0.50"
+__version__ = "windowlayout.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: The settings window shows the theme, the UI scaling and the row height at once; anything but OK puts the kept ones back (D-113)
 # v0.0.50: OK in the Settings window changes only what that window shows, so no setting it does not show is lost
 # v0.0.41: The filter is a window with the mask field and its history, and Clear; each tab keeps the filter of both sides; the button
 #          next to the path clears it (FD-06)
@@ -121,11 +122,13 @@ class LayoutPart(WindowBase):
         menu.deleteLater()
 
     def open_settings(self) -> None:
-        dialog = SettingsDialog(self.settings, self, self.clean_up_stored_data)
+        dialog = SettingsDialog(self.settings, self, self.clean_up_stored_data, self.preview_appearance)
         accepted = dialog.exec() == SettingsDialog.DialogCode.Accepted.value
         dialog.deleteLater()
         if accepted:
             self.settings = dialog.chosen(self.settings)  # only what the window shows changes; everything else stays as it is now
+        self.end_preview()  # OK: the chosen theme, scaling and row height stay; anything else puts the kept ones back (D-113)
+        if accepted:
             self._apply_settings()
             try:
                 saved_settings.save(self.settings)

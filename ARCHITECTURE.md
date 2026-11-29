@@ -278,3 +278,13 @@ Every text the person sees can come in another language (D-112). The pieces, one
 5. `config/settings.py`: the setting `language`, checked on load; the field to choose it is on Settings, General (version 0.0.61).
 
 What is never translated: addresses, commands for a server or this computer, key names, stored values, file names the program makes, colours, and the session log, which a technician reads.
+
+## 20. Settings, General: UI scaling and row height (version 0.0.61)
+
+The whole program can be drawn larger or smaller, and every list can have more room per row (D-113). The pieces:
+
+1. `ui/scaling.py`: the scale in use (50 % to 200 %) and the row height. `ScaledStyle`, a proxy over Fusion, asks the style every metric, size, place and drawing as at 100 % and enlarges it exactly; tick boxes, round buttons, list rows and menus are drawn at their real size, and a tool button's icon and text too. `set_scale` gives the program the desktop's font times the scale and tells every part to measure again; `set_row_height` adds room to every row of a list or tree. `scaled()` and `at_scale()` turn a size at 100 % into the size in use; `when_scaled()` lets a part that sets a size itself set it again at every change, told through a posted event that comes after the new font (on Windows a part has its new font only then).
+2. `ui/theme.py`: the program's style (`OwnTickBoxes`) is a `ScaledStyle`; the menus' room follows the scale.
+3. `ui/windowlooks.py`: `show_appearance` puts theme, scale and row height in use together, at the start and after OK; `preview_appearance` and `end_preview` show them while the settings window stands open and put the kept ones back after it.
+4. `ui/settingsdialog.py`: the General page with Language, Theme, UI scaling and Row height first; the list of pages has a fixed width, fitted to its names at every scale.
+5. `config/settings.py`: `ui_scale` and `row_height`, checked on load.

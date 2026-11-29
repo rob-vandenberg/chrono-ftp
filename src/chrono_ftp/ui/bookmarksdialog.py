@@ -28,11 +28,13 @@ from chrono_ftp.connections.base import shown_name
 from chrono_ftp.engine.browsing import typed_local_path, typed_remote_path
 from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _
+from chrono_ftp.ui.scaling import scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "bookmarksdialog.py 0.0.60"
+__version__ = "bookmarksdialog.py 0.0.61"
 
 # --- Version history ----------------------------------------------------
+# v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.34: Initial: bookmarks of both sides and location profiles: rename, delete, order, a key per bookmark, shared or not (FH-02, FH-03);
 #          a bookmark key needs Ctrl or Alt, or is a free F-key, never a standard key binding of Qt nor Ctrl with a key lists use; an & in
@@ -143,7 +145,7 @@ class BookmarksDialog(QDialog):
     def __init__(self, places: Places, connection: str, taken_keys: dict[str, str], start_tab: str = LOCAL, parent: QWidget | None = None, local_base: str = "/", remote_base: str = "/", remote_home: str = "") -> None:
         super().__init__(parent)
         self.setWindowTitle(WINDOW_TITLE)
-        self.resize(WIDTH, HEIGHT)
+        self.resize(scaled_size(WIDTH, HEIGHT))
         self.connection: str = connection  # the connection of the tab shown; empty without a tab
         self.local_base: str = local_base  # a relative folder typed here starts at these, as in the path field (D-055)
         self.remote_base: str = remote_base or remote_home or "/"
