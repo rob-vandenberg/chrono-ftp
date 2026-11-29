@@ -674,3 +674,11 @@ two outcomes that are both true, and passes under load.
 Two review rounds of two reviewers each: round 1 found that a second login on the same connection read the first one's
 greeting, and that a refused file transfer service would read as an ended login; both fixed with tests. Round 2 found
 nothing real.
+
+## 0.0.59 (2026-11-29): the Connection tab's margins
+
+The owner saw the Connection tab of the connections window look unlike the tabs beside it: its labels and fields touched
+the tab's edges. Its page still had `setContentsMargins(0, 0, 0, 0)` from 0.0.20, when the fields stood straight beside the
+splitter and the window's own margin gave them room; 0.0.53 put them on a tab, and the line stayed. It is gone, and a test
+compares the Connection tab with the tab beside it. One value removed, so no reviewers (G-9); the related tests ran on
+Linux and Windows.

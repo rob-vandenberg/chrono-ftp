@@ -47,9 +47,10 @@ from chrono_ftp.ui.sshimportdialog import SshImportDialog
 from chrono_ftp.ui.sshoptionspages import SshOptionsPages
 
 # --- Version ------------------------------------------------------------
-__version__ = "connectionlist.py 0.0.57"
+__version__ = "connectionlist.py 0.0.59"
 
 # --- Version history ----------------------------------------------------
+# v0.0.59: The Connection tab has the style's own margins, as the tabs beside it: it kept the zero margin it had beside the splitter
 # v0.0.57: Several connections can be selected; Connect, Duplicate, Delete (also the Delete key) and Copy the Address act on all
 #          of them, the fields are greyed and say how many are selected (D-110)
 # v0.0.53: The SSH options of a connection, on pages of their own beside its own fields, every one of them greyed with its reason on an
@@ -319,7 +320,6 @@ class ConnectionList(QDialog):
         buttons.addWidget(self.connect_button)
         own_page = QWidget()
         own_fields = QVBoxLayout(own_page)
-        own_fields.setContentsMargins(0, 0, 0, 0)
         own_fields.addLayout(form)
         own_fields.addStretch(1)
         self.pages = QTabWidget()

@@ -17,9 +17,10 @@ from chrono_ftp.ui.connectiontree import NAME
 from tests.conftest import MemoryStore
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_connectionlist.py 0.0.57"
+__version__ = "test_ui_connectionlist.py 0.0.59"
 
 # --- Version history ----------------------------------------------------
+# v0.0.59: The Connection tab is measured against the tabs beside it
 # v0.0.57: A width of text is not measured on Windows under the offscreen platform, which has no real font there
 # v0.0.53: The fields stand on a page of the fields side, with the SSH pages beside them, and the labels are measured against that
 #          side itself (FK)
@@ -405,3 +406,17 @@ def test_enter_in_a_field_connects_the_selected_connection(qtbot: QtBot) -> None
 
 def test_enter_on_another_focused_button_still_connects(qtbot: QtBot) -> None:
     assert [connection.name for connection in enter_connects_from(qtbot, lambda window: window.import_button)] == ["Shop"]
+
+
+def test_the_connection_tab_has_the_same_margins_as_the_other_tabs(qtbot: QtBot) -> None:
+    """Its labels keep as much room from the tab's edge as those of the SSH pages beside it do."""
+    window = window_with(qtbot)
+    with qtbot.waitExposed(window):
+        window.show()
+    starts: list[int] = []
+    for page_number in (0, 1):
+        window.pages.setCurrentIndex(page_number)
+        page = window.pages.widget(page_number)
+        assert page is not None
+        starts.append(min(label.mapTo(page, QPoint(0, 0)).x() for label in page.findChildren(QLabel) if label.isVisible()))
+    assert starts[0] == starts[1] and starts[0] > 0
