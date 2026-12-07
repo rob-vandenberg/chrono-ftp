@@ -18,9 +18,10 @@ from chrono_ftp.ui.mainwindow import MainWindow
 from chrono_ftp.ui.overwritedialog import OverwriteDialog
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_windowkinds.py 1.0.67"
+__version__ = "test_ui_windowkinds.py 1.0.68"
 
 # --- Version history ----------------------------------------------------
+# v1.0.68: A place is kept with Qt's saveGeometry; a place of before is still read; damaged ones (D-114)
 # v1.0.67: The three update windows are dialog boxes (D-117)
 # v0.0.65: Initial release: windows and dialog boxes, button icons on Linux, exact text sizes (D-114)
 
@@ -125,7 +126,7 @@ def test_a_window_opens_where_it_was_with_its_size_after_a_restart_and_follows_t
     placed = notes.pos()
     notes.close()
     main.close()  # the window file is written as the program ends
-    assert saved_settings.load_window()[windowkinds.PLACE_PREFIX + "NotesWindow"] == f"{placed.x()},{placed.y()},400,300"
+    assert saved_settings.load_window()[windowkinds.PLACE_PREFIX + "NotesWindow"].startswith("400,300;")  # its size at 100 %, then Qt's own geometry
     main = main_window(qtbot)  # the program starts at the scaling of its settings
     scaling.set_scale(at_full_size, 150)
     again = shown(qtbot, NotesWindow(main))
@@ -143,7 +144,8 @@ def test_a_window_whose_screen_is_gone_opens_in_the_middle_of_the_main_window(qt
     assert abs(middle.x()) <= 1 and abs(middle.y()) <= 1
 
 
-@pytest.mark.parametrize("damaged", ["", "a,b,c,d", "1,2,3", "1,2,0,300", "1,2,-5,300", "1,2,99999999999,3"])
+@pytest.mark.parametrize("damaged", ["", "a,b,c,d", "1,2,3", "1,2,0,300", "1,2,-5,300", "1,2,99999999999,3", "400,300;", "400,300;not base64!",
+                                     "a,b;AAAA", "0,300;AAAA", "400;AAAA", "400,300;" + "A" * 5000])
 def test_a_damaged_place_opens_the_window_as_a_new_one(damaged: str) -> None:
     assert windowkinds._place(damaged) is None  # noqa: SLF001 - the reading of window.json itself (OR-15)
 
@@ -186,3 +188,24 @@ def test_the_text_of_the_program_is_noto_sans(qtbot: QtBot) -> None:
     del qtbot
     font = program_font(QApplication.font())
     assert font.family() == FAMILY
+
+
+@pytest.mark.usefixtures("program_style")
+def test_a_place_kept_by_version_1_0_67_still_opens_the_window_there(qtbot: QtBot) -> None:
+    saved_settings.save_window({windowkinds.PLACE_PREFIX + "NotesWindow": "60,40,400,300"})  # the corner of the frame, as 1.0.67 kept it
+    notes = shown(qtbot, NotesWindow(main_window(qtbot)))
+    assert notes.pos() == QPoint(60, 40) and notes.size() == QSize(400, 300)
+
+
+@pytest.mark.usefixtures("program_style")
+def test_a_saved_geometry_whose_screen_is_gone_opens_in_the_middle_of_the_main_window(qtbot: QtBot) -> None:
+    far = QDialog()
+    qtbot.addWidget(far)
+    far.setGeometry(QRect(90000, 90000, 400, 300))  # a screen far to the right, unplugged
+    geometry = bytes(far.saveGeometry().toBase64().data()).decode("ascii")
+    saved_settings.save_window({windowkinds.PLACE_PREFIX + "NotesWindow": f"400,300;{geometry}"})
+    main = main_window(qtbot)
+    notes = shown(qtbot, NotesWindow(main))
+    assert notes.size() == QSize(400, 300)
+    middle = notes.frameGeometry().center() - main.frameGeometry().center()
+    assert abs(middle.x()) <= 1 and abs(middle.y()) <= 1

@@ -768,3 +768,10 @@ progress on a closed Update available window, and a half file left behind when C
 `LICENSE` is kept as the owner left it, without hard line breaks (Q139). Still open: a real update from one release to the next
 can be tried only once a release newer than 1.0.67 exists.
 
+## 1.0.68 (2026-12-07): windows open where they were left
+
+Changelist 1.0.68, the owner's "proceed release". The owner saw the About window open 20 to 30 pixels higher each time. Every
+other Chrono program keeps a window's place with Qt's `saveGeometry()` and `restoreGeometry()`; `ui/windowkinds.py` kept only
+the corner of the frame and put it back with `move()`. Now it keeps Qt's geometry beside the size at 100 %, still reads the
+form of before, and opens a window whose saved screen is gone centred. Tests in `tests/ui/test_ui_windowkinds.py`; the
+climbing itself needs a window manager, so the owner checks it on the desktop.
