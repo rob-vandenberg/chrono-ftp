@@ -17,9 +17,10 @@ from chrono_ftp.core import language, platforms
 from chrono_ftp.core.language import Plural, _, ngettext
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_language.py 0.0.60"
+__version__ = "test_language.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: No text of the program is fixed when its module loads (D-115)
 # v0.0.60: Initial: a translation used, a missing or broken one giving US English, the setting kept and checked, every text of a module
 #          in the chosen language, and the template holding every marked text of the program (D-112)
 
@@ -140,8 +141,8 @@ def test_the_language_setting_is_kept_and_a_bad_one_gives_us_english(private_fol
 
 
 def test_every_text_of_the_program_comes_out_in_the_chosen_language_named_texts_included(tmp_path: Path) -> None:
-    """A fresh program with Dutch chosen: the named text constant of the connections window, made when its module is loaded, is Dutch.
-    Run apart, because this test run has long loaded that module in US English."""
+    """A fresh program with Dutch chosen: the named text constant of the connections window, kept in US English and looked up where it
+    is shown (D-115), comes out Dutch. Run apart, so the language is the one a fresh start reads from the settings."""
     write_mo(tmp_path / "nl.mo", DUTCH)
     config = tmp_path / "config"
     folder = config / (platforms.FOLDER_NAME)
@@ -150,7 +151,7 @@ def test_every_text_of_the_program_comes_out_in_the_chosen_language_named_texts_
     environment = dict(os.environ, APPDATA=str(config)) if platforms.WINDOWS else dict(os.environ, XDG_CONFIG_HOME=str(config))
     environment["QT_QPA_PLATFORM"] = "offscreen"
     program = ("from pathlib import Path; from chrono_ftp.core import language; language.TRANSLATIONS_FOLDER = Path(r'" + str(tmp_path) + "'); "
-               "from chrono_ftp.ui import connectionlist; print(connectionlist.WINDOW_TITLE, language.in_use())")
+               "from chrono_ftp.ui import connectionlist; print(language._(connectionlist.WINDOW_TITLE), language.in_use())")
     done = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True, env=environment, timeout=15, check=False)
     assert done.stdout.split() == ["Verbindingen", "nl"], done.stderr
 
@@ -189,3 +190,25 @@ def test_the_template_holds_every_text_the_program_marks_for_translation() -> No
     missing = _marked_texts() - _template_texts()
     assert not missing, sorted(missing)[:10]
     assert "Connections" in _marked_texts()  # the program's texts are found, not none at all
+
+
+def test_no_text_of_the_program_is_fixed_when_its_module_loads() -> None:
+    """OR-32, D-115: a text is looked up where it is used, so a change of language reaches it. A text constant is marked with N_ and
+    kept in US English; one put together from texts is a Later; nothing calls _ while a module loads (module level, class bodies)."""
+    fixed: list[str] = []
+    for path in sorted(SOURCE.rglob("*.py")):
+        for statement in ast.parse(path.read_text(encoding="utf-8")).body:
+            parts = statement.body if isinstance(statement, ast.ClassDef) else [statement]
+            for part in parts:
+                if isinstance(part, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.If)):
+                    continue  # runs when called; an if at module level only chooses which functions there are
+                for node in ast.walk(part):
+                    if isinstance(node, ast.Lambda):
+                        continue
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_" and not _inside_lambda(part, node):
+                        fixed.append(f"{path.relative_to(SOURCE)}:{node.lineno}")
+    assert fixed == []
+
+
+def _inside_lambda(root: ast.AST, target: ast.AST) -> bool:
+    return any(target in ast.walk(node) for node in ast.walk(root) if isinstance(node, ast.Lambda))

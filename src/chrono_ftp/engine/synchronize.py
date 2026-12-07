@@ -19,22 +19,23 @@ from chrono_ftp.engine.sizes import Count
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "synchronize.py 0.0.60"
+__version__ = "synchronize.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: The delete question is whole sentences, files and folders a sentence each, with the form for their number in each language (D-112)
 # v0.0.44: The words of a row and the reason of a choice are read by a person, not by a manual: gone over one by one (D-097)
 # v0.0.43: Initial: the directions and modes, the criteria, the timestamp precision the server reports, the checklist rows with their
 #          counts, a row reversed, moved and renamed files, the deletes and the scope, and the masks (FF-01 to FF-09, D-038 changed,
 #          D-091 to D-094)
 
-HERE: str = _("this computer")
-THERE_SERVER: str = _("the server")
-THERE_FOLDER: str = _("the other folder")
+HERE: str = N_("this computer")
+THERE_SERVER: str = N_("the server")
+THERE_FOLDER: str = N_("the other folder")
 OUR_SUFFIXES: tuple[str, ...] = (OLD_SUFFIX, ".chrono-ftp-part")  # our own temporary files are no content of a folder
 PRECISIONS: tuple[int, ...] = (60, 2, 1)  # the steps a listing may report dates in: minutes, two seconds, seconds
-UNREADABLE_HERE_TEXT: str = _("This folder on this computer can't be read.")
-UNREADABLE_THERE_TEXT: str = _("This folder can't be read.")
+UNREADABLE_HERE_TEXT: str = N_("This folder on this computer can't be read.")
+UNREADABLE_THERE_TEXT: str = N_("This folder can't be read.")
 MOST_MOVE_CANDIDATES: int = 20_000  # beyond this many one-sided files, moves are not looked for: the pairing would take too long
 
 
@@ -65,23 +66,23 @@ REVERSED: dict[Action, Action] = {  # Reverse of one row (FF-05): the other side
     Action.TOUCH_THERE: Action.TOUCH_HERE,
     Action.TOUCH_HERE: Action.TOUCH_THERE,
 }
-NO_REVERSE_WHY: str = _("A move happens on one side only, so there is no other way round for it; untick it to leave the file where it is.")
+NO_REVERSE_WHY: str = N_("A move happens on one side only, so there is no other way round for it; untick it to leave the file where it is.")
 
-ONLY_HERE_TEXT: str = _("Only on this computer")
-ONLY_THERE_TEXT: str = _("Only on {there}")
-NEWER_HERE_TEXT: str = _("Newer on this computer")
-NEWER_THERE_TEXT: str = _("Newer on {there}")
-OTHER_SIZE_TEXT: str = _("Another size")
-OTHER_CONTENT_TEXT: str = _("Another content")
-OTHER_DATE_TEXT: str = _("The same size, another date")
-KIND_TEXT: str = _("A file on one side, a folder on the other")
-UNREADABLE_TEXT: str = _("This folder can't be read")
-MOVED_TEXT: str = _("The same file under another name")
+ONLY_HERE_TEXT: str = N_("Only on this computer")
+ONLY_THERE_TEXT: str = N_("Only on {there}")
+NEWER_HERE_TEXT: str = N_("Newer on this computer")
+NEWER_THERE_TEXT: str = N_("Newer on {there}")
+OTHER_SIZE_TEXT: str = N_("Another size")
+OTHER_CONTENT_TEXT: str = N_("Another content")
+OTHER_DATE_TEXT: str = N_("The same size, another date")
+KIND_TEXT: str = N_("A file on one side, a folder on the other")
+UNREADABLE_TEXT: str = N_("This folder can't be read")
+MOVED_TEXT: str = N_("The same file under another name")
 
 
 def text_of(text: str, on_a_server: bool = True) -> str:
     """A row's words, with "the server" or "the other folder" for the right side (FF-14)."""
-    return text.format(here=HERE, there=THERE_SERVER if on_a_server else THERE_FOLDER)
+    return text.format(here=_(HERE), there=_(THERE_SERVER) if on_a_server else _(THERE_FOLDER))
 
 
 @dataclass(frozen=True)
@@ -157,8 +158,8 @@ def joined_there(folder: str, name: str, on_a_server: bool) -> str:
 # --- the precision of the dates (FF-03) ------------------------------------------
 
 
-SAME_FOLDER_WHY: str = _("That is the folder on the left itself. Pick another one.")
-NESTED_WHY: str = _("One of these two folders lies inside the other, so a copy would write a folder into itself and a mirror could delete it. Pick two folders that lie apart.")
+SAME_FOLDER_WHY: str = N_("That is the folder on the left itself. Pick another one.")
+NESTED_WHY: str = N_("One of these two folders lies inside the other, so a copy would write a folder into itself and a mirror could delete it. Pick two folders that lie apart.")
 
 
 def why_not_these_two(here: str, there: str) -> str:
@@ -167,11 +168,11 @@ def why_not_these_two(here: str, there: str) -> str:
     try:
         first, second = os.path.realpath(here), os.path.realpath(there)
         if first == second:
-            return SAME_FOLDER_WHY
+            return _(SAME_FOLDER_WHY)
         shared = os.path.commonpath([first, second])
     except (OSError, ValueError):
         return ""  # a folder that can't be resolved is left to the scan, which says calmly what it can't read (OR-15)
-    return NESTED_WHY if shared in (first, second) else ""
+    return _(NESTED_WHY) if shared in (first, second) else ""
 
 
 def precision_of(moments: list[float]) -> int:
@@ -226,7 +227,7 @@ def scan(here_folder: str, there_folder: str, here_read: Reader, there_read: Rea
             if came_from is not None:
                 pairs.append(replace(came_from, unreadable=True))  # told, never taken for empty, or all that is in it looks one-sided
                 continue
-            raise LocalActionFailed(UNREADABLE_HERE_TEXT if here_entries is None else UNREADABLE_THERE_TEXT)
+            raise LocalActionFailed(_(UNREADABLE_HERE_TEXT) if here_entries is None else _(UNREADABLE_THERE_TEXT))
         here_by = {_key(entry.name, options.case_matters): entry for entry in here_entries if not _skipped(entry.name)}
         there_by = {_key(entry.name, options.case_matters): entry for entry in there_entries if not _skipped(entry.name)}
         for key in sorted(here_by.keys() | there_by.keys()):
@@ -276,23 +277,23 @@ def read_whole(connection: RemoteConnection, here_folder: str, there_folder: str
 def _differs(here: RemoteEntry, there: RemoteEntry, options: Options, precision: int, checksums_by_path: dict[str, tuple[str, str]], folder: str, name: str) -> str:
     """Why these two are not the same, by the chosen criterion; empty when they count as the same (FF-02)."""
     if here.is_folder != there.is_folder:
-        return KIND_TEXT
+        return _(KIND_TEXT)
     if here.is_folder:
         return ""
     if options.criterion == Criterion.NAME:
         return ""
     if options.criterion == Criterion.SIZE:
-        return "" if here.size == there.size else OTHER_SIZE_TEXT
+        return "" if here.size == there.size else _(OTHER_SIZE_TEXT)
     if options.criterion == Criterion.CHECKSUM:
         path = joined(folder, name) if folder else name
         found = checksums_by_path.get(path)
         if found is None:
-            return "" if here.size == there.size else OTHER_SIZE_TEXT  # no checksum on one side: the size is all that is known
-        return "" if found[0] == found[1] else OTHER_CONTENT_TEXT
+            return "" if here.size == there.size else _(OTHER_SIZE_TEXT)  # no checksum on one side: the size is all that is known
+        return "" if found[0] == found[1] else _(OTHER_CONTENT_TEXT)
     same_date, same_size = same_moment(here.modified, there.modified, precision), here.size == there.size
     if same_date and same_size:
         return ""
-    return OTHER_DATE_TEXT if same_size else OTHER_SIZE_TEXT
+    return _(OTHER_DATE_TEXT) if same_size else _(OTHER_SIZE_TEXT)
 
 
 def _newer_here(here: RemoteEntry, there: RemoteEntry, precision: int) -> bool | None:
@@ -310,15 +311,15 @@ def _one_sided(pair: Pair, options: Options, on_a_server: bool) -> Row | None:
         return None  # only dates are set; nothing is copied and nothing is deleted
     if pair.there is None and pair.here is not None:
         if to_there:
-            return Row(pair.folder, pair.name, Action.COPY_THERE, pair.here, None, True, ONLY_HERE_TEXT)
+            return Row(pair.folder, pair.name, Action.COPY_THERE, pair.here, None, True, _(ONLY_HERE_TEXT))
         if options.mode == Mode.MIRROR and to_here:
-            return Row(pair.folder, pair.name, Action.DELETE_HERE, pair.here, None, options.delete_other_side, ONLY_HERE_TEXT)
+            return Row(pair.folder, pair.name, Action.DELETE_HERE, pair.here, None, options.delete_other_side, _(ONLY_HERE_TEXT))
         return None
     if pair.here is None and pair.there is not None:
         if to_here:
-            return Row(pair.folder, pair.name, Action.COPY_HERE, None, pair.there, True, text_of(ONLY_THERE_TEXT, on_a_server))
+            return Row(pair.folder, pair.name, Action.COPY_HERE, None, pair.there, True, text_of(_(ONLY_THERE_TEXT), on_a_server))
         if options.mode == Mode.MIRROR and to_there:
-            return Row(pair.folder, pair.name, Action.DELETE_THERE, None, pair.there, options.delete_other_side, text_of(ONLY_THERE_TEXT, on_a_server))
+            return Row(pair.folder, pair.name, Action.DELETE_THERE, None, pair.there, options.delete_other_side, text_of(_(ONLY_THERE_TEXT), on_a_server))
         return None
     return None
 
@@ -328,8 +329,8 @@ def _both_sides(pair: Pair, options: Options, precision: int, found: dict[str, t
     if here is None or there is None:
         return None
     reason = _differs(here, there, options, precision, found, pair.folder, pair.name)
-    if reason == KIND_TEXT:
-        return Row(pair.folder, pair.name, Action.NOTHING, here, there, False, KIND_TEXT)  # shown, never acted on: the person decides
+    if reason == _(KIND_TEXT):
+        return Row(pair.folder, pair.name, Action.NOTHING, here, there, False, _(KIND_TEXT))  # shown, never acted on: the person decides
     newer_here = _newer_here(here, there, precision)
     to_there = options.direction in (Direction.TO_THERE, Direction.BOTH)
     to_here = options.direction in (Direction.TO_HERE, Direction.BOTH)
@@ -337,16 +338,16 @@ def _both_sides(pair: Pair, options: Options, precision: int, found: dict[str, t
         if here.is_folder or here.size != there.size or newer_here is None:
             return None  # only files of the same size get the source's date, and only where the dates really differ (FF-01)
         if to_there and (not to_here or newer_here):
-            return Row(pair.folder, pair.name, Action.TOUCH_THERE, here, there, True, OTHER_DATE_TEXT)
+            return Row(pair.folder, pair.name, Action.TOUCH_THERE, here, there, True, _(OTHER_DATE_TEXT))
         if to_here:
-            return Row(pair.folder, pair.name, Action.TOUCH_HERE, here, there, True, OTHER_DATE_TEXT)
+            return Row(pair.folder, pair.name, Action.TOUCH_HERE, here, there, True, _(OTHER_DATE_TEXT))
         return None
     if not reason or here.is_folder:
         return None
     if newer_here is None:
         why = reason
     else:
-        why = NEWER_HERE_TEXT if newer_here else text_of(NEWER_THERE_TEXT, on_a_server)
+        why = _(NEWER_HERE_TEXT) if newer_here else text_of(_(NEWER_THERE_TEXT), on_a_server)
     if options.mode == Mode.MIRROR:
         # The target becomes an exact copy: a newer file on the target is replaced too (FF-01).
         if to_there and not to_here:
@@ -372,7 +373,7 @@ def plan(pairs: list[Pair], options: Options, precision: int = 1, found: dict[st
     rows: list[Row] = []
     for pair in pairs:
         if pair.unreadable:
-            rows.append(Row(pair.folder, pair.name, Action.NOTHING, pair.here, pair.there, False, UNREADABLE_TEXT))
+            rows.append(Row(pair.folder, pair.name, Action.NOTHING, pair.here, pair.there, False, _(UNREADABLE_TEXT)))
             continue
         row = _one_sided(pair, options, on_a_server) if pair.here is None or pair.there is None else _both_sides(pair, options, precision, checksums_by_path, on_a_server)
         if row is not None:
@@ -420,7 +421,7 @@ def with_moves(rows: list[Row], options: Options, precision: int, move_sums: dic
             if size is None or len(by_size.get(size, [])) != 1 or len([item for item in copies if _move_size(item) == size]) != 1:
                 continue
             old = by_size[size][0]
-            changed[id(old)] = Row(row.folder, row.name, move_action, row.here, row.there, _moves_surely(row, old, precision, sums), MOVED_TEXT, old.folder, old.name)
+            changed[id(old)] = Row(row.folder, row.name, move_action, row.here, row.there, _moves_surely(row, old, precision, sums), _(MOVED_TEXT), old.folder, old.name)
             changed[id(row)] = None  # the copy is replaced by the move row
         if changed:
             rows = [new for row in rows if (new := changed.get(id(row), row)) is not None]
@@ -475,7 +476,7 @@ def can_turn(row: Row) -> bool:
 
 
 def why_no_turn(row: Row) -> str:
-    return "" if can_turn(row) else NO_REVERSE_WHY if row.action in MOVES else ""
+    return "" if can_turn(row) else _(NO_REVERSE_WHY) if row.action in MOVES else ""
 
 
 def turned(row: Row) -> Row:
@@ -492,15 +493,15 @@ def turned(row: Row) -> Row:
 DELETE_FILES_TEXT: Plural = Plural("{count} file will be deleted on {side}.", "{count} files will be deleted on {side}.")
 DELETE_FOLDERS_TEXT: Plural = Plural("{count} folder will be deleted on {side}.", "{count} folders will be deleted on {side}.")
 DELETE_FOLDERS_TOO_TEXT: Plural = Plural(" {count} folder will be deleted as well.", " {count} folders will be deleted as well.")  # after the files
-BOTH_SIDES_SERVER_TEXT: str = _("the server and this computer")
-BOTH_SIDES_FOLDER_TEXT: str = _("the other folder and this computer")
-FOLDER_GOES_WHOLE_TEXT: str = _(" A folder is deleted with everything in it.")
+BOTH_SIDES_SERVER_TEXT: str = N_("the server and this computer")
+BOTH_SIDES_FOLDER_TEXT: str = N_("the other folder and this computer")
+FOLDER_GOES_WHOLE_TEXT: str = N_(" A folder is deleted with everything in it.")
 INSIDE_KNOWN_TEXT: Plural = Plural(" A folder is deleted with everything in it, which is {count} file more here.", " A folder is deleted with everything in it, which is {count} files more here.")
 INSIDE_AT_LEAST_TEXT: Plural = Plural(" A folder is deleted with everything in it, which is at least {count} file more here.", " A folder is deleted with everything in it, which is at least {count} files more here.")
-ONE_FOLDER_UNKNOWN_TEXT: str = _(" A folder is deleted with everything in it, and what is in it was not counted, so how much that is isn't known.")
+ONE_FOLDER_UNKNOWN_TEXT: str = N_(" A folder is deleted with everything in it, and what is in it was not counted, so how much that is isn't known.")
 SOME_FOLDERS_UNKNOWN_TEXT: Plural = Plural(" A folder is deleted with everything in it, and what is in {count} of them was not counted, so how much that is isn't known.", " A folder is deleted with everything in it, and what is in {count} of them was not counted, so how much that is isn't known.")
-MASK_ALSO_TEXT: str = _(" A folder goes whole, so what the mask left out of this list goes with it.")
-CANNOT_UNDO_TEXT: str = _(" This can't be brought back. Go on?")
+MASK_ALSO_TEXT: str = N_(" A folder goes whole, so what the mask left out of this list goes with it.")
+CANNOT_UNDO_TEXT: str = N_(" This can't be brought back. Go on?")
 
 
 def delete_warning(rows: list[Row], on_a_server: bool = True, a_mask_is_on: bool = False) -> str:
@@ -515,9 +516,9 @@ def delete_warning(rows: list[Row], on_a_server: bool = True, a_mask_is_on: bool
     counted = [row.size for row in folders if row.size is not None]
     inside = sum(count.files for count in counted)
     unknown = len(folders) - len(counted)
-    there_word = THERE_SERVER if on_a_server else THERE_FOLDER
-    sides = {there_word if row.action == Action.DELETE_THERE else HERE for row in deletes}
-    side = sides.pop() if len(sides) == 1 else BOTH_SIDES_SERVER_TEXT if on_a_server else BOTH_SIDES_FOLDER_TEXT
+    there_word = _(THERE_SERVER) if on_a_server else _(THERE_FOLDER)
+    sides = {there_word if row.action == Action.DELETE_THERE else _(HERE) for row in deletes}
+    side = sides.pop() if len(sides) == 1 else _(BOTH_SIDES_SERVER_TEXT) if on_a_server else _(BOTH_SIDES_FOLDER_TEXT)
     if files:
         text = DELETE_FILES_TEXT.of(len(files)).format(count=len(files), side=side)
         if folders:
@@ -528,12 +529,12 @@ def delete_warning(rows: list[Row], on_a_server: bool = True, a_mask_is_on: bool
         if counted and not unknown:
             text += (INSIDE_AT_LEAST_TEXT if any(not count.complete for count in counted) else INSIDE_KNOWN_TEXT).of(inside).format(count=inside)
         elif unknown:
-            text += ONE_FOLDER_UNKNOWN_TEXT if len(folders) == 1 else SOME_FOLDERS_UNKNOWN_TEXT.of(unknown).format(count=unknown)
+            text += _(ONE_FOLDER_UNKNOWN_TEXT) if len(folders) == 1 else SOME_FOLDERS_UNKNOWN_TEXT.of(unknown).format(count=unknown)
         else:
-            text += FOLDER_GOES_WHOLE_TEXT
+            text += _(FOLDER_GOES_WHOLE_TEXT)
         if a_mask_is_on:
-            text += MASK_ALSO_TEXT
-    return text + CANNOT_UNDO_TEXT
+            text += _(MASK_ALSO_TEXT)
+    return text + _(CANNOT_UNDO_TEXT)
 
 
 def empty_folders_left_out(rows: list[Row], options: Options) -> list[Row]:

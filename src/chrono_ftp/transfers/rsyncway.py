@@ -27,12 +27,13 @@ from chrono_ftp.core.transferoptions import RESUME_OFF
 from chrono_ftp.transfers.filebyfile import durable
 from chrono_ftp.transfers.job import Job, Meter, Stopped
 from chrono_ftp.transfers.options import Action
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "rsyncway.py 0.0.60"
+__version__ = "rsyncway.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: Each file of trusted hosts given to rsync's ssh stands between quotes, and a name ssh cannot be told at all leaves
 #          the rsync way unused rather than checking a key against less (FW-02, OR-19)
@@ -69,8 +70,8 @@ LOGIN_FAILED_STATUSES: frozenset[int] = frozenset({12, 255})  # rsync could not 
 READ_SIZE: int = 4096
 STALL_SECONDS: int = 60
 POLL_SECONDS: float = 0.2
-DROPPED_TEXT: str = _("The connection broke off during the transfer. Nothing arrived under a wrong name; the next try starts from the beginning.")
-DROPPED_KEPT_TEXT: str = _("The connection broke off during the transfer. Nothing arrived under a wrong name; what arrived is kept, so the next try continues from there.")
+DROPPED_TEXT: str = N_("The connection broke off during the transfer. Nothing arrived under a wrong name; the next try starts from the beginning.")
+DROPPED_KEPT_TEXT: str = N_("The connection broke off during the transfer. Nothing arrived under a wrong name; what arrived is kept, so the next try continues from there.")
 SENT_MARK: bytes = b"chrono-ftp-sent:"  # rsync names each file it sent on a line of its own that starts so
 ESCAPE_PATTERN: re.Pattern[bytes] = re.compile(rb"\\#([0-7]{3})")  # how rsync writes a byte it can't show in a name
 TOKEN_LENGTH: int = 8
@@ -231,7 +232,7 @@ def _with_rsync(job: Job, limit: Limit, program: str, remote_shell: list[str] | 
         if status in LOGIN_FAILED_STATUSES:
             if not moved and not moved_now:
                 return None
-            raise ConnectionLost(DROPPED_TEXT if job.options.resume == RESUME_OFF else DROPPED_KEPT_TEXT)
+            raise ConnectionLost(_(DROPPED_TEXT) if job.options.resume == RESUME_OFF else _(DROPPED_KEPT_TEXT))
         if status != 0:
             raise RemoteActionFailed(errors.strip().splitlines()[-1] if errors.strip() else "The transfer did not finish.")
         moved = moved or moved_now

@@ -1,12 +1,14 @@
 """The language every text of Chrono FTP is shown in (D-112). The chosen language's translation is loaded once, the first time any text is
-asked for, which is when the first module with texts is imported: so every text, the named text constants of every module included,
-comes out in that one language, and a change of the setting takes effect at the next start.
+asked for. Every text constant is kept in US English (N_) and goes through _ where it is used, so a change of language (start) shows in
+every text asked for from then on; the window puts the texts it already shows into the new language itself (ui/languageswitch, D-115).
 
 The translations are gettext files, which PoEdit edits: `translations/chrono-ftp.pot` holds every text of the program in US English,
 the language the program is written in, and `translations/<code>.po` with its compiled `<code>.mo` is one language. US English needs no
 file. A language that has no file, or whose file can't be read, gives US English, calmly (OR-15)."""
 
 import gettext
+from collections.abc import Callable, Mapping
+from typing import override
 import json
 import re
 import struct
@@ -16,9 +18,11 @@ from pathlib import Path
 from chrono_ftp.core import platforms
 
 # --- Version ------------------------------------------------------------
-__version__ = "language.py 0.0.60"
+__version__ = "language.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text constant is kept in US English and translated where it is used (_ takes a Later too, translated() a table), and every
+#          text asked for is noted, so the language can change while the program runs (D-115)
 # v0.0.60: Initial: the chosen language read from the settings at the first text, its translation loaded, US English when there is
 #          none or it can't be read (D-112)
 
@@ -30,12 +34,35 @@ TRANSLATIONS_FOLDER: Path = Path(__file__).resolve().parent.parent / "translatio
 LANGUAGE_CODE: re.Pattern[str] = re.compile(r"[a-z]{2,3}(_[A-Za-z0-9]{2,8})?")  # nl, de, pt_BR: a code can never name a path
 
 _catalogue: gettext.NullTranslations | None = None
+_asked: set[str] = set()  # every text asked for in this run: what can be on screen, put in another language when it changes (D-115)
+_asked_plurals: set[tuple[str, str]] = set()
 _in_use: str = DEFAULT_LANGUAGE
 
 
-def _(text: str) -> str:
-    """The text in the chosen language."""
+class Later:
+    """A text put together from texts (a sum of texts, or a text with a field filled in by the program), made in the language in use
+    each time it is asked for, with _ (D-115)."""
+
+    def __init__(self, make: Callable[[], str]) -> None:
+        self.make: Callable[[], str] = make
+
+    @override
+    def __str__(self) -> str:
+        return self.make()
+
+
+def _(text: str | Later) -> str:
+    """The text in the language in use. A text constant is kept in US English (N_) and goes through here where it is used, so it
+    always comes in the language in use, also after the language changed (D-115)."""
+    if isinstance(text, Later):
+        return text.make()
+    _asked.add(text)
     return _loaded().gettext(text)
+
+
+def translated[K](texts: Mapping[K, str]) -> dict[K, str]:
+    """A table of texts kept in US English, in the language in use: for a list of choices made where it is shown (D-115)."""
+    return {key: _(text) for key, text in texts.items()}
 
 
 def N_(text: str) -> str:
@@ -47,6 +74,7 @@ def N_(text: str) -> str:
 def ngettext(one: str, many: str, count: int) -> str:
     """The sentence that goes with count, in the chosen language: a language decides itself how many forms it has and which count takes
     which, so a sentence with a number is never "1 files"."""
+    _asked_plurals.add((one, many))
     return _loaded().ngettext(one, many, count)
 
 
@@ -60,6 +88,16 @@ class Plural:
 
     def of(self, count: int) -> str:
         return ngettext(self.one, self.many, count)
+
+
+def asked() -> tuple[frozenset[str], frozenset[tuple[str, str]]]:
+    """Every text, and every sentence with a number, asked for in this run, in US English."""
+    return frozenset(_asked), frozenset(_asked_plurals)
+
+
+def catalogue() -> gettext.NullTranslations:
+    """The translation in use: US English is one that gives every text back as it is."""
+    return _loaded()
 
 
 def in_use() -> str:

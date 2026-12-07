@@ -5,12 +5,13 @@ from pathlib import Path
 from chrono_ftp.core import colours, platforms
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.engine.hold import hold_command
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, Later
 
 # --- Version ------------------------------------------------------------
-__version__ = "terminal.py 0.0.60"
+__version__ = "terminal.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: ssh runs under the program's own hold, so a login that fails leaves its window open with the reason (D-109)
 # v0.0.56: Windows opens a terminal too: ssh in a console window of its own, with no shell in between to quote the server command
@@ -31,12 +32,12 @@ TERMINAL_PROGRAM: str = SSH_PROGRAM if platforms.WINDOWS else KONSOLE
 # CREATE_NEW_CONSOLE. Chrono FTP has no console of its own on Windows, so ssh would have nowhere to show itself; the number is named
 # here because `subprocess` only has it on Windows, and this file is read on both computers (OR-17).
 NEW_CONSOLE: int = 0x00000010
-CANT_ENTER_TEXT: str = _("Chrono FTP: this folder could not be entered, so the terminal starts in your home folder:")
+CANT_ENTER_TEXT: str = N_("Chrono FTP: this folder could not be entered, so the terminal starts in your home folder:")
 # What a person can act on: which program this computer has not. Naming it is the one thing they can do something about (OR-22).
-NO_TERMINAL_TEXT: str = (
-    _("There is no {program} on this computer, and Chrono FTP opens the terminal with it. The OpenSSH Client of Windows brings it.").format(program=SSH_PROGRAM)
+NO_TERMINAL_TEXT: Later = (
+    Later(lambda: _("There is no {program} on this computer, and Chrono FTP opens the terminal with it. The OpenSSH Client of Windows brings it.").format(program=SSH_PROGRAM)
     if platforms.WINDOWS
-    else _("There is no {program} on this computer, which is the terminal Chrono FTP opens.").format(program=KONSOLE)
+    else _("There is no {program} on this computer, which is the terminal Chrono FTP opens.").format(program=KONSOLE))
 )
 
 
@@ -86,4 +87,4 @@ def shell_start(folder: str) -> str:
     if not folder:
         return 'exec "$SHELL" -l'
     quoted = shlex.quote(folder)
-    return f"cd {quoted} || echo {shlex.quote(CANT_ENTER_TEXT)} {quoted}; exec \"$SHELL\" -l"
+    return f"cd {quoted} || echo {shlex.quote(_(CANT_ENTER_TEXT))} {quoted}; exec \"$SHELL\" -l"

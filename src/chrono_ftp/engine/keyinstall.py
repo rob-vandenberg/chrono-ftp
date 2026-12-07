@@ -12,12 +12,13 @@ from chrono_ftp.connections.base import RemoteConnection, joined
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.errors import LocalActionFailed, RemoteActionFailed
 from chrono_ftp.engine.rights import mode_number
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "keyinstall.py 0.0.60"
+__version__ = "keyinstall.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.37: Initial: a public key read and checked, and added to authorized_keys only when it is not there yet; .ssh made with 700 and
 #          authorized_keys with 600, and rights that others could write put right (D-062); a comment with letters beyond ASCII is kept;
@@ -31,19 +32,19 @@ FILE_RIGHTS: int = 0o600
 OTHERS_WRITE: int = 0o022  # the SSH server refuses a key file or folder that the group or others can write to
 MOST_KEY_BYTES: int = 64 * 1024  # a public key is a line; a bigger file is something else
 STANDARD_KEYS: tuple[str, ...] = ("id_ed25519.pub", "id_ecdsa.pub", "id_rsa.pub")
-PRIVATE_TEXT: str = _("This is a private key. Please choose the public key: the file of the same name that ends in .pub.")
-NOT_A_KEY_TEXT: str = _("This file holds no public key that Chrono FTP can read.")
-TOO_BIG_TEXT: str = _("This file is too large to be a public key.")
-NOT_READ_TEXT: str = _("The key file could not be read: {reason}.")
-SSH_IS_A_FILE_TEXT: str = _("There is a file called .ssh in your home folder on the server, where a folder is needed, so the key was not added.")
-KEYS_IS_A_FOLDER_TEXT: str = _("There is a folder called authorized_keys in .ssh on the server, where a file is needed, so the key was not added.")
-MADE_FOLDER_TEXT: str = _("Made the folder .ssh in your home folder, which only you can open.")
-FOLDER_PUT_RIGHT_TEXT: str = _("Others could write to your .ssh folder, which the SSH server does not accept; now only you can.")
-MADE_FILE_TEXT: str = _("Made the file .ssh/authorized_keys with your key; only you can read and change it.")
-ADDED_TEXT: str = _("Added your key to .ssh/authorized_keys.")
-ALREADY_TEXT: str = _("Your key is in .ssh/authorized_keys already, so nothing was added.")
-TEMPORARY_TEXT: str = _("This computer could not make the temporary copy it needs ({reason}), so the key was not added.")
-FILE_PUT_RIGHT_TEXT: str = _("Others could write to .ssh/authorized_keys, which the SSH server does not accept; now only you can.")
+PRIVATE_TEXT: str = N_("This is a private key. Please choose the public key: the file of the same name that ends in .pub.")
+NOT_A_KEY_TEXT: str = N_("This file holds no public key that Chrono FTP can read.")
+TOO_BIG_TEXT: str = N_("This file is too large to be a public key.")
+NOT_READ_TEXT: str = N_("The key file could not be read: {reason}.")
+SSH_IS_A_FILE_TEXT: str = N_("There is a file called .ssh in your home folder on the server, where a folder is needed, so the key was not added.")
+KEYS_IS_A_FOLDER_TEXT: str = N_("There is a folder called authorized_keys in .ssh on the server, where a file is needed, so the key was not added.")
+MADE_FOLDER_TEXT: str = N_("Made the folder .ssh in your home folder, which only you can open.")
+FOLDER_PUT_RIGHT_TEXT: str = N_("Others could write to your .ssh folder, which the SSH server does not accept; now only you can.")
+MADE_FILE_TEXT: str = N_("Made the file .ssh/authorized_keys with your key; only you can read and change it.")
+ADDED_TEXT: str = N_("Added your key to .ssh/authorized_keys.")
+ALREADY_TEXT: str = N_("Your key is in .ssh/authorized_keys already, so nothing was added.")
+TEMPORARY_TEXT: str = N_("This computer could not make the temporary copy it needs ({reason}), so the key was not added.")
+FILE_PUT_RIGHT_TEXT: str = N_("Others could write to .ssh/authorized_keys, which the SSH server does not accept; now only you can.")
 
 
 @dataclass(frozen=True)
@@ -59,19 +60,19 @@ def read_public_key(path: str) -> PublicKey:
         with Path(path).open("rb") as file:
             data = file.read(MOST_KEY_BYTES + 1)
     except OSError as error:
-        raise LocalActionFailed(NOT_READ_TEXT.format(reason=error.strerror or error)) from error
+        raise LocalActionFailed(_(NOT_READ_TEXT).format(reason=error.strerror or error)) from error
     if len(data) > MOST_KEY_BYTES:
-        raise LocalActionFailed(TOO_BIG_TEXT)
+        raise LocalActionFailed(_(TOO_BIG_TEXT))
     if b"PRIVATE KEY" in data:
-        raise LocalActionFailed(PRIVATE_TEXT)
+        raise LocalActionFailed(_(PRIVATE_TEXT))
     try:
         key = asyncssh.import_public_key(data)
         line = key.export_public_key("openssh").decode("utf-8").strip()  # a comment may hold any letter, such as rob@mäc
     except (asyncssh.KeyImportError, ValueError, UnicodeDecodeError) as error:
-        raise LocalActionFailed(NOT_A_KEY_TEXT) from error
+        raise LocalActionFailed(_(NOT_A_KEY_TEXT)) from error
     fields = line.split()
     if len(fields) < 2 or "\n" in line:
-        raise LocalActionFailed(NOT_A_KEY_TEXT)
+        raise LocalActionFailed(_(NOT_A_KEY_TEXT))
     comment = key.get_comment() or ""
     return PublicKey(line, fields[1], comment)
 
@@ -109,11 +110,11 @@ def install_key(connection: RemoteConnection, key: PublicKey) -> list[str]:
     if found is None:
         connection.make_folder(folder)
         connection.set_rights(folder, format(FOLDER_RIGHTS, "04o"))
-        done.append(MADE_FOLDER_TEXT)
+        done.append(_(MADE_FOLDER_TEXT))
     elif not found.is_folder:
-        raise RemoteActionFailed(SSH_IS_A_FILE_TEXT)
+        raise RemoteActionFailed(_(SSH_IS_A_FILE_TEXT))
     elif _only_mine(connection, folder, found.permissions, FOLDER_RIGHTS):
-        done.append(FOLDER_PUT_RIGHT_TEXT)
+        done.append(_(FOLDER_PUT_RIGHT_TEXT))
     keys_file = joined(folder, KEYS_FILE)
     existing = connection.details_or_refusal(keys_file)
     try:
@@ -123,21 +124,21 @@ def install_key(connection: RemoteConnection, key: PublicKey) -> list[str]:
                 Path(here).write_text(key.line + "\n", encoding="utf-8")
                 connection.upload(here, keys_file, _none, exclusive=True)
                 connection.set_rights(keys_file, format(FILE_RIGHTS, "04o"))
-                done.append(MADE_FILE_TEXT)
+                done.append(_(MADE_FILE_TEXT))
                 return done
             if existing.is_folder:
-                raise RemoteActionFailed(KEYS_IS_A_FOLDER_TEXT)
+                raise RemoteActionFailed(_(KEYS_IS_A_FOLDER_TEXT))
             connection.download(keys_file, here, _none)
             content = Path(here).read_bytes()
             if holds_key(content, key):
-                done.append(ALREADY_TEXT)
+                done.append(_(ALREADY_TEXT))
             else:
                 addition = os.path.join(temporary, "addition")
                 Path(addition).write_text(("\n" if content and not content.endswith(b"\n") else "") + key.line + "\n", encoding="utf-8")
                 connection.upload(addition, keys_file, _none, append=True)  # one append: the keys that are there stay as they are
-                done.append(ADDED_TEXT)
+                done.append(_(ADDED_TEXT))
     except OSError as error:  # this computer's temporary folder (a full or closed disk); the server's steps raise their own errors
-        raise LocalActionFailed(TEMPORARY_TEXT.format(reason=error.strerror or error)) from error
+        raise LocalActionFailed(_(TEMPORARY_TEXT).format(reason=error.strerror or error)) from error
     if _only_mine(connection, keys_file, existing.permissions, FILE_RIGHTS):
-        done.append(FILE_PUT_RIGHT_TEXT)
+        done.append(_(FILE_PUT_RIGHT_TEXT))
     return done

@@ -7,12 +7,13 @@ from pathlib import PurePath
 
 from chrono_ftp.config.settings import BYTES, KILOBYTES, SHORT
 from chrono_ftp.connections.base import RemoteEntry, shown_name
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "listing.py 0.0.60"
+__version__ = "listing.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.40: Initial: type-ahead matching (FG-01), the extension of a name (FG-02), size formats (FG-06), natural sort (FG-08), the
 #          selection totals (FG-13), clipboard lines (FG-11), the parent folders of a path (FG-16), the folders of the history (FG-10);
@@ -20,7 +21,7 @@ __version__ = "listing.py 0.0.60"
 #          server gave no size
 
 KILOBYTE: int = 1024
-AT_LEAST_TEXT: str = _("at least")  # a size the server did not tell is not counted
+AT_LEAST_TEXT: str = N_("at least")  # a size the server did not tell is not counted
 HISTORY_SHOWN: int = 10  # the folders the drop-down of Back or Forward lists (FG-10)
 _DIGITS = re.compile(r"(\d+)")
 
@@ -105,7 +106,7 @@ def _files_size(entries: list[RemoteEntry], style: str) -> str:
     """The size of the files; "at least" where the server gave no size for one of them, so the line never claims what it can't know."""
     files = [entry for entry in entries if not entry.is_folder]
     text = size_text(sum(max(entry.size, 0) for entry in files if entry.size_known), style)
-    return text if all(entry.size_known for entry in files) else f"{AT_LEAST_TEXT} {text}"
+    return text if all(entry.size_known for entry in files) else f"{_(AT_LEAST_TEXT)} {text}"
 
 
 def quoted(text: str) -> str:

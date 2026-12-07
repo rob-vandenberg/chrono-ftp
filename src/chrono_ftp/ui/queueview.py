@@ -11,13 +11,14 @@ from chrono_ftp.ui import icons
 from chrono_ftp.ui.afterqueue import CHOICE_TIPS, CHOICES, NOT_POSSIBLE_TIPS, STAY, WHEN_DONE_TIP
 from chrono_ftp.ui.filelist import size_text
 from chrono_ftp.ui.plaintext import box_text
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import follow_row_height, scaled, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "queueview.py 0.0.61"
+__version__ = "queueview.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.13: Queue control (FC-02 to FC-04): buttons with hover texts for resume, pause, move up and down, run now, retry, speed limit,
@@ -36,58 +37,58 @@ __version__ = "queueview.py 0.0.61"
 # v0.0.6: Names that are not valid UTF-8 are shown readable
 # v0.0.5: Initial: the transfers with their progress (D-014)
 
-COLUMNS: tuple[str, ...] = (_("Name"), _("Direction"), _("Way"), _("State"), _("Progress"), _("Time left"), _("Speed"), _("Speed limit"))
+COLUMNS: tuple[str, ...] = (N_("Name"), N_("Direction"), N_("Way"), N_("State"), N_("Progress"), N_("Time left"), N_("Speed"), N_("Speed limit"))
 SPEED_COLUMN: int = 6
 LIMIT_COLUMN: int = 7
 HELD_TEXTS: dict[str, tuple[str, str]] = {  # why an item still waits, and its hover text (OR-23)
-    HELD_PLACE: (_("Waits for the same place"), _("Another transfer works in the same place; this item starts as soon as that one has ended.")),
-    HELD_ROOM: (_("Waits for a free connection"), _("The server takes no more connections at the moment; this item starts as soon as another transfer to it has ended.")),
-    HELD_NEXT: (_("Runs next"), _("This item starts as soon as a running transfer has ended.")),
+    HELD_PLACE: (N_("Waits for the same place"), N_("Another transfer works in the same place; this item starts as soon as that one has ended.")),
+    HELD_ROOM: (N_("Waits for a free connection"), N_("The server takes no more connections at the moment; this item starts as soon as another transfer to it has ended.")),
+    HELD_NEXT: (N_("Runs next"), N_("This item starts as soon as a running transfer has ended.")),
 }
-AT_ONCE_TEXT: str = _("Transfers at once")  # one name for the setting, here and in Settings (OR-20)
-AT_ONCE_TIP: str = _("How many transfers run at the same time. Fewer lets the running ones finish first; more starts waiting items at once.")
-PAUSING_TEXT: str = _("Pausing")
-STOPPING_TEXT: str = _("Stopping")
-FAILED_HINT: str = _("Retry tries it again and continues where it can; Delete removes it from the queue.")
-OWN_LIMIT_HINT: str = _("This item's own speed limit. Without one, it shares the speed limit of the status bar with the other running items.")
-NO_LIMIT_TEXT: str = _("None")
-LIMIT_TITLE: str = _("Speed Limit")
-QUEUE_LIMIT_TEXT: str = _("Use the speed limit of the status bar")
+AT_ONCE_TEXT: str = N_("Transfers at once")  # one name for the setting, here and in Settings (OR-20)
+AT_ONCE_TIP: str = N_("How many transfers run at the same time. Fewer lets the running ones finish first; more starts waiting items at once.")
+PAUSING_TEXT: str = N_("Pausing")
+STOPPING_TEXT: str = N_("Stopping")
+FAILED_HINT: str = N_("Retry tries it again and continues where it can; Delete removes it from the queue.")
+OWN_LIMIT_HINT: str = N_("This item's own speed limit. Without one, it shares the speed limit of the status bar with the other running items.")
+NO_LIMIT_TEXT: str = N_("None")
+LIMIT_TITLE: str = N_("Speed Limit")
+QUEUE_LIMIT_TEXT: str = N_("Use the speed limit of the status bar")
 HIGHEST_LIMIT: int = 1_000_000
-START_TEXT: str = _("Start items by themselves")
-START_TIP: str = _("When this is off, a new item waits in the queue, paused, until you start it with Resume")
-WHEN_DONE_TEXT: str = _("When done")
-CLOSED_TAB_TEXT: str = _("Its tab is closed, so it can't go on.")
-NOT_CONNECTED_TAB_TEXT: str = _("Its tab is not connected. Reconnect it first.")
-STOP_ALL_TEXT: str = _("Stop every transfer that runs, waits or is paused")
+START_TEXT: str = N_("Start items by themselves")
+START_TIP: str = N_("When this is off, a new item waits in the queue, paused, until you start it with Resume")
+WHEN_DONE_TEXT: str = N_("When done")
+CLOSED_TAB_TEXT: str = N_("Its tab is closed, so it can't go on.")
+NOT_CONNECTED_TAB_TEXT: str = N_("Its tab is not connected. Reconnect it first.")
+STOP_ALL_TEXT: str = N_("Stop every transfer that runs, waits or is paused")
 ICON_SIZE: int = 18
 QUEUE_ACTIONS: tuple[tuple[str, str, str, str, bool], ...] = (  # name, text, icon, hover text, text beside the icon
-    ("resume", _("Resume"), "media-playback-start", _("Start or continue the selected items"), False),
-    ("pause", _("Pause"), "media-playback-pause", _("Pause the selected items; what arrived is kept, so Resume continues from there"), False),
-    ("stop", _("Stop"), "process-stop", _("Stop the selected items; Retry queues them again"), False),
-    ("move_up", _("Move Up"), "arrow-up", _("Move the selected items one place up among the items that wait"), False),
-    ("move_down", _("Move Down"), "arrow-down", _("Move the selected items one place down among the items that wait"), False),
-    ("run_now", _("Run Now"), "media-skip-forward", _("Run the selected item next, before the other items that wait"), False),
-    ("retry", _("Retry"), "view-refresh", _("Queue the selected stopped or failed items again; they continue where they can"), False),
-    ("limit", _("Speed Limit"), "speedometer", _("Set a speed limit for the selected items; it holds at once, also while they run"), False),
-    ("delete", _("Delete"), "edit-delete", _("Remove the selected items from the queue (Del); a running item is stopped first"), False),
-    ("stop_all", _("Stop All"), "process-stop", STOP_ALL_TEXT, True),
-    ("pause_all", _("Pause All"), "media-playback-pause", _("Pause every item that waits or runs"), True),
-    ("resume_all", _("Resume All"), "media-playback-start", _("Start or continue every paused item"), True),
-    ("clear_finished", _("Clear Finished"), "edit-clear-history", _("Remove every finished, stopped and failed item from the queue"), True),
+    ("resume", N_("Resume"), "media-playback-start", N_("Start or continue the selected items"), False),
+    ("pause", N_("Pause"), "media-playback-pause", N_("Pause the selected items; what arrived is kept, so Resume continues from there"), False),
+    ("stop", N_("Stop"), "process-stop", N_("Stop the selected items; Retry queues them again"), False),
+    ("move_up", N_("Move Up"), "arrow-up", N_("Move the selected items one place up among the items that wait"), False),
+    ("move_down", N_("Move Down"), "arrow-down", N_("Move the selected items one place down among the items that wait"), False),
+    ("run_now", N_("Run Now"), "media-skip-forward", N_("Run the selected item next, before the other items that wait"), False),
+    ("retry", N_("Retry"), "view-refresh", N_("Queue the selected stopped or failed items again; they continue where they can"), False),
+    ("limit", N_("Speed Limit"), "speedometer", N_("Set a speed limit for the selected items; it holds at once, also while they run"), False),
+    ("delete", N_("Delete"), "edit-delete", N_("Remove the selected items from the queue (Del); a running item is stopped first"), False),
+    ("stop_all", N_("Stop All"), "process-stop", STOP_ALL_TEXT, True),
+    ("pause_all", N_("Pause All"), "media-playback-pause", N_("Pause every item that waits or runs"), True),
+    ("resume_all", N_("Resume All"), "media-playback-start", N_("Start or continue every paused item"), True),
+    ("clear_finished", N_("Clear Finished"), "edit-clear-history", N_("Remove every finished, stopped and failed item from the queue"), True),
 )
 DIRECTION_COLUMN: int = 1
 STATE_COLUMN: int = 3
 PROGRESS_COLUMN: int = 4
 CELL_PADDING: int = 24  # the cell's own margins around its text
-LONGEST_DIRECTION: str = _("Download, then delete the source")
-WAITING_TEXT: str = _("Waiting for your answer")
+LONGEST_DIRECTION: str = N_("Download, then delete the source")
+WAITING_TEXT: str = N_("Waiting for your answer")
 HEIGHT: int = 130  # until the person drags it
 LOWEST_HEIGHT: int = 70
-TITLE: str = _("Transfers")
+TITLE: str = N_("Transfers")
 MINUTE: int = 60
 HOUR: int = 3600
-PIN_TEXT: str = _("Keep this list on the screen when no transfer is running")
+PIN_TEXT: str = N_("Keep this list on the screen when no transfer is running")
 
 
 def time_text(seconds: float | None) -> str:
@@ -108,15 +109,15 @@ def direction_text(job: Job) -> str:
 
 def state_text(job: Job) -> str:
     if job.waiting_for_answer:
-        return WAITING_TEXT
+        return _(WAITING_TEXT)
     if job.state == State.RUNNING and job.delete_asked:
-        return STOPPING_TEXT
+        return _(STOPPING_TEXT)
     if job.state == State.RUNNING and job.after_stop == State.PAUSED:
-        return PAUSING_TEXT
+        return _(PAUSING_TEXT)
     if job.state == State.PAUSED:
         return job.state.value
     if job.state == State.WAITING and job.held in HELD_TEXTS:
-        return HELD_TEXTS[job.held][0]
+        return _(HELD_TEXTS[job.held][0])
     return shown_name(job.message) or job.state.value
 
 
@@ -131,21 +132,21 @@ def limit_text(job: Job) -> str:
     """The item's own speed limit; empty where the one of the status bar holds."""
     if job.limit is None:
         return ""
-    return NO_LIMIT_TEXT if job.limit == 0 else f"{job.limit} KB/s"
+    return _(NO_LIMIT_TEXT) if job.limit == 0 else f"{job.limit} KB/s"
 
 
 class QueueView(QTableWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(0, len(COLUMNS), parent)
-        self.setHorizontalHeaderLabels(list(COLUMNS))
+        self.setHorizontalHeaderLabels([_(column) for column in COLUMNS])
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.verticalHeader().hide()
         follow_row_height(self)  # a table takes its rows' height from its row header (D-113)
         self.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         metrics = self.fontMetrics()
-        state_texts = (WAITING_TEXT, *(text for text, _tip in HELD_TEXTS.values()))
-        for column, texts in ((DIRECTION_COLUMN, (LONGEST_DIRECTION,)), (STATE_COLUMN, state_texts)):
+        state_texts = (_(WAITING_TEXT), *(_(text) for text, _tip in HELD_TEXTS.values()))
+        for column, texts in ((DIRECTION_COLUMN, (_(LONGEST_DIRECTION),)), (STATE_COLUMN, state_texts)):
             self.setColumnWidth(column, max(metrics.horizontalAdvance(text) for text in texts) + CELL_PADDING)  # the texts it shows fit; longer ones are in the hover text
         self.jobs: list[Job] = []
 
@@ -168,11 +169,11 @@ class QueueView(QTableWidget):
             item = QTableWidgetItem(text)
             tip = box_text(text) if text else ""  # the whole text, also where the column is narrower
             if column == STATE_COLUMN and job.state == State.FAILED:
-                tip = box_text(f"{text}\n\n{FAILED_HINT}")
+                tip = box_text(f"{text}\n\n{_(FAILED_HINT)}")
             elif column == STATE_COLUMN and job.state == State.WAITING and job.held in HELD_TEXTS:
-                tip = HELD_TEXTS[job.held][1]
+                tip = _(HELD_TEXTS[job.held][1])
             elif column == LIMIT_COLUMN and text:
-                tip = OWN_LIMIT_HINT
+                tip = _(OWN_LIMIT_HINT)
             item.setToolTip(tip)
             self.setItem(row, column, item)
         bar = self.cellWidget(row, PROGRESS_COLUMN)
@@ -230,7 +231,7 @@ class WhenDoneBox(QComboBox):
         for value, text in CHOICES:
             self.addItem(text, value)
             self.setItemData(self.count() - 1, CHOICE_TIPS[value], Qt.ItemDataRole.ToolTipRole)
-        self.setToolTip(WHEN_DONE_TIP)
+        self.setToolTip(_(WHEN_DONE_TIP))
         self.possible: Callable[[str], bool] = lambda _action: True
         self._last: int = 0
         self._correcting: bool = False
@@ -293,12 +294,12 @@ class LimitDialog(QDialog):
 
     def __init__(self, limit: int | None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(LIMIT_TITLE)
-        self.follow_queue = QCheckBox(QUEUE_LIMIT_TEXT)
+        self.setWindowTitle(_(LIMIT_TITLE))
+        self.follow_queue = QCheckBox(_(QUEUE_LIMIT_TEXT))
         self.follow_queue.setChecked(limit is None)
         self.speed = QSpinBox()
         self.speed.setRange(0, HIGHEST_LIMIT)
-        self.speed.setSpecialValueText(NO_LIMIT_TEXT)
+        self.speed.setSpecialValueText(_(NO_LIMIT_TEXT))
         self.speed.setSuffix(" KB/s")
         self.speed.setValue(limit or 0)
         self.speed.setEnabled(limit is not None)
@@ -330,13 +331,13 @@ class QueuePanel(QWidget):
         self.pin.setIcon(icons.icon("window-pin"))
         self.pin.setCheckable(True)
         self.pin.setAutoRaise(True)
-        self.pin.setToolTip(PIN_TEXT)
+        self.pin.setToolTip(_(PIN_TEXT))
         self.bar = QToolBar()
         self.bar.setIconSize(QSize(ICON_SIZE, ICON_SIZE))
         self.actions_by_name: dict[str, QAction] = {}
         for name, text, icon_name, tip, with_text in QUEUE_ACTIONS:
-            action = QAction(icons.icon(icon_name), text, self)
-            action.setToolTip(tip)
+            action = QAction(icons.icon(icon_name), _(text), self)
+            action.setToolTip(_(tip))
             self.bar.addAction(action)
             button = self.bar.widgetForAction(action)
             if with_text and isinstance(button, QToolButton):
@@ -348,21 +349,21 @@ class QueuePanel(QWidget):
             if name == "limit":
                 self.bar.addSeparator()
             self.actions_by_name[name] = action
-        self.start_by_themselves = QCheckBox(START_TEXT)
-        self.start_by_themselves.setToolTip(START_TIP)
+        self.start_by_themselves = QCheckBox(_(START_TEXT))
+        self.start_by_themselves.setToolTip(_(START_TIP))
         self.at_once = QSpinBox()
         self.at_once.setRange(FEWEST_AT_ONCE, MOST_AT_ONCE)
-        self.at_once.setToolTip(AT_ONCE_TIP)
-        at_once_label = QLabel(AT_ONCE_TEXT)
-        at_once_label.setToolTip(AT_ONCE_TIP)
+        self.at_once.setToolTip(_(AT_ONCE_TIP))
+        at_once_label = QLabel(_(AT_ONCE_TEXT))
+        at_once_label.setToolTip(_(AT_ONCE_TIP))
         at_once_label.setBuddy(self.at_once)
         self.when_done = WhenDoneBox()
-        when_label = QLabel(WHEN_DONE_TEXT)
-        when_label.setToolTip(WHEN_DONE_TIP)
+        when_label = QLabel(_(WHEN_DONE_TEXT))
+        when_label.setToolTip(_(WHEN_DONE_TIP))
         view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(QLabel(TITLE))
+        row.addWidget(QLabel(_(TITLE)))
         row.addWidget(self.bar, 1)
         row.addWidget(self.start_by_themselves)
         row.addWidget(at_once_label)

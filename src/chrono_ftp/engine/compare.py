@@ -10,16 +10,17 @@ from chrono_ftp.transfers.queue import PART_SUFFIX
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "compare.py 0.0.60"
+__version__ = "compare.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: The checksum step: files of the same size with other dates are compared by their checksums on both sides, through the best
 #          way the connection offers, so it also works without a shell where the server computes checksums (FE-01, D-027); review
 #          round 1: a note on the way reaches the caller
 # v0.0.6: Initial: what differs between a local and a remote folder, by size and date, so it works on every connection
 
-UNREADABLE_TEXT: str = _("This folder on this computer can't be read.")
+UNREADABLE_TEXT: str = N_("This folder on this computer can't be read.")
 DATE_MARGIN_SECONDS: float = 2.0  # some servers keep dates in steps of two seconds
 
 
@@ -65,7 +66,7 @@ def compare_folders(connection: RemoteConnection, local_folder: str, remote_fold
     told, never taken for empty, or all that is in it would look one-sided."""
     read = localfiles.read_folder(local_folder)
     if read is None:
-        raise LocalActionFailed(UNREADABLE_TEXT)
+        raise LocalActionFailed(_(UNREADABLE_TEXT))
     here = {entry.name: entry for entry in read if not entry.name.endswith(OUR_SUFFIXES)}
     there = {entry.name: entry for entry in connection.list_folder(remote_folder) if not entry.name.endswith(OUR_SUFFIXES)}
     found: list[Found] = []

@@ -16,7 +16,10 @@ then attached to the GitHub release of that version (section 5). Chrono FTP runs
 computer builds its own, on a computer of that kind: the Linux packages are not made on Windows, nor the setup on Linux.
 
 The user downloads one file, installs it, and has a working program with a menu entry. Nothing else needs to be
-installed: each package carries its own Python 3.14, Qt (PySide6 6.12) and Chrono FTP.
+installed: each package carries its own Python 3.14, Qt (PySide6 6.12), Chrono FTP and its font, Noto Sans (Regular, Bold,
+Mono; licence OFL, `src/chrono_ftp/ui/resources/fonts/OFL.txt`, also in `/usr/share/doc/chrono-ftp/` of the Linux
+packages). `packaging/extend/package-check.sh` checks in every test container of `build.sh` that the fonts and their
+licence are in the installed package (D-114).
 
 How: **Nuitka** compiles the program into a folder with everything it needs (`--mode=standalone`). On Linux **nFPM**
 packs that folder into the `.deb` and the `.rpm`; on Windows **Inno Setup 6** packs it into the setup, with a Start menu

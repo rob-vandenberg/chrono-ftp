@@ -7,6 +7,7 @@ from typing import override
 from PySide6.QtCore import QByteArray, QPoint
 from PySide6.QtWidgets import QDialog, QMenu
 
+from chrono_ftp.core.language import _
 from chrono_ftp.config import settings as saved_settings
 from chrono_ftp.config.bookmarks import LOCAL, REMOTE
 from chrono_ftp.config.settings import remember_mask
@@ -14,13 +15,16 @@ from chrono_ftp.ui.filelist import FileList
 from chrono_ftp.ui.maskdialog import FILTER, MaskDialog
 from chrono_ftp.ui.menus import open_menu
 from chrono_ftp.ui.queueview import LOWEST_HEIGHT
+from chrono_ftp.ui import windowkinds
 from chrono_ftp.ui.settingsdialog import SettingsDialog
-from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, CONNECTION_LIST_SIZE, HIGHEST_QUEUE_HEIGHT, LOCAL_MENU, REMOTE_MENU, SETTINGS_NOT_KEPT_TEXT, WindowBase
+from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, HIGHEST_QUEUE_HEIGHT, LOCAL_MENU, REMOTE_MENU, SETTINGS_NOT_KEPT_TEXT, WindowBase
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlayout.py 0.0.63"
+__version__ = "windowlayout.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every other window's size and place are kept in window.json with the main window's, the connections window's too; texts looked
+#          up where they are shown (D-114, D-115)
 # v0.0.63: Every setting takes effect the moment it is changed in the settings window; anything but OK puts them all back
 # v0.0.61: The settings window shows the theme, the UI scaling and the row height at once; anything but OK puts the kept ones back (D-113)
 # v0.0.50: OK in the Settings window changes only what that window shows, so no setting it does not show is lost
@@ -73,6 +77,7 @@ class LayoutPart(WindowBase):
         }
         state = saved_settings.load_window()
         self.saved_sizes = state
+        windowkinds.load(state)  # every other window's size and place (D-114)
         for name, text in state.items():
             if name in restorers:
                 restorers[name](QByteArray.fromBase64(text.encode("ascii", "replace")))  # a damaged value is refused by Qt and changes nothing
@@ -91,12 +96,10 @@ class LayoutPart(WindowBase):
         state["queue_height"] = str(height)
         state["queue_pinned"] = "yes" if self.queue_panel.pin.isChecked() else "no"
         if self.connection_list is not None:
-            state[CONNECTION_LIST_SIZE] = bytes(self.connection_list.saveGeometry().toBase64().data()).decode("ascii")
             state[CONNECTION_LIST_PARTS] = bytes(self.connection_list.parts.saveState().toBase64().data()).decode("ascii")
-        else:
-            for name in (CONNECTION_LIST_SIZE, CONNECTION_LIST_PARTS):
-                if name in self.saved_sizes:
-                    state[name] = self.saved_sizes[name]  # not opened this time: what it had stays
+        elif CONNECTION_LIST_PARTS in self.saved_sizes:
+            state[CONNECTION_LIST_PARTS] = self.saved_sizes[CONNECTION_LIST_PARTS]  # not opened this time: what it had stays
+        state.update(windowkinds.saved())  # the size and place of every other window, the connections window too (D-114)
         try:
             saved_settings.save_window(state)
         except OSError:
@@ -136,7 +139,7 @@ class LayoutPart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT))
 
     def _try_out_settings(self, dialog: SettingsDialog) -> None:
         """A setting changed in the settings window takes effect at once; it is written only on OK."""
@@ -172,4 +175,4 @@ class LayoutPart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT))

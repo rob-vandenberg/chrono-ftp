@@ -4,12 +4,13 @@ import shlex
 
 from chrono_ftp.connections.base import OLD_SUFFIX, NO_COPY_TEXT, NO_HARD_LINKS_TEXT, NO_LINKS_TEXT, Capabilities, RemoteConnection, RemoteEntry, joined, own_name, parent_of, safe_name
 from chrono_ftp.core.errors import ConnectionLost, NameTaken, RemoteActionFailed
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "commands.py 0.0.60"
+__version__ = "commands.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: Review round 3: every step of a replacing copy says in plain words what failed and that what the person had is untouched,
 #          and a copy cut short earlier says where their own file is and what to do with it
@@ -25,24 +26,24 @@ __version__ = "commands.py 0.0.60"
 #          written gets its owner's rights back before it is removed, and one that remains is said
 # v0.0.5: Initial: what runs on the server: one command, every path through shlex.quote (D-012, D-015, OR-5, OR-19)
 
-TARGET_EXISTS_TEXT: str = _("There is already something with this name there.")
-NO_STAR_TEXT: str = _("With several files the name needs a *, which stands for each file's own name.")
-NOT_A_COPY_NAME_TEXT: str = _("This pattern gives {name}, which can't be a name: a name can't hold a slash.")
-SAME_PLACE_TEXT: str = _("A copy can't take the place of its original: please give another folder or name.")
-FOLDERS_NEED_SHELL_TEXT: str = _("Without a shell this server copies single files only, not folders.")
-NO_COPY_ON_FTP_TEXT: str = _("This FTP server can't copy on itself (it offers no SITE CPFR and CPTO). You can download and upload instead.")
-NO_LINKS_ON_FTP_TEXT: str = _("FTP can't make links. An SFTP connection to this server can.")
-HALF_COPY_REMAINS_TEXT: str = _("An unfinished copy remains at {path}; you can delete it.")
+TARGET_EXISTS_TEXT: str = N_("There is already something with this name there.")
+NO_STAR_TEXT: str = N_("With several files the name needs a *, which stands for each file's own name.")
+NOT_A_COPY_NAME_TEXT: str = N_("This pattern gives {name}, which can't be a name: a name can't hold a slash.")
+SAME_PLACE_TEXT: str = N_("A copy can't take the place of its original: please give another folder or name.")
+FOLDERS_NEED_SHELL_TEXT: str = N_("Without a shell this server copies single files only, not folders.")
+NO_COPY_ON_FTP_TEXT: str = N_("This FTP server can't copy on itself (it offers no SITE CPFR and CPTO). You can download and upload instead.")
+NO_LINKS_ON_FTP_TEXT: str = N_("FTP can't make links. An SFTP connection to this server can.")
+HALF_COPY_REMAINS_TEXT: str = N_("An unfinished copy remains at {path}; you can delete it.")
 NEW_SUFFIX: str = ".chrono-ftp-new"  # a copy that is to replace something carries this name until it is whole (FI-03, G-2)
-BUSY_NEW_TEXT: str = _("The name {path}, which Chrono FTP needs while it makes this copy, is taken. Remove it and try again.")
-BUSY_OLD_TEXT: str = _("An earlier copy of {name} did not finish. Your own {name} is still here, under the name {path}: rename it back to {name}, or remove it, and try again. Nothing of it was lost.")
-NOT_MOVED_ASIDE_TEXT: str = _("{path} could not be moved out of the way, so nothing was copied over it: what you had is untouched.")
-NOT_IN_PLACE_TEXT: str = _("The copy could not be put in the place of {path}, so nothing was copied over it: what you had is back where it was, untouched.")
-BOTH_FAILED_TEXT: str = _("The copy could not be put in the place of {path}, and what you had could not be put back either. Nothing of it is lost: it is here under the name {aside}.")
-OLD_STAYS_TEXT: str = _("The copy is in place. What was there could not be removed and stays next to it as {path}.")
+BUSY_NEW_TEXT: str = N_("The name {path}, which Chrono FTP needs while it makes this copy, is taken. Remove it and try again.")
+BUSY_OLD_TEXT: str = N_("An earlier copy of {name} did not finish. Your own {name} is still here, under the name {path}: rename it back to {name}, or remove it, and try again. Nothing of it was lost.")
+NOT_MOVED_ASIDE_TEXT: str = N_("{path} could not be moved out of the way, so nothing was copied over it: what you had is untouched.")
+NOT_IN_PLACE_TEXT: str = N_("The copy could not be put in the place of {path}, so nothing was copied over it: what you had is back where it was, untouched.")
+BOTH_FAILED_TEXT: str = N_("The copy could not be put in the place of {path}, and what you had could not be put back either. Nothing of it is lost: it is here under the name {aside}.")
+OLD_STAYS_TEXT: str = N_("The copy is in place. What was there could not be removed and stays next to it as {path}.")
 LINK_NEW_SUFFIX: str = ".chrono-ftp-link"
 LINK_OLD_SUFFIX: str = ".chrono-ftp-old-link"
-OLD_LINK_LEFT_TEXT: str = _("The link leads to its new target now. Its old version, {name}, could not be removed: {reason}")
+OLD_LINK_LEFT_TEXT: str = N_("The link leads to its new target now. Its old version, {name}, could not be removed: {reason}")
 MODE_PATTERN: re.Pattern[str] = re.compile(r"[0-7]{3,4}|[ugoa]*[-+=][rwxXst]+(,[ugoa]*[-+=][rwxXst]+)*")
 
 
@@ -101,7 +102,7 @@ def move_command(source: str, target: str) -> str:
 def without_overwriting(target: str, command: str) -> str:
     """The command runs only when the target is free: nothing is replaced without the person seeing it."""
     quoted = shlex.quote(target)  # -e alone is false for a link that leads nowhere: such a link has the name all the same
-    return f"if [ -e {quoted} ] || [ -L {quoted} ]; then echo {shlex.quote(TARGET_EXISTS_TEXT)} >&2; exit 1; fi; {command}"
+    return f"if [ -e {quoted} ] || [ -L {quoted} ]; then echo {shlex.quote(_(TARGET_EXISTS_TEXT))} >&2; exit 1; fi; {command}"
 
 
 def search_command(folder: str, pattern: str) -> str:
@@ -149,27 +150,27 @@ def why_no_copy(capabilities: Capabilities, chosen: list[RemoteEntry], on_ftp: b
     if can_copy(capabilities):
         return ""
     if not capabilities.server_copy:
-        return NO_COPY_ON_FTP_TEXT if on_ftp else NO_COPY_TEXT
+        return _(NO_COPY_ON_FTP_TEXT) if on_ftp else _(NO_COPY_TEXT)
     if any(entry.is_folder for entry in chosen):
-        return FOLDERS_NEED_SHELL_TEXT
+        return _(FOLDERS_NEED_SHELL_TEXT)
     return ""
 
 
 def why_no_link(capabilities: Capabilities, on_ftp: bool) -> str:
     if on_ftp:
-        return NO_LINKS_ON_FTP_TEXT
-    return "" if capabilities.symlinks else NO_LINKS_TEXT
+        return _(NO_LINKS_ON_FTP_TEXT)
+    return "" if capabilities.symlinks else _(NO_LINKS_TEXT)
 
 
 def copy_names(pattern: str, names: list[str]) -> list[str]:
     """The name of each copy: * stands for the file's own name, so *.bak gives a.txt.bak and old-* gives old-a.txt; a pattern without *
     is the name itself, for one file only. A name that can't be one is refused with its reason."""
     if "*" not in pattern and len(names) != 1:
-        raise RemoteActionFailed(NO_STAR_TEXT)
+        raise RemoteActionFailed(_(NO_STAR_TEXT))
     made = [pattern.replace("*", name) for name in names]
     for name in made:
         if not safe_name(name):
-            raise RemoteActionFailed(NOT_A_COPY_NAME_TEXT.format(name=name))
+            raise RemoteActionFailed(_(NOT_A_COPY_NAME_TEXT).format(name=name))
     return made
 
 
@@ -181,13 +182,13 @@ def replace_command(source: str, target: str) -> str:
     fresh, aside = target + NEW_SUFFIX, target + OLD_SUFFIX
     quoted, new, old = shlex.quote(target), shlex.quote(fresh), shlex.quote(aside)
     name = target.rsplit("/", 1)[-1] or target
-    busy_new = f"if [ -e {new} ] || [ -L {new} ]; then echo {shlex.quote(BUSY_NEW_TEXT.format(path=fresh))} >&2; exit 1; fi"
-    busy_old = f"if [ -e {old} ] || [ -L {old} ]; then echo {shlex.quote(BUSY_OLD_TEXT.format(name=name, path=aside))} >&2; exit 1; fi"  # an earlier copy was cut short: the person is told where their own is
+    busy_new = f"if [ -e {new} ] || [ -L {new} ]; then echo {shlex.quote(_(BUSY_NEW_TEXT).format(path=fresh))} >&2; exit 1; fi"
+    busy_old = f"if [ -e {old} ] || [ -L {old} ]; then echo {shlex.quote(_(BUSY_OLD_TEXT).format(name=name, path=aside))} >&2; exit 1; fi"  # an earlier copy was cut short: the person is told where their own is
     made = f"{copy_command(source, fresh)} || {{ {half_copy_removal(fresh)}; exit 1; }}"  # only our own copy is ever removed
-    set_aside = f"mv -- {quoted} {old} || {{ {half_copy_removal(fresh)}; echo {shlex.quote(NOT_MOVED_ASIDE_TEXT.format(path=target))} >&2; exit 1; }}"
-    put_back = f"if mv -- {old} {quoted} 2>/dev/null; then echo {shlex.quote(NOT_IN_PLACE_TEXT.format(path=target))}; else echo {shlex.quote(BOTH_FAILED_TEXT.format(path=target, aside=aside))}; fi >&2"
+    set_aside = f"mv -- {quoted} {old} || {{ {half_copy_removal(fresh)}; echo {shlex.quote(_(NOT_MOVED_ASIDE_TEXT).format(path=target))} >&2; exit 1; }}"
+    put_back = f"if mv -- {old} {quoted} 2>/dev/null; then echo {shlex.quote(_(NOT_IN_PLACE_TEXT).format(path=target))}; else echo {shlex.quote(_(BOTH_FAILED_TEXT).format(path=target, aside=aside))}; fi >&2"
     in_place = f"mv -- {new} {quoted} || {{ {put_back}; {half_copy_removal(fresh)}; exit 1; }}"
-    tidy = f"rm -rf -- {old} 2>/dev/null || {{ chmod -R u+rwx -- {old} 2>/dev/null; rm -rf -- {old} 2>/dev/null || echo {shlex.quote(OLD_STAYS_TEXT.format(path=aside))}; }}"
+    tidy = f"rm -rf -- {old} 2>/dev/null || {{ chmod -R u+rwx -- {old} 2>/dev/null; rm -rf -- {old} 2>/dev/null || echo {shlex.quote(_(OLD_STAYS_TEXT).format(path=aside))}; }}"
     return f"{busy_new}; {busy_old}; {made}; {set_aside}; {in_place}; {tidy}"
 
 
@@ -197,7 +198,7 @@ def copy_on_server(connection: RemoteConnection, source: str, target: str, repla
     which never removes what was there before the new copy is whole (FI-03, G-2). Returns what the person should know about what was
     left behind; empty when nothing was."""
     if source == target:
-        raise RemoteActionFailed(SAME_PLACE_TEXT)
+        raise RemoteActionFailed(_(SAME_PLACE_TEXT))
     if can_copy(connection.capabilities):
         if replace:
             return run_checked(connection, replace_command(source, target)).strip()
@@ -212,13 +213,13 @@ def half_copy_removal(target: str) -> str:
     folder that can't be written (cp -a keeps its rights) is first given back its owner's rights, never through a link; what still
     can't be removed is said calmly."""
     quoted = shlex.quote(target)
-    remains = shlex.quote(HALF_COPY_REMAINS_TEXT.format(path=target))
+    remains = shlex.quote(_(HALF_COPY_REMAINS_TEXT).format(path=target))
     return f"{{ [ -L {quoted} ] || chmod -R u+rwx -- {quoted} 2>/dev/null; rm -rf -- {quoted} || echo {remains} >&2; }}"
 
 
 def make_link(connection: RemoteConnection, target: str, path: str, hard: bool) -> None:
     if hard and not connection.capabilities.hardlinks:
-        raise RemoteActionFailed(NO_HARD_LINKS_TEXT)
+        raise RemoteActionFailed(_(NO_HARD_LINKS_TEXT))
     connection.make_link(target, path, hard)
 
 
@@ -244,7 +245,7 @@ def change_link(connection: RemoteConnection, path: str, target: str) -> None:
             return
         aside = joined(folder, own_name(name, f".{secrets.token_hex(4)}{LINK_OLD_SUFFIX}"))
         if connection.name_taken(aside):
-            raise NameTaken(TARGET_EXISTS_TEXT)
+            raise NameTaken(_(TARGET_EXISTS_TEXT))
         connection.rename(path, aside)
         try:
             connection.rename(fresh, path)
@@ -259,7 +260,7 @@ def change_link(connection: RemoteConnection, path: str, target: str) -> None:
     except ConnectionLost:
         raise
     except RemoteActionFailed as error:
-        raise RemoteActionFailed(OLD_LINK_LEFT_TEXT.format(name=aside.rsplit("/", 1)[-1], reason=error)) from error
+        raise RemoteActionFailed(_(OLD_LINK_LEFT_TEXT).format(name=aside.rsplit("/", 1)[-1], reason=error)) from error
 
 
 def _quietly_delete(connection: RemoteConnection, path: str) -> None:

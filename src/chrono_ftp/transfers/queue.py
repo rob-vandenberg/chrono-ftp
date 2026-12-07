@@ -21,12 +21,13 @@ from chrono_ftp.transfers.conversion import chooses_items
 from chrono_ftp.transfers.rsyncway import PARTIAL_FOLDER, drop_own_partials, is_partial_folder, partial_folder_of, remove_arrived_sources, rsync_possible, with_rsync
 from chrono_ftp.transfers.sidework import SideJob, run_side_job
 from chrono_ftp.transfers.schedule import AT_ONCE, FEWEST_AT_ONCE, HELD_NEXT, HELD_PLACE, HELD_ROOM, MOST_AT_ONCE, Server, in_the_way, server_of, share
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "queue.py 0.0.60"
+__version__ = "queue.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.43: An item can be side work instead of a transfer: the deletes, moves, dates and local copies of Apply in the Synchronize
 #          window run through the queue like any other item (FF-10)
@@ -87,8 +88,8 @@ LINE: tuple[State, ...] = (State.WAITING, State.PAUSED)  # the jobs that are sti
 ENDED: tuple[State, ...] = (State.DONE, State.FAILED, State.STOPPED)
 KINDS_MARK: str = "//"  # between the folders and the rest in find's answer: no path find writes can be this
 KEEPALIVE_SECONDS: float = 20.0  # while a question waits: under the idle limit of the servers that have the shortest
-CHANGED_ASIDE_TEXT: str = _("{name} changed on the server just before it was replaced, so that version was kept as {kept}, next to the new one.")
-DATES_TEXT: str = _("The server kept its own date for {count} of these items.")
+CHANGED_ASIDE_TEXT: str = N_("{name} changed on the server just before it was replaced, so that version was kept as {kept}, next to the new one.")
+DATES_TEXT: str = N_("The server kept its own date for {count} of these items.")
 NOTES: dict[str, Plural] = {  # what a transfer that went well has to tell, for one and for more (OR-23)
     "unknown_dates": Plural("{count} item was left as it was: its date is unknown, so it can't be told which is newer.", "{count} items were left as they were: their date is unknown, so it can't be told which is newer."),
     "kept_changed": Plural("{count} original stayed where it was, because it changed while it was sent; the copy that arrived is whole.", "{count} originals stayed where they were, because they changed while they were sent; the copies that arrived are whole."),
@@ -938,7 +939,7 @@ class TransferQueue:
         except ChronoFtpError as error:
             state, message = State.FAILED, str(error)
         except OSError as error:  # this computer's own problem, in its words, never a bare system message
-            state, message = State.FAILED, (LOCAL_READ_TEXT if job.upload else LOCAL_WRITE_TEXT).format(reason=error.strerror or str(error))
+            state, message = State.FAILED, (_(LOCAL_READ_TEXT) if job.upload else _(LOCAL_WRITE_TEXT)).format(reason=error.strerror or str(error))
         except Exception as error:  # one job may never end the queue of all tabs
             state, message = State.FAILED, str(error) or _("The transfer did not finish.")
         self._talking.pop(id(job), None)
@@ -1156,12 +1157,12 @@ class TransferQueue:
     def _note(self, job: Job, ways: list[FileWay], rsync_kept: dict[str, int]) -> None:
         """What the person should know of a transfer that went well: in the queue, reassuring, never alarming (OR-23)."""
         dates = sum(way.dates_not_kept for way in ways)
-        notes = [DATES_TEXT.format(count=dates)] if dates else []
+        notes = [_(DATES_TEXT).format(count=dates)] if dates else []
         for name in NOTES:
             count = sum(getattr(way, name, 0) for way in ways) + rsync_kept.get(name, 0)  # "appeared" is counted by rsync only
             if count:
                 notes.append(note_text(name, count))
-        notes += [CHANGED_ASIDE_TEXT.format(name=readable(name), kept=readable(kept)) for way in ways for name, kept in way.changed_aside]
+        notes += [_(CHANGED_ASIDE_TEXT).format(name=readable(name), kept=readable(kept)) for way in ways for name, kept in way.changed_aside]
         if notes:
             job.message = " ".join(["Done.", *notes])
 

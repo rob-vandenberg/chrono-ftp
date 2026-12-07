@@ -6,6 +6,8 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+
+from chrono_ftp.core.language import _
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialog, QMessageBox
 from pytestqt.qtbot import QtBot
@@ -22,9 +24,10 @@ from tests.ui.test_ui_sessions import connected, ssh_settings, trust_server, win
 __all__ = ["window"]  # the fixture, used by name
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_addresses.py 0.0.57"
+__version__ = "test_ui_addresses.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A text put together from texts is read with _, as the program reads it (D-115)
 # v0.0.57: An address shown whole may be broken over lines to fit the box, as with a wider font
 # v0.0.47: Review round 10: the line about no user name with an @ in the folder, and the help line (FJ-11)
 # v0.0.47: Review round 9: what the window has read from the address stands under the field, and Open is greyed with its reason while
@@ -109,7 +112,7 @@ def test_the_window_shows_what_it_has_read_from_the_address_while_the_person_typ
     dialog.field.setText("sftp://user:12/ss@server/x")
     assert dialog.said.text().splitlines() == [UNDERSTOOD_HEADING, "Server: user", "Port: 12", "User name: none", "Folder: /ss@server/x", NO_USER_WITH_AT_SAID]
     assert dialog.open_button.isEnabled()  # it is a proper address, and the window says what it will open
-    assert "%2F" in ASK_TEXT and "%40" not in ASK_TEXT  # an @ in a folder needs no writing out, so nothing asks for it
+    assert "%2F" in _(ASK_TEXT) and "%40" not in _(ASK_TEXT)  # an @ in a folder needs no writing out, so nothing asks for it
     dialog.field.setText("sftp://anna:secret@shop.example.com:2222/var/log")
     assert dialog.said.text().splitlines()[1:4] == ["Server: shop.example.com", "Port: 2222", "User name: anna"]
     assert PASSWORD_SAID in dialog.said.text() and "secret" not in dialog.said.text().replace(PASSWORD_SAID, "")
@@ -118,7 +121,7 @@ def test_the_window_shows_what_it_has_read_from_the_address_while_the_person_typ
 def test_open_is_greyed_with_its_reason_while_the_address_cannot_be_read(qtbot: QtBot) -> None:
     dialog = dialog_with(qtbot, "sftp://h:nothing/x")
     assert not dialog.open_button.isEnabled()
-    assert dialog.open_button.toolTip() == PORT_PROBLEM and dialog.said.text() == PORT_PROBLEM
+    assert dialog.open_button.toolTip() == _(PORT_PROBLEM) and dialog.said.text() == _(PORT_PROBLEM)
     dialog.field.setText("sftp://h:22/x")
     assert dialog.open_button.isEnabled() and not dialog.open_button.toolTip()
 

@@ -25,12 +25,13 @@ from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.ui.propertiesdialog import Abilities, Change, PropertiesDialog
 from chrono_ftp.ui.session import Session, may_keep, no_progress
 from chrono_ftp.ui.windowbase import NOT_A_NAME_TEXT, WINDOW_TITLE, WindowBase
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, Later
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowproperties.py 0.0.60"
+__version__ = "windowproperties.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: The local link window asks what a hard link cannot point at, and says why a symbolic link is not being made (FW-04)
 # v0.0.47: The password changed on the server is kept here only where this tab's details may be kept at all, which a tab opened from an
@@ -46,53 +47,53 @@ __version__ = "windowproperties.py 0.0.60"
 #          the window's thread; this computer's users and groups are read on a thread of its own; review round 5: without a shell and
 #          with unknown rights the window asks for a complete rights value; review round 6: as root no current password is asked
 
-ON_FTP_OWNER_TEXT: str = _("FTP can't change the owner or group of a file.")
-NO_SHELL_OWNER_TEXT: str = _("Changing the owner or group needs a shell on the server.")
-NOT_ROOT_TEXT: str = _("Only root can give a file to another user.")
-NOT_MINE_TEXT: str = _("Only the owner of a file, or root, can change its group.")
-NO_RIGHTS_TEXT: str = _("This server can't change rights.")
-INSIDE_NEEDS_SHELL_TEXT: str = _("Changing everything inside needs a shell on the server: then it is one command there.")
-LINK_SELECTED_TEXT: str = _("A link is selected: a change would go through it to what it leads to. Select the file or folder itself.")
-RIGHTS_LEFT_TEXT: str = _("These kept their rights, the others were changed:\n{lines}")
-RIGHTS_REFUSED_LINE: str = _("{name}: {reason}")
-RIGHTS_UNKNOWN_TEXT: str = _("the server did not tell its rights")
-NAMES_FALLBACK_TEXT: str = _("The server did not tell its users and groups ({reason}); the names seen in this folder are offered.")
-LOCAL_REFUSED_TEXT: str = _("These could not be changed:\n{lines}")
-LOCAL_INSIDE_TEXT: str = _("This changes {what} of everything inside {names} on this computer. Go ahead?")
-RUN_ON_SERVER_TEXT: str = _("This will run on the server:\n\n{lines}\n\nGo ahead?")
-COPY_NAME_TEXT: str = _("Name of the copy, in the same folder")
-NEW_FILE_TITLE: str = _("New file")
-NEW_FILE_LABEL: str = _("Name of the new file")
-KEY_TITLE: str = _("Install My Public Key")
-KEY_FILTER: str = _("Public keys (*.pub);;All files (*)")
-KEY_DONE_TEXT: str = _("Your public key {comment}is on {login} now.\n\n{steps}\n\nThe connection can log in with the matching private key: choose it as the key file of the connection.")
-KEY_ON_FTP_TEXT: str = _("A key logs in over SSH. This is an FTP connection: an SFTP connection to this server can install it.")
-PASSWORD_ON_FTP_TEXT: str = _("The password is changed over SSH with a shell.")
-PASSWORD_NO_SHELL_TEXT: str = _("Changing the password needs a shell and passwd on the server.")
-PASSWORD_DONE_TEXT: str = _("The password of {login} was changed. The new one is kept in your password store.")
-PASSWORD_DONE_NOT_KEPT_TEXT: str = _("The password of {login} was changed. Your password store could not be reached, so please type the new one at the next login.")
-PASSWORD_REFUSED_TEXT: str = _("The server did not change the password; the old one still works. It said:\n\n{said}")
-NOT_LIVE_TEXT: str = _("The connection is not live. Reconnect first.")
-NO_FILE_MANAGER_TEXT: str = _("There is no {program} on this computer, which opens a folder in the file manager.").format(program=localfiles.FILE_MANAGER)
-MORE_LISTED_TEXT: str = _("\n… and {count} more")
+ON_FTP_OWNER_TEXT: str = N_("FTP can't change the owner or group of a file.")
+NO_SHELL_OWNER_TEXT: str = N_("Changing the owner or group needs a shell on the server.")
+NOT_ROOT_TEXT: str = N_("Only root can give a file to another user.")
+NOT_MINE_TEXT: str = N_("Only the owner of a file, or root, can change its group.")
+NO_RIGHTS_TEXT: str = N_("This server can't change rights.")
+INSIDE_NEEDS_SHELL_TEXT: str = N_("Changing everything inside needs a shell on the server: then it is one command there.")
+LINK_SELECTED_TEXT: str = N_("A link is selected: a change would go through it to what it leads to. Select the file or folder itself.")
+RIGHTS_LEFT_TEXT: str = N_("These kept their rights, the others were changed:\n{lines}")
+RIGHTS_REFUSED_LINE: str = N_("{name}: {reason}")
+RIGHTS_UNKNOWN_TEXT: str = N_("the server did not tell its rights")
+NAMES_FALLBACK_TEXT: str = N_("The server did not tell its users and groups ({reason}); the names seen in this folder are offered.")
+LOCAL_REFUSED_TEXT: str = N_("These could not be changed:\n{lines}")
+LOCAL_INSIDE_TEXT: str = N_("This changes {what} of everything inside {names} on this computer. Go ahead?")
+RUN_ON_SERVER_TEXT: str = N_("This will run on the server:\n\n{lines}\n\nGo ahead?")
+COPY_NAME_TEXT: str = N_("Name of the copy, in the same folder")
+NEW_FILE_TITLE: str = N_("New file")
+NEW_FILE_LABEL: str = N_("Name of the new file")
+KEY_TITLE: str = N_("Install My Public Key")
+KEY_FILTER: str = N_("Public keys (*.pub);;All files (*)")
+KEY_DONE_TEXT: str = N_("Your public key {comment}is on {login} now.\n\n{steps}\n\nThe connection can log in with the matching private key: choose it as the key file of the connection.")
+KEY_ON_FTP_TEXT: str = N_("A key logs in over SSH. This is an FTP connection: an SFTP connection to this server can install it.")
+PASSWORD_ON_FTP_TEXT: str = N_("The password is changed over SSH with a shell.")
+PASSWORD_NO_SHELL_TEXT: str = N_("Changing the password needs a shell and passwd on the server.")
+PASSWORD_DONE_TEXT: str = N_("The password of {login} was changed. The new one is kept in your password store.")
+PASSWORD_DONE_NOT_KEPT_TEXT: str = N_("The password of {login} was changed. Your password store could not be reached, so please type the new one at the next login.")
+PASSWORD_REFUSED_TEXT: str = N_("The server did not change the password; the old one still works. It said:\n\n{said}")
+NOT_LIVE_TEXT: str = N_("The connection is not live. Reconnect first.")
+NO_FILE_MANAGER_TEXT: Later = Later(lambda: _("There is no {program} on this computer, which opens a folder in the file manager.").format(program=localfiles.FILE_MANAGER))
+MORE_LISTED_TEXT: str = N_("\n… and {count} more")
 INSIDE_WHAT_TEXTS: dict[tuple[bool, bool, bool], str] = {  # (owner, group, rights) changed inside folders: each a whole phrase to translate
-    (True, True, True): _("the owner, the group and the rights"),
-    (True, True, False): _("the owner and the group"),
-    (True, False, True): _("the owner and the rights"),
-    (False, True, True): _("the group and the rights"),
-    (True, False, False): _("the owner"),
-    (False, True, False): _("the group"),
-    (False, False, True): _("the rights"),
-    (False, False, False): _("the rights"),
+    (True, True, True): N_("the owner, the group and the rights"),
+    (True, True, False): N_("the owner and the group"),
+    (True, False, True): N_("the owner and the rights"),
+    (False, True, True): N_("the group and the rights"),
+    (True, False, False): N_("the owner"),
+    (False, True, False): N_("the group"),
+    (False, False, True): N_("the rights"),
+    (False, False, False): N_("the rights"),
 }
-COPY_REFUSED_LINE: str = _("{name}: {reason}")
-COPY_NONE_TEXT: str = _("nothing")
-COPY_SUMMARY_TEXT: str = _("Copied to {folder}: {copied}.\n\nNot copied, the others went on:\n{refused}")
-LOST_NOTHING_CHANGED_TEXT: str = _("The connection was lost meanwhile, so nothing was changed. Reconnect and try again.")
-TAB_CLOSED_NOTHING_CHANGED_TEXT: str = _("Its tab was closed meanwhile, so nothing was changed.")
-READING_NAMES_TEXT: str = _("Reading the users and groups of the server…")
-TEMPORARY_TEXT: str = _("This computer could not make a temporary file for it ({reason}), so nothing was made on the server.")
-FILE_MANAGER_FAILED_TEXT: str = _("The file manager could not be started: {reason}.")
+COPY_REFUSED_LINE: str = N_("{name}: {reason}")
+COPY_NONE_TEXT: str = N_("nothing")
+COPY_SUMMARY_TEXT: str = N_("Copied to {folder}: {copied}.\n\nNot copied, the others went on:\n{refused}")
+LOST_NOTHING_CHANGED_TEXT: str = N_("The connection was lost meanwhile, so nothing was changed. Reconnect and try again.")
+TAB_CLOSED_NOTHING_CHANGED_TEXT: str = N_("Its tab was closed meanwhile, so nothing was changed.")
+READING_NAMES_TEXT: str = N_("Reading the users and groups of the server…")
+TEMPORARY_TEXT: str = N_("This computer could not make a temporary file for it ({reason}), so nothing was made on the server.")
+FILE_MANAGER_FAILED_TEXT: str = N_("The file manager could not be started: {reason}.")
 MOST_LISTED: int = 12  # refusals shown in one message box; the rest are counted
 
 
@@ -115,7 +116,7 @@ class PropertiesPart(WindowBase):
             self.local_worker = Worker(self.bridge.deliver)
 
         def failed(error: Exception) -> None:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(str(error)))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(str(error)))
             self.local_side.refresh()
 
         self.local_worker.submit(work, done, failed)
@@ -127,9 +128,9 @@ class PropertiesPart(WindowBase):
         nothing would leave them guessing."""
         if session in self.sessions and session.alive and session.remote is not None:
             return True
-        text = f"{session.connection.name}: {LOST_NOTHING_CHANGED_TEXT if session in self.sessions else TAB_CLOSED_NOTHING_CHANGED_TEXT}"
+        text = f"{session.connection.name}: {_(LOST_NOTHING_CHANGED_TEXT) if session in self.sessions else _(TAB_CLOSED_NOTHING_CHANGED_TEXT)}"
         self.status.showMessage(text)
-        QMessageBox.information(self, WINDOW_TITLE, box_text(text))
+        QMessageBox.information(self, _(WINDOW_TITLE), box_text(text))
         return False
 
     def _ask_live(self, session: Session, work: Callable[[RemoteConnection], object], done: Callable[[object], None], refresh_after_failure: bool = False) -> None:
@@ -151,7 +152,7 @@ class PropertiesPart(WindowBase):
             if remote is None:
                 return
             self.properties_waiting = True
-            self.status.showMessage(READING_NAMES_TEXT)
+            self.status.showMessage(_(READING_NAMES_TEXT))
 
             def from_server(names: tuple[list[str], list[str]]) -> None:
                 self.properties_waiting = False
@@ -164,7 +165,7 @@ class PropertiesPart(WindowBase):
                 if isinstance(error, ConnectionLost):
                     self._failed(session, error)  # the tab goes grey and the person is told
                     return
-                self.status.showMessage(NAMES_FALLBACK_TEXT.format(reason=shown_name(str(error))))
+                self.status.showMessage(_(NAMES_FALLBACK_TEXT).format(reason=shown_name(str(error))))
                 self._remote_properties(session, folder, chosen, properties.names_seen(list(session.entries)), False)
 
             session.worker.submit(lambda: properties.server_names(remote), from_server, from_listing)
@@ -177,8 +178,8 @@ class PropertiesPart(WindowBase):
         link = any(entry.is_link for entry in chosen)
         owner = commands.can_change_owner(capabilities) and not link
         group = commands.can_change_group(capabilities) and not link
-        owner_why = LINK_SELECTED_TEXT if link else ON_FTP_OWNER_TEXT if on_ftp else NO_SHELL_OWNER_TEXT if not capabilities.shell else NOT_ROOT_TEXT
-        group_why = LINK_SELECTED_TEXT if link else ON_FTP_OWNER_TEXT if on_ftp else NO_SHELL_OWNER_TEXT
+        owner_why = _(LINK_SELECTED_TEXT) if link else _(ON_FTP_OWNER_TEXT) if on_ftp else _(NO_SHELL_OWNER_TEXT) if not capabilities.shell else _(NOT_ROOT_TEXT)
+        group_why = _(LINK_SELECTED_TEXT) if link else _(ON_FTP_OWNER_TEXT) if on_ftp else _(NO_SHELL_OWNER_TEXT)
         can_rights = (commands.can_change_mode(capabilities) or capabilities.rights) and not link
         return Abilities(
             owner=owner,
@@ -186,10 +187,10 @@ class PropertiesPart(WindowBase):
             group=group,
             group_why=group_why,
             rights=can_rights,
-            rights_why=LINK_SELECTED_TEXT if link else NO_RIGHTS_TEXT,
+            rights_why=_(LINK_SELECTED_TEXT) if link else _(NO_RIGHTS_TEXT),
             inside=capabilities.has("chmod") and not link,
             inside_shown=not on_ftp,
-            inside_why=LINK_SELECTED_TEXT if link else INSIDE_NEEDS_SHELL_TEXT,
+            inside_why=_(LINK_SELECTED_TEXT) if link else _(INSIDE_NEEDS_SHELL_TEXT),
             owners=tuple(names[0]),
             groups=tuple(names[1]),
             names_known=known and bool(names[0]) and bool(names[1]),
@@ -219,8 +220,8 @@ class PropertiesPart(WindowBase):
             if line:
                 lines.append(line)
         if lines:
-            text = RUN_ON_SERVER_TEXT.format(lines="\n".join(shown_name(line) for line in lines))  # OR-6: the exact command, first
-            if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
+            text = _(RUN_ON_SERVER_TEXT).format(lines="\n".join(shown_name(line) for line in lines))  # OR-6: the exact command, first
+            if QMessageBox.question(self, _(WINDOW_TITLE), box_text(text)) != QMessageBox.StandardButton.Yes:
                 return
         by_protocol = change.rights is not None and not through_shell
 
@@ -234,7 +235,7 @@ class PropertiesPart(WindowBase):
                 for entry, path in zip(chosen, paths, strict=True):
                     mode = rights.applied(rights.mode_number(entry.permissions), change.rights)
                     if mode is None:
-                        refused.append((entry.name, RIGHTS_UNKNOWN_TEXT))
+                        refused.append((entry.name, _(RIGHTS_UNKNOWN_TEXT)))
                         continue
                     try:
                         remote.set_rights(path, format(mode, "04o"))
@@ -247,9 +248,9 @@ class PropertiesPart(WindowBase):
         def done(refused: object) -> None:
             self._reload(session)
             if isinstance(refused, list) and refused:
-                lines_shown = [RIGHTS_REFUSED_LINE.format(name=fitting(shown_name(str(name)), self), reason=shown_name(str(reason))) for name, reason in refused[:MOST_LISTED]]
+                lines_shown = [_(RIGHTS_REFUSED_LINE).format(name=fitting(shown_name(str(name)), self), reason=shown_name(str(reason))) for name, reason in refused[:MOST_LISTED]]
                 more = len(refused) - len(lines_shown)
-                QMessageBox.information(self, WINDOW_TITLE, box_text(RIGHTS_LEFT_TEXT.format(lines="\n".join(lines_shown)) + (MORE_LISTED_TEXT.format(count=more) if more else "")))
+                QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(RIGHTS_LEFT_TEXT).format(lines="\n".join(lines_shown)) + (_(MORE_LISTED_TEXT).format(count=more) if more else "")))
 
         if not lines and not by_protocol:
             return
@@ -280,7 +281,7 @@ class PropertiesPart(WindowBase):
 
         def not_read(error: Exception) -> None:
             self.local_properties_waiting = False
-            QMessageBox.information(self, WINDOW_TITLE, box_text(str(error)))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(str(error)))
 
         if self.local_worker is None:
             self.local_worker = Worker(self.bridge.deliver)
@@ -292,13 +293,13 @@ class PropertiesPart(WindowBase):
         link = any(entry.is_link for entry in entries)
         abilities = Abilities(
             owner=may_owner and not link,
-            owner_why=LINK_SELECTED_TEXT if link else NOT_ROOT_TEXT,
+            owner_why=_(LINK_SELECTED_TEXT) if link else _(NOT_ROOT_TEXT),
             group=may_group and not link,
-            group_why=LINK_SELECTED_TEXT if link else NOT_MINE_TEXT,
+            group_why=_(LINK_SELECTED_TEXT) if link else _(NOT_MINE_TEXT),
             rights=not link,
-            rights_why=LINK_SELECTED_TEXT,
+            rights_why=_(LINK_SELECTED_TEXT),
             inside=not link,
-            inside_why=LINK_SELECTED_TEXT,
+            inside_why=_(LINK_SELECTED_TEXT),
             owners=tuple(users),
             groups=tuple(groups),
             names_known=True,
@@ -308,9 +309,9 @@ class PropertiesPart(WindowBase):
             return
         change = dialog.change()
         if change.inside:
-            what = INSIDE_WHAT_TEXTS[(bool(change.owner), bool(change.group), change.rights is not None or bool(change.folder_readers))]
+            what = _(INSIDE_WHAT_TEXTS[(bool(change.owner), bool(change.group), change.rights is not None or bool(change.folder_readers))])
             folders = ", ".join(fitting(shown_name(entry.name), self) for entry in entries if entry.is_folder)
-            if QMessageBox.question(self, WINDOW_TITLE, box_text(LOCAL_INSIDE_TEXT.format(what=what, names=folders))) != QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, _(WINDOW_TITLE), box_text(_(LOCAL_INSIDE_TEXT).format(what=what, names=folders))) != QMessageBox.StandardButton.Yes:
                 return
         paths = [os.path.join(folder, entry.name) for entry in entries]
 
@@ -322,8 +323,8 @@ class PropertiesPart(WindowBase):
             if isinstance(refused, list) and refused:
                 listed = [shown_name(str(line)) for line in refused[:MOST_LISTED]]
                 more = len(refused) - len(listed)
-                text = LOCAL_REFUSED_TEXT.format(lines="\n".join(listed)) + (MORE_LISTED_TEXT.format(count=more) if more else "")
-                QMessageBox.information(self, WINDOW_TITLE, box_text(text))
+                text = _(LOCAL_REFUSED_TEXT).format(lines="\n".join(listed)) + (_(MORE_LISTED_TEXT).format(count=more) if more else "")
+                QMessageBox.information(self, _(WINDOW_TITLE), box_text(text))
 
         self._on_this_computer_in_turn(work, done)
 
@@ -335,12 +336,12 @@ class PropertiesPart(WindowBase):
             return
         session, folder, _chosen = screen
         capabilities = session.capabilities
-        dialog = NewFolderDialog(capabilities.rights or commands.can_change_mode(capabilities), NO_RIGHTS_TEXT, self)
+        dialog = NewFolderDialog(capabilities.rights or commands.can_change_mode(capabilities), _(NO_RIGHTS_TEXT), self)
         if dialog.exec() != NewFolderDialog.DialogCode.Accepted.value:
             return
         name, chosen_rights = dialog.chosen()
         if not safe_name(name):
-            QMessageBox.information(self, _("New folder"), box_text(NOT_A_NAME_TEXT))
+            QMessageBox.information(self, _("New folder"), box_text(_(NOT_A_NAME_TEXT)))
             return
         path = joined(folder, name)
 
@@ -363,7 +364,7 @@ class PropertiesPart(WindowBase):
             if chosen_rights is not None:
                 localfiles.set_folder_rights(os.path.join(folder, name), chosen_rights)
         except LocalActionFailed as error:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(str(error)))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(str(error)))
         self.local_side.refresh()
 
     # --- a new empty file, opened in the editor (FM-07) -----------------------
@@ -373,14 +374,14 @@ class PropertiesPart(WindowBase):
         if screen is None:
             return
         session, folder, _chosen = screen
-        name = self._ask_text(NEW_FILE_TITLE, NEW_FILE_LABEL)
+        name = self._ask_text(_(NEW_FILE_TITLE), _(NEW_FILE_LABEL))
         if not name:
             return
         if not safe_name(name):
-            QMessageBox.information(self, NEW_FILE_TITLE, box_text(NOT_A_NAME_TEXT))
+            QMessageBox.information(self, _(NEW_FILE_TITLE), box_text(_(NOT_A_NAME_TEXT)))
             return
         if name in {entry.name for entry in session.entries}:
-            QMessageBox.information(self, NEW_FILE_TITLE, box_text(commands.TARGET_EXISTS_TEXT))
+            QMessageBox.information(self, _(NEW_FILE_TITLE), box_text(_(commands.TARGET_EXISTS_TEXT)))
             return
         path = joined(folder, name)
 
@@ -388,12 +389,12 @@ class PropertiesPart(WindowBase):
             try:
                 empty = tempfile.mkdtemp(prefix="chrono-ftp-new-")
             except OSError as error:
-                raise LocalActionFailed(TEMPORARY_TEXT.format(reason=error.strerror or error)) from error
+                raise LocalActionFailed(_(TEMPORARY_TEXT).format(reason=error.strerror or error)) from error
             try:
                 Path(empty, "empty").touch()
                 remote.upload(os.path.join(empty, "empty"), path, no_progress, exclusive=True)  # never onto a name that is taken
             except OSError as error:  # this computer's temporary folder: a full or closed disk
-                raise LocalActionFailed(TEMPORARY_TEXT.format(reason=error.strerror or error)) from error
+                raise LocalActionFailed(_(TEMPORARY_TEXT).format(reason=error.strerror or error)) from error
             finally:
                 shutil.rmtree(empty, ignore_errors=True)
 
@@ -404,13 +405,13 @@ class PropertiesPart(WindowBase):
         self._ask_live(session, work, made, refresh_after_failure=True)
 
     def new_local_file(self) -> None:
-        name = self._ask_text(NEW_FILE_TITLE, NEW_FILE_LABEL)
+        name = self._ask_text(_(NEW_FILE_TITLE), _(NEW_FILE_LABEL))
         if not name:
             return
         try:
             path = localfiles.make_file(self.local_side.folder, name)
         except LocalActionFailed as error:
-            QMessageBox.information(self, NEW_FILE_TITLE, box_text(str(error)))
+            QMessageBox.information(self, _(NEW_FILE_TITLE), box_text(str(error)))
             return
         self.local_side.refresh()
         self._open_local_file(path)
@@ -469,7 +470,7 @@ class PropertiesPart(WindowBase):
             else:
                 localfiles.make_link(folder, name, target, hard)
         except LocalActionFailed as error:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(str(error)))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(str(error)))
         self.local_side.refresh()
 
     # --- Duplicate and Copy to on the server (FM-06) --------------------------
@@ -481,11 +482,11 @@ class PropertiesPart(WindowBase):
         session, folder, chosen = screen
         if commands.why_no_copy(session.capabilities, chosen, session.connection.protocol == FTP):
             return
-        name = self._ask_text(_("Duplicate"), COPY_NAME_TEXT, shown_name(copy_name(chosen[0].name, chosen[0].is_folder)))
+        name = self._ask_text(_("Duplicate"), _(COPY_NAME_TEXT), shown_name(copy_name(chosen[0].name, chosen[0].is_folder)))
         if not name:
             return
         if not safe_name(name):
-            QMessageBox.information(self, _("Duplicate"), box_text(NOT_A_NAME_TEXT))
+            QMessageBox.information(self, _("Duplicate"), box_text(_(NOT_A_NAME_TEXT)))
             return
         source, target = joined(folder, chosen[0].name), joined(folder, name)
         self._ask_live(session, lambda remote: commands.copy_on_server(remote, source, target), self._then_refresh(session), refresh_after_failure=True)
@@ -528,9 +529,9 @@ class PropertiesPart(WindowBase):
             if not isinstance(result, tuple) or not result[1]:
                 return
             copied, refused = result
-            names = ", ".join(fitting(shown_name(str(name)), self) for name in copied) or COPY_NONE_TEXT
-            lines = [COPY_REFUSED_LINE.format(name=fitting(shown_name(name), self), reason=shown_name(reason)) for name, _separator, reason in (str(item).partition("\0") for item in refused)]
-            text = COPY_SUMMARY_TEXT.format(folder=fitting(shown_name(target_folder), self), copied=names, refused="\n".join(lines))
+            names = ", ".join(fitting(shown_name(str(name)), self) for name in copied) or _(COPY_NONE_TEXT)
+            lines = [_(COPY_REFUSED_LINE).format(name=fitting(shown_name(name), self), reason=shown_name(reason)) for name, _separator, reason in (str(item).partition("\0") for item in refused)]
+            text = _(COPY_SUMMARY_TEXT).format(folder=fitting(shown_name(target_folder), self), copied=names, refused="\n".join(lines))
             QMessageBox.information(self, _("Copy to"), box_text(text))
 
         self._ask_live(session, work, done, refresh_after_failure=True)
@@ -543,13 +544,13 @@ class PropertiesPart(WindowBase):
         if session is None or not session.alive or session.connection.protocol == FTP:
             return
         start = suggested_key_file(session.connection) or str(Path.home() / ".ssh")
-        path, _filter = QFileDialog.getOpenFileName(self, KEY_TITLE, start, KEY_FILTER)
+        path, _filter = QFileDialog.getOpenFileName(self, _(KEY_TITLE), start, _(KEY_FILTER))
         if not path:
             return
         try:
             key = read_public_key(path)
         except LocalActionFailed as error:
-            QMessageBox.information(self, KEY_TITLE, box_text(str(error)))
+            QMessageBox.information(self, _(KEY_TITLE), box_text(str(error)))
             return
         self._install(session, key)
 
@@ -559,7 +560,7 @@ class PropertiesPart(WindowBase):
         def done(steps: object) -> None:
             lines = "\n".join(str(step) for step in steps) if isinstance(steps, list) else ""
             comment = f"({shown_name(key.comment)}) " if key.comment else ""
-            QMessageBox.information(self, KEY_TITLE, box_text(KEY_DONE_TEXT.format(comment=comment, login=shown_name(login), steps=lines)))
+            QMessageBox.information(self, _(KEY_TITLE), box_text(_(KEY_DONE_TEXT).format(comment=comment, login=shown_name(login), steps=lines)))
 
         self._ask_live(session, lambda remote: install_key(remote, key), done)
 
@@ -578,12 +579,12 @@ class PropertiesPart(WindowBase):
             if not isinstance(answer, PasswordAnswer):
                 return
             if not answer.changed:
-                QMessageBox.information(self, WINDOW_TITLE, box_text(PASSWORD_REFUSED_TEXT.format(said=shown_name(answer.text))))
+                QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(PASSWORD_REFUSED_TEXT).format(said=shown_name(answer.text))))
                 return
-            text = PASSWORD_DONE_TEXT if self.new_password_kept(session, new) else PASSWORD_DONE_NOT_KEPT_TEXT
+            text = _(PASSWORD_DONE_TEXT) if self.new_password_kept(session, new) else _(PASSWORD_DONE_NOT_KEPT_TEXT)
             if session.password is not None:
                 session.password = new  # the next login of this tab uses the new one
-            QMessageBox.information(self, WINDOW_TITLE, box_text(text.format(login=shown_name(login))))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(text.format(login=shown_name(login))))
 
         self._ask_live(session, lambda remote: remote.change_password(old, new), done)
 
@@ -604,16 +605,16 @@ class PropertiesPart(WindowBase):
     def password_reason(self, session: Session) -> str:
         """Why the password can't be changed on this tab's connection; empty when it can."""
         if session.connection.protocol == FTP:
-            return PASSWORD_ON_FTP_TEXT
+            return _(PASSWORD_ON_FTP_TEXT)
         if not session.alive:
-            return NOT_LIVE_TEXT
-        return "" if session.capabilities.has("passwd") else PASSWORD_NO_SHELL_TEXT
+            return _(NOT_LIVE_TEXT)
+        return "" if session.capabilities.has("passwd") else _(PASSWORD_NO_SHELL_TEXT)
 
     @override
     def key_reason(self, session: Session) -> str:
         if session.connection.protocol == FTP:
-            return KEY_ON_FTP_TEXT
-        return "" if session.alive else NOT_LIVE_TEXT
+            return _(KEY_ON_FTP_TEXT)
+        return "" if session.alive else _(NOT_LIVE_TEXT)
 
     # --- the file manager on the left side (FM-11) ----------------------------
 
@@ -623,4 +624,4 @@ class PropertiesPart(WindowBase):
         try:
             subprocess.Popen(localfiles.file_manager_arguments(self.local_side.folder), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError as error:  # gone since it was looked for, or it can't be started
-            QMessageBox.information(self, WINDOW_TITLE, box_text(FILE_MANAGER_FAILED_TEXT.format(reason=error.strerror or error)))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(FILE_MANAGER_FAILED_TEXT).format(reason=error.strerror or error)))

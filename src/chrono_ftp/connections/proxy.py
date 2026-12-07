@@ -8,12 +8,13 @@ from ipaddress import IPv4Address, IPv6Address, ip_address
 from chrono_ftp.core import sshoptions
 from chrono_ftp.core.errors import ConnectionFailed
 from chrono_ftp.core.sshoptions import SshOptions
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "proxy.py 0.0.60"
+__version__ = "proxy.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Initial: a connection through a SOCKS4, SOCKS5 or HTTP proxy, made by Chrono FTP itself so no program has to be installed
 #          for it; the proxy may look the server's name up (FK-03, D-106)
@@ -38,18 +39,18 @@ OWN_SECONDS: float = 20.0  # as long as a login of Chrono FTP's own waits, where
 LONGEST_HTTP_ANSWER: int = 65536  # a proxy's answer to CONNECT holds a few lines; more than this is no answer of a proxy (OR-15)
 HTTP_FINE: int = 200
 
-NOT_REACHED: str = _("Chrono FTP could not reach the proxy {where}, so it did not connect to the server.")
-NO_ANSWER: str = _("The proxy {where} did not answer as a proxy does, so Chrono FTP did not connect to the server.")
-REFUSED: str = _("The proxy {where} refused to carry this connection, so Chrono FTP did not connect to the server.")
-LOGIN_REFUSED: str = _("The proxy {where} refused the user name or the password stored for it, so Chrono FTP did not connect to the server.")
-NO_LOGIN_WAY: str = _("The proxy {where} wants a way of logging in that Chrono FTP does not have, so it did not connect to the server.")
-NO_PROXY_LOGIN: str = _("The proxy {where} wants a user name and password, and none is stored for it. Fill them in on the Proxy page of this connection.")
-NAME_UNKNOWN: str = _("Chrono FTP could not work out the address of {what}, so it did not connect to the server.")
-ONLY_IPV6: str = _("{what} has an IPv6 address only, and a SOCKS4 proxy can carry IPv4 alone. Choose SOCKS5 for this connection, or let the proxy look the name up.")
-NAME_TOO_LONG: str = _("The name {what} is longer than a proxy can carry, so Chrono FTP did not connect to the server.")
-BIND_REFUSED: str = _("Chrono FTP could not go out from the address {what} of this computer, so it did not connect to the server.")
-NO_ANSWER_IN_TIME: str = _("The proxy {where} took the connection and then did not answer in time, so Chrono FTP did not connect to the server.")
-HTTP_REFUSED: str = _("The proxy {where} answered {said} to the request to carry this connection, so Chrono FTP did not connect to the server.")
+NOT_REACHED: str = N_("Chrono FTP could not reach the proxy {where}, so it did not connect to the server.")
+NO_ANSWER: str = N_("The proxy {where} did not answer as a proxy does, so Chrono FTP did not connect to the server.")
+REFUSED: str = N_("The proxy {where} refused to carry this connection, so Chrono FTP did not connect to the server.")
+LOGIN_REFUSED: str = N_("The proxy {where} refused the user name or the password stored for it, so Chrono FTP did not connect to the server.")
+NO_LOGIN_WAY: str = N_("The proxy {where} wants a way of logging in that Chrono FTP does not have, so it did not connect to the server.")
+NO_PROXY_LOGIN: str = N_("The proxy {where} wants a user name and password, and none is stored for it. Fill them in on the Proxy page of this connection.")
+NAME_UNKNOWN: str = N_("Chrono FTP could not work out the address of {what}, so it did not connect to the server.")
+ONLY_IPV6: str = N_("{what} has an IPv6 address only, and a SOCKS4 proxy can carry IPv4 alone. Choose SOCKS5 for this connection, or let the proxy look the name up.")
+NAME_TOO_LONG: str = N_("The name {what} is longer than a proxy can carry, so Chrono FTP did not connect to the server.")
+BIND_REFUSED: str = N_("Chrono FTP could not go out from the address {what} of this computer, so it did not connect to the server.")
+NO_ANSWER_IN_TIME: str = N_("The proxy {where} took the connection and then did not answer in time, so Chrono FTP did not connect to the server.")
+HTTP_REFUSED: str = N_("The proxy {where} answered {said} to the request to carry this connection, so Chrono FTP did not connect to the server.")
 
 
 def where_of(options: SshOptions) -> str:
@@ -75,7 +76,7 @@ async def _socks4(sock: socket.socket, options: SshOptions, host: str, port: int
     if options.proxy_looks_up_names:
         name = host.encode("utf-8", "surrogateescape")
         if len(name) > LONGEST_NAME_BYTES:
-            raise ConnectionFailed(NAME_TOO_LONG.format(what=host))
+            raise ConnectionFailed(_(NAME_TOO_LONG).format(what=host))
         address = SOCKS4_NAME_ADDRESS
     else:
         address, name = await _ipv4_of(options, host), b""
@@ -84,7 +85,7 @@ async def _socks4(sock: socket.socket, options: SshOptions, host: str, port: int
     await loop.sock_sendall(sock, request)
     answer = await _read_exactly(sock, 8)
     if answer[1] != SOCKS4_GRANTED:
-        raise ConnectionFailed(REFUSED.format(where=where_of(options)))
+        raise ConnectionFailed(_(REFUSED).format(where=where_of(options)))
 
 
 async def _socks5(sock: socket.socket, options: SshOptions, host: str, port: int, password: str | None) -> None:
@@ -95,11 +96,11 @@ async def _socks5(sock: socket.socket, options: SshOptions, host: str, port: int
     await loop.sock_sendall(sock, bytes([SOCKS5_VERSION, len(ways), *ways]))
     hello = await _read_exactly(sock, 2)
     if hello[0] != SOCKS5_VERSION:
-        raise ConnectionFailed(NO_ANSWER.format(where=where_of(options)))
+        raise ConnectionFailed(_(NO_ANSWER).format(where=where_of(options)))
     if hello[1] == NO_METHOD or hello[1] not in ways:
         # Chrono FTP does have a user name and password for a proxy: where none is stored, saying it has no way of logging in is
         # untrue and sends the person nowhere (OR-23, review round 18)
-        said = NO_PROXY_LOGIN if not options.proxy_user else NO_LOGIN_WAY
+        said = _(NO_PROXY_LOGIN) if not options.proxy_user else _(NO_LOGIN_WAY)
         raise ConnectionFailed(said.format(where=where_of(options)))
     if hello[1] == NAME_AND_PASSWORD:
         name = options.proxy_user.encode("utf-8", "surrogateescape")[:LONGEST_NAME_BYTES]
@@ -107,14 +108,14 @@ async def _socks5(sock: socket.socket, options: SshOptions, host: str, port: int
         await loop.sock_sendall(sock, bytes([LOGIN_VERSION, len(name)]) + name + bytes([len(secret)]) + secret)
         said = await _read_exactly(sock, 2)
         if said[1] != SOCKS5_GRANTED:
-            raise ConnectionFailed(LOGIN_REFUSED.format(where=where_of(options)))
+            raise ConnectionFailed(_(LOGIN_REFUSED).format(where=where_of(options)))
     wanted = await _socks5_address(options, host)
     await loop.sock_sendall(sock, bytes([SOCKS5_VERSION, CONNECT_WISH, 0]) + wanted + struct.pack("!H", port))
     answer = await _read_exactly(sock, 4)
     if answer[0] != SOCKS5_VERSION:
-        raise ConnectionFailed(NO_ANSWER.format(where=where_of(options)))
+        raise ConnectionFailed(_(NO_ANSWER).format(where=where_of(options)))
     if answer[1] != SOCKS5_GRANTED:
-        raise ConnectionFailed(REFUSED.format(where=where_of(options)))
+        raise ConnectionFailed(_(REFUSED).format(where=where_of(options)))
     kind = answer[3]
     if kind in ADDRESS_LENGTHS:
         await _read_exactly(sock, ADDRESS_LENGTHS[kind] + 2)  # the address the proxy went out from, which Chrono FTP has no use for
@@ -122,7 +123,7 @@ async def _socks5(sock: socket.socket, options: SshOptions, host: str, port: int
         length = (await _read_exactly(sock, 1))[0]
         await _read_exactly(sock, length + 2)
     else:
-        raise ConnectionFailed(NO_ANSWER.format(where=where_of(options)))
+        raise ConnectionFailed(_(NO_ANSWER).format(where=where_of(options)))
 
 
 async def _socks5_address(options: SshOptions, host: str) -> bytes:
@@ -131,7 +132,7 @@ async def _socks5_address(options: SshOptions, host: str) -> bytes:
     if options.proxy_looks_up_names:
         name = host.encode("utf-8", "surrogateescape")
         if len(name) > LONGEST_NAME_BYTES:
-            raise ConnectionFailed(NAME_TOO_LONG.format(what=host))
+            raise ConnectionFailed(_(NAME_TOO_LONG).format(what=host))
         return bytes([ADDRESS_NAME, len(name)]) + name
     found = await _address_of(options, host)
     if isinstance(found, IPv4Address):
@@ -151,7 +152,7 @@ async def _address_of(options: SshOptions, host: str) -> IPv4Address | IPv6Addre
     try:
         places = await loop.getaddrinfo(host, None, family=wanted, type=socket.SOCK_STREAM)
     except OSError:
-        raise ConnectionFailed(NAME_UNKNOWN.format(what=host)) from None
+        raise ConnectionFailed(_(NAME_UNKNOWN).format(what=host)) from None
     for place in places:
         address = place[4][0]
         if isinstance(address, str):
@@ -159,7 +160,7 @@ async def _address_of(options: SshOptions, host: str) -> IPv4Address | IPv6Addre
                 return ip_address(address)
             except ValueError:
                 continue
-    raise ConnectionFailed(NAME_UNKNOWN.format(what=host))
+    raise ConnectionFailed(_(NAME_UNKNOWN).format(what=host))
 
 
 async def _ipv4_of(options: SshOptions, host: str) -> bytes:
@@ -167,7 +168,7 @@ async def _ipv4_of(options: SshOptions, host: str) -> bytes:
     SOCKS4 cannot reach it at all."""
     found = await _address_of(replace(options, addresses=sshoptions.IPV4), host)
     if isinstance(found, IPv6Address):
-        raise ConnectionFailed(ONLY_IPV6.format(what=host))
+        raise ConnectionFailed(_(ONLY_IPV6).format(what=host))
     return found.packed
 
 
@@ -183,17 +184,17 @@ async def _http_connect(sock: socket.socket, options: SshOptions, host: str, por
     held = b""
     while not held.endswith(HTTP_HEADER_END):
         if len(held) > LONGEST_HTTP_ANSWER:
-            raise ConnectionFailed(NO_ANSWER.format(where=where_of(options)))
+            raise ConnectionFailed(_(NO_ANSWER).format(where=where_of(options)))
         block = await loop.sock_recv(sock, 1)  # one byte at a time: a proxy may send the server's first bytes right behind its own
         if not block:                          # answer, and the socket goes on to the SSH library, which must read those itself
-            raise ConnectionFailed(NO_ANSWER.format(where=where_of(options)))
+            raise ConnectionFailed(_(NO_ANSWER).format(where=where_of(options)))
         held += block
     first = held.split(b"\r\n", 1)[0].decode("utf-8", "replace")
     parts = first.split(" ", 2)
     if len(parts) < 2 or not parts[1].isdigit():
-        raise ConnectionFailed(NO_ANSWER.format(where=where_of(options)))
+        raise ConnectionFailed(_(NO_ANSWER).format(where=where_of(options)))
     if int(parts[1]) != HTTP_FINE:
-        raise ConnectionFailed(HTTP_REFUSED.format(where=where_of(options), said=" ".join(parts[1:]).strip() or parts[1]))
+        raise ConnectionFailed(_(HTTP_REFUSED).format(where=where_of(options), said=" ".join(parts[1:]).strip() or parts[1]))
 
 
 async def connected_socket(options: SshOptions, host: str, port: int, password: str | None, seconds: float = OWN_SECONDS) -> socket.socket:
@@ -205,7 +206,7 @@ async def connected_socket(options: SshOptions, host: str, port: int, password: 
         async with asyncio.timeout(seconds):
             return await _reached(options, host, port, password)
     except TimeoutError:
-        raise ConnectionFailed(NO_ANSWER_IN_TIME.format(where=where_of(options))) from None
+        raise ConnectionFailed(_(NO_ANSWER_IN_TIME).format(where=where_of(options))) from None
 
 
 async def _reached(options: SshOptions, host: str, port: int, password: str | None) -> socket.socket:
@@ -214,7 +215,7 @@ async def _reached(options: SshOptions, host: str, port: int, password: str | No
     try:
         places = await loop.getaddrinfo(options.proxy_host, options.proxy_port, family=wanted, type=socket.SOCK_STREAM)
     except OSError:
-        raise ConnectionFailed(NOT_REACHED.format(where=where_of(options))) from None
+        raise ConnectionFailed(_(NOT_REACHED).format(where=where_of(options))) from None
     last: OSError | None = None
     bind_refused = False
     for kind, socket_type, protocol, _name, place in places:
@@ -242,11 +243,11 @@ async def _reached(options: SshOptions, host: str, port: int, password: str | No
             continue
         except (EOFError, struct.error) as error:
             sock.close()
-            raise ConnectionFailed(NO_ANSWER.format(where=where_of(options))) from error
+            raise ConnectionFailed(_(NO_ANSWER).format(where=where_of(options))) from error
         except BaseException:
             sock.close()
             raise
         return sock
     if bind_refused and last is None:
-        raise ConnectionFailed(BIND_REFUSED.format(what=options.bind_address))  # no address of the proxy could be reached from ours
-    raise ConnectionFailed(NOT_REACHED.format(where=where_of(options))) from last
+        raise ConnectionFailed(_(BIND_REFUSED).format(what=options.bind_address))  # no address of the proxy could be reached from ours
+    raise ConnectionFailed(_(NOT_REACHED).format(where=where_of(options))) from last

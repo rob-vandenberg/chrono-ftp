@@ -23,12 +23,13 @@ from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.transferdialog import TransferDialog, agreed_to_make, made_now
 from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text, fitting
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtransfers.py 0.0.60"
+__version__ = "windowtransfers.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: A job that ended may be a copy on its way from one server to another, which then goes on (FI-03)
 # v0.0.41: A transfer starts with the first preset whose rules fit its host, user and folders, also without the transfer window; the
@@ -60,23 +61,23 @@ __version__ = "windowtransfers.py 0.0.60"
 # v0.0.11: Initial: moved here from mainwindow.py, unchanged (D-041)
 
 
-IS_A_FILE_TEXT: str = _("{folder} on the server of {connection} is a file, not a folder, so nothing was sent. Please choose a folder.")
+IS_A_FILE_TEXT: str = N_("{folder} on the server of {connection} is a file, not a folder, so nothing was sent. Please choose a folder.")
 DROP_TEXTS: Plural = Plural("{count} item", "{count} items")
-UPLOAD_DROP_TEXT: str = _("Upload {items} to {folder} on the server?")
-DOWNLOAD_DROP_TEXT: str = _("Download {items} to {folder} on this computer?")
-UPLOAD_MOVE_TEXT: str = _("Move {items} to {folder} on the server? Each is removed from this computer once it arrived.")
-DOWNLOAD_MOVE_TEXT: str = _("Move {items} to {folder} on this computer? Each is removed from the server once it arrived.")
-MISSING: str = _("missing")
-A_FILE: str = _("file")
-A_FOLDER: str = _("folder")
-UNKNOWN: str = _("unknown")
-NO_FOLDER_YET_TEXT: str = _("This folder isn't on the server of {connection} yet:\n{folder}\n\nMake it?")
-IS_A_FILE_HERE_TEXT: str = _("{folder} on this computer is a file, not a folder, so nothing was fetched. Please choose a folder.")
-LINK_NOWHERE_HERE_TEXT: str = _("{folder} on this computer is a link that leads nowhere, so nothing was fetched. Please choose a folder.")
-LINK_CLOSED_HERE_TEXT: str = _("{folder} on this computer is a link to a place that can't be opened here, so nothing was fetched. Please choose a folder.")
-NOT_A_FOLDER_HERE_TEXT: str = _("{folder} on this computer is not a folder, so nothing was fetched. Please choose a folder.")
-CANT_LOOK_HERE_TEXT: str = _("{folder} on this computer can't be looked at ({reason}), so nothing was fetched.")
-NOT_CONNECTED_TEXT: str = _("The connection to the server is lost, so its folders can't be shown. Reconnect and try again.")
+UPLOAD_DROP_TEXT: str = N_("Upload {items} to {folder} on the server?")
+DOWNLOAD_DROP_TEXT: str = N_("Download {items} to {folder} on this computer?")
+UPLOAD_MOVE_TEXT: str = N_("Move {items} to {folder} on the server? Each is removed from this computer once it arrived.")
+DOWNLOAD_MOVE_TEXT: str = N_("Move {items} to {folder} on this computer? Each is removed from the server once it arrived.")
+MISSING: str = N_("missing")
+A_FILE: str = N_("file")
+A_FOLDER: str = N_("folder")
+UNKNOWN: str = N_("unknown")
+NO_FOLDER_YET_TEXT: str = N_("This folder isn't on the server of {connection} yet:\n{folder}\n\nMake it?")
+IS_A_FILE_HERE_TEXT: str = N_("{folder} on this computer is a file, not a folder, so nothing was fetched. Please choose a folder.")
+LINK_NOWHERE_HERE_TEXT: str = N_("{folder} on this computer is a link that leads nowhere, so nothing was fetched. Please choose a folder.")
+LINK_CLOSED_HERE_TEXT: str = N_("{folder} on this computer is a link to a place that can't be opened here, so nothing was fetched. Please choose a folder.")
+NOT_A_FOLDER_HERE_TEXT: str = N_("{folder} on this computer is not a folder, so nothing was fetched. Please choose a folder.")
+CANT_LOOK_HERE_TEXT: str = N_("{folder} on this computer can't be looked at ({reason}), so nothing was fetched.")
+NOT_CONNECTED_TEXT: str = N_("The connection to the server is lost, so its folders can't be shown. Reconnect and try again.")
 
 
 class FolderMissing(RemoteActionFailed):
@@ -91,11 +92,11 @@ def what_is_in_the_way_here(folder: str) -> str:
         try:
             os.stat(folder)
         except PermissionError:
-            return LINK_CLOSED_HERE_TEXT  # it leads somewhere this computer won't let us look
+            return _(LINK_CLOSED_HERE_TEXT)  # it leads somewhere this computer won't let us look
         except OSError:
-            return LINK_NOWHERE_HERE_TEXT  # gone, not a folder on the way, a loop of links, a path too long: it leads nowhere
+            return _(LINK_NOWHERE_HERE_TEXT)  # gone, not a folder on the way, a loop of links, a path too long: it leads nowhere
     if os.path.lexists(folder) and not os.path.isdir(folder):
-        return IS_A_FILE_HERE_TEXT if os.path.isfile(folder) else NOT_A_FOLDER_HERE_TEXT
+        return _(IS_A_FILE_HERE_TEXT) if os.path.isfile(folder) else _(NOT_A_FOLDER_HERE_TEXT)
     return ""
 
 
@@ -104,25 +105,25 @@ def what_is_there(remote: RemoteConnection, path: str) -> str:
     from whether the path itself can be listed, as a folder that takes files may not be readable. The top of the server is always a
     folder. A link whose kind can't be seen is UNKNOWN: the queue finds out what it is, never this guess."""
     if path in ("", "/"):
-        return A_FOLDER
+        return _(A_FOLDER)
     try:
         found = remote.details(path)
     except ConnectionLost:
         raise
     except RemoteActionFailed:
-        return UNKNOWN
+        return _(UNKNOWN)
     if found is None:
-        return MISSING
+        return _(MISSING)
     if not found.kind_known or (found.is_link and not found.is_folder):
-        return UNKNOWN
-    return A_FOLDER if found.is_folder else A_FILE
+        return _(UNKNOWN)
+    return _(A_FOLDER) if found.is_folder else _(A_FILE)
 
 
 def make_folders(remote: RemoteConnection, folder: str) -> None:
     """The folder and every folder above it that is not there yet, top first."""
     missing: list[str] = []
     path = folder
-    while path not in ("", "/") and what_is_there(remote, path) == MISSING:
+    while path not in ("", "/") and what_is_there(remote, path) == _(MISSING):
         missing.append(path)
         path = parent_of(path)
     for item in reversed(missing):
@@ -186,9 +187,9 @@ class TransfersPart(WindowBase):
         window_wanted = self.settings.show_transfer_window and (self.settings.confirm_drop or not dropped)
         if not window_wanted and (move or (dropped and self.settings.confirm_drop)):
             count = DROP_TEXTS.of(len(sources)).format(count=len(sources))
-            texts = (UPLOAD_MOVE_TEXT, DOWNLOAD_MOVE_TEXT) if move else (UPLOAD_DROP_TEXT, DOWNLOAD_DROP_TEXT)
+            texts = (_(UPLOAD_MOVE_TEXT), _(DOWNLOAD_MOVE_TEXT)) if move else (_(UPLOAD_DROP_TEXT), _(DOWNLOAD_DROP_TEXT))
             text = (texts[0] if upload else texts[1]).format(items=count, folder=fitting(shown_name(target), self))
-            if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, _(WINDOW_TITLE), box_text(text)) != QMessageBox.StandardButton.Yes:
                 return
         if window_wanted:
             names = [Path(source).name if upload else source.rsplit("/", 1)[-1] for source in sources]
@@ -223,16 +224,16 @@ class TransfersPart(WindowBase):
         only when the transfer really starts."""
         problem = what_is_in_the_way_here(folder)
         if problem:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(problem.format(folder=fitting(shown_name(folder), self), reason="")))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(problem.format(folder=fitting(shown_name(folder), self), reason="")))
             return
         try:
             os.lstat(folder)
         except FileNotFoundError:
-            if agreed_to_make(self, folder, WINDOW_TITLE):  # the program's name, not the title with its version
+            if agreed_to_make(self, folder, _(WINDOW_TITLE)):  # the program's name, not the title with its version
                 start(folder)
             return
         except OSError as error:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(CANT_LOOK_HERE_TEXT.format(folder=fitting(shown_name(folder), self), reason=error.strerror or str(error))))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(CANT_LOOK_HERE_TEXT).format(folder=fitting(shown_name(folder), self), reason=error.strerror or str(error))))
 
     def _start(self, session: Session, sources: list[str], target: str, upload: bool, options: TransferOptions, never_again: bool, make: str = "") -> None:
         """make: a folder here the person agreed to have made, made only now that the transfer really starts."""
@@ -241,7 +242,7 @@ class TransfersPart(WindowBase):
             return
         problem = made_now(self, make) if make else ""
         if problem:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(problem))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(problem))
             return
         if never_again:
             self._never_show_transfer_window()  # only now that the transfer really starts
@@ -266,11 +267,11 @@ class TransfersPart(WindowBase):
             if session not in self.sessions or not session.alive:
                 self._lost_meanwhile(session)  # its tab is gone or grey: nothing to ask about any more, and the person is told
                 return
-            if kind == MISSING:
-                if QMessageBox.question(self, WINDOW_TITLE, box_text(NO_FOLDER_YET_TEXT.format(connection=fitting(session.connection.name, self), folder=fitting(shown_name(folder), self)))) == QMessageBox.StandardButton.Yes:
+            if kind == _(MISSING):
+                if QMessageBox.question(self, _(WINDOW_TITLE), box_text(_(NO_FOLDER_YET_TEXT).format(connection=fitting(session.connection.name, self), folder=fitting(shown_name(folder), self)))) == QMessageBox.StandardButton.Yes:
                     session.worker.submit(lambda: make_folders(remote, folder), made, lambda error: self._failed(session, error))
-            elif kind == A_FILE:
-                QMessageBox.information(self, WINDOW_TITLE, box_text(IS_A_FILE_TEXT.format(connection=fitting(session.connection.name, self), folder=fitting(shown_name(folder), self))))
+            elif kind == _(A_FILE):
+                QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(IS_A_FILE_TEXT).format(connection=fitting(session.connection.name, self), folder=fitting(shown_name(folder), self))))
             else:
                 start()  # a folder, also one that takes files but can't be read; or nothing could be told: the queue says how it went
 
@@ -281,7 +282,7 @@ class TransfersPart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT))
 
     def _pick_local_folder(self, start: str) -> str | None:
         chosen = QFileDialog.getExistingDirectory(self, _("Download to"), start if os.path.isdir(start) else self.local_side.folder)
@@ -298,7 +299,7 @@ class TransfersPart(WindowBase):
 
             remote = session.remote
             if remote is None or not session.alive:
-                failed(NOT_CONNECTED_TEXT, False)
+                failed(_(NOT_CONNECTED_TEXT), False)
                 return
 
             def read() -> list[RemoteEntry]:
@@ -314,7 +315,7 @@ class TransfersPart(WindowBase):
             session.worker.submit(read, arrived, refused)
 
         absolute = start if start.startswith("/") else session.home_folder or session.remote_folder or "/"  # a relative path means nothing here
-        picker = RemoteFolderPicker(absolute, load, self, NOT_CONNECTED_TEXT)
+        picker = RemoteFolderPicker(absolute, load, self, _(NOT_CONNECTED_TEXT))
         chosen = picker.chosen() if picker.exec() == QDialog.DialogCode.Accepted.value else None
         picker.deleteLater()
         return chosen

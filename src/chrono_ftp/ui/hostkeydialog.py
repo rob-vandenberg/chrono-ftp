@@ -7,32 +7,33 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from chrono_ftp.connections.base import HOST_KEY_KIND, HOST_KEY_KINDS, UnknownServer
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "hostkeydialog.py 0.0.60"
+__version__ = "hostkeydialog.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Initial: the fingerprints in all three forms with a button that copies each, and Remember, Only This Connection and Just
 #          This Once beside Don't Connect (FK-08)
 
-TITLE: str = _("A server Chrono FTP has not seen before")
+TITLE: str = N_("A server Chrono FTP has not seen before")
 HELP: str = (
-    _("{what} of {where} is new to Chrono FTP. Check it against what the people who run the server told you: an eavesdropper on this "
+    N_("{what} of {where} is new to Chrono FTP. Check it against what the people who run the server told you: an eavesdropper on this "
     "network could be showing you theirs instead.")
 )
-REMEMBER_TEXT: str = _("Remember It")
-REMEMBER_TIP: str = _("Chrono FTP trusts this key for this server from now on, in every connection to it.")
-ONLY_THIS_TEXT: str = _("Only This Connection")
-ONLY_THIS_TIP: str = _("Kept with this connection alone, as the only key it takes. Nothing else of Chrono FTP trusts it.")
-ONCE_TEXT: str = _("Just This Once")
-ONCE_TIP: str = _("Used for this run of Chrono FTP and written nowhere; the next start asks you again.")
-NOT_THIS_KIND: str = _("A connection keeps the host key of its own server only, and this is not one.")
-NOT_FOR_ONE_RUN: str = _("This can be remembered or refused, and not taken for one run only: an FTP connection reads what is remembered and nothing else.")
-NO_TEXT: str = _("Don't Connect")
-COPY_TEXT: str = _("Copy")
-COPIED_TEXT: str = _("Copied")
+REMEMBER_TEXT: str = N_("Remember It")
+REMEMBER_TIP: str = N_("Chrono FTP trusts this key for this server from now on, in every connection to it.")
+ONLY_THIS_TEXT: str = N_("Only This Connection")
+ONLY_THIS_TIP: str = N_("Kept with this connection alone, as the only key it takes. Nothing else of Chrono FTP trusts it.")
+ONCE_TEXT: str = N_("Just This Once")
+ONCE_TIP: str = N_("Used for this run of Chrono FTP and written nowhere; the next start asks you again.")
+NOT_THIS_KIND: str = N_("A connection keeps the host key of its own server only, and this is not one.")
+NOT_FOR_ONE_RUN: str = N_("This can be remembered or refused, and not taken for one run only: an FTP connection reads what is remembered and nothing else.")
+NO_TEXT: str = N_("Don't Connect")
+COPY_TEXT: str = N_("Copy")
+COPIED_TEXT: str = N_("Copied")
 
 
 class Answer(Enum):
@@ -50,9 +51,9 @@ class HostKeyDialog(QDialog):
 
     def __init__(self, unknown: UnknownServer, where: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(TITLE)
+        self.setWindowTitle(_(TITLE))
         self.answer: Answer = Answer.NO  # closing the window, with the cross or Escape, connects to nothing
-        help_text = QLabel(HELP.format(what=unknown.kind.capitalize(), where=where))
+        help_text = QLabel(_(HELP).format(what=unknown.kind.capitalize(), where=where))
         help_text.setWordWrap(True)
         self.said: QLabel = QLabel()
         form = QFormLayout()
@@ -61,7 +62,7 @@ class HostKeyDialog(QDialog):
             field = QLineEdit(value)
             field.setReadOnly(True)  # it is there to be read and copied, never typed over
             field.setCursorPosition(0)
-            button = QPushButton(COPY_TEXT)
+            button = QPushButton(_(COPY_TEXT))
             button.setAutoDefault(False)
             button.clicked.connect(lambda _checked=False, text=value: self._copy(text))
             row = QHBoxLayout()
@@ -73,19 +74,19 @@ class HostKeyDialog(QDialog):
         pinnable = unknown.kind == HOST_KEY_KIND  # only the host key of the server this connection is for can be kept with it
         for_one_run = unknown.kind in HOST_KEY_KINDS  # only an SSH login can be told a key for this run alone (review round 16)
         for text, tip, answer, role in (
-            (REMEMBER_TEXT, REMEMBER_TIP, Answer.REMEMBER, QDialogButtonBox.ButtonRole.AcceptRole),
-            (ONLY_THIS_TEXT, ONLY_THIS_TIP, Answer.ONLY_THIS_CONNECTION, QDialogButtonBox.ButtonRole.AcceptRole),
-            (ONCE_TEXT, ONCE_TIP, Answer.JUST_THIS_ONCE, QDialogButtonBox.ButtonRole.AcceptRole),
-            (NO_TEXT, "", Answer.NO, QDialogButtonBox.ButtonRole.RejectRole),
+            (_(REMEMBER_TEXT), _(REMEMBER_TIP), Answer.REMEMBER, QDialogButtonBox.ButtonRole.AcceptRole),
+            (_(ONLY_THIS_TEXT), _(ONLY_THIS_TIP), Answer.ONLY_THIS_CONNECTION, QDialogButtonBox.ButtonRole.AcceptRole),
+            (_(ONCE_TEXT), _(ONCE_TIP), Answer.JUST_THIS_ONCE, QDialogButtonBox.ButtonRole.AcceptRole),
+            (_(NO_TEXT), "", Answer.NO, QDialogButtonBox.ButtonRole.RejectRole),
         ):
             button = self.buttons.addButton(text, role)
             button.setAutoDefault(False)
             if answer == Answer.ONLY_THIS_CONNECTION and not pinnable:
                 button.setEnabled(False)  # greyed with its reason, never hidden (OR-20)
-                tip = NOT_THIS_KIND
+                tip = _(NOT_THIS_KIND)
             if answer == Answer.JUST_THIS_ONCE and not for_one_run:
                 button.setEnabled(False)
-                tip = NOT_FOR_ONE_RUN
+                tip = _(NOT_FOR_ONE_RUN)
             if tip:
                 button.setToolTip(tip)
             button.clicked.connect(lambda _checked=False, said=answer: self._answered(said))
@@ -100,7 +101,7 @@ class HostKeyDialog(QDialog):
         clipboard = QGuiApplication.clipboard()
         if clipboard is not None:
             clipboard.setText(text)
-        self.said.setText(COPIED_TEXT)
+        self.said.setText(_(COPIED_TEXT))
         self.said.setVisible(True)
 
     def _answered(self, said: Answer) -> None:

@@ -6,6 +6,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+
+from chrono_ftp.core.language import _
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 from pytestqt.qtbot import QtBot
@@ -20,9 +22,10 @@ from chrono_ftp.ui.plaintext import plain_of
 from chrono_ftp.ui.sshimportdialog import NONE_CAN_TEXTS, ONE_CANT_TEXT, SshImportDialog
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sshimport.py 0.0.60"
+__version__ = "test_ui_sshimport.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A text put together from texts is read with _, as the program reads it (D-115)
 # v0.0.60: A sentence with a number is read through its forms for one and for more (D-112)
 # v0.0.57: The key file is a file of this computer and is written its way
 # v0.0.53: The server that cannot come over is one with a key on a smart card: a way in through another server now does come over (FJ-04, FK-04)
@@ -244,7 +247,7 @@ def test_a_name_with_a_slash_in_the_settings_never_becomes_a_folder(qtbot: QtBot
 
 def test_the_import_button_offers_both_ways_in(qtbot: QtBot) -> None:
     window = window_with(qtbot)
-    assert [action.text() for action in window.import_menu.actions()] == [IMPORT_BUTTON_TEXT, IMPORT_SSH_TEXT]
+    assert [action.text() for action in window.import_menu.actions()] == [_(IMPORT_BUTTON_TEXT), IMPORT_SSH_TEXT]
 
 
 # --- review round 3 (FJ-08, FJ-14) ------------------------------------------------------

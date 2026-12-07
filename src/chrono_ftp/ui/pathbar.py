@@ -11,12 +11,13 @@ from chrono_ftp.connections.base import shown_name
 from chrono_ftp.core import colours
 from chrono_ftp.ui import icons
 from chrono_ftp.ui.menus import open_menu
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "pathbar.py 0.0.60"
+__version__ = "pathbar.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: The separator between the parts is the one of the side shown: this computer's own on the left, always "/" on the right (FW-05)
 # v0.0.41: The active filter of a side shows next to its path: a click changes it, the button beside it clears it (FD-06)
@@ -30,10 +31,10 @@ ELLIPSIS: str = "…"
 SEPARATOR: str = "/"  # the standard: a server's path, which is always a POSIX one (OR-1)
 PADDING: int = 6  # room at both ends of the row
 GAP: int = 2  # room around a separator
-PARENTS_TIP: str = _("The folders above this one (Alt+Down)")
-FILTER_TEXT: str = _("Filter: {mask}")
-FILTER_TIP: str = _("Only the files that fit {mask} are shown; folders always are. Click to change the filter.")
-CLEAR_FILTER_TIP: str = _("Clear the filter: show every file again")
+PARENTS_TIP: str = N_("The folders above this one (Alt+Down)")
+FILTER_TEXT: str = N_("Filter: {mask}")
+FILTER_TIP: str = N_("Only the files that fit {mask} are shown; folders always are. Click to change the filter.")
+CLEAR_FILTER_TIP: str = N_("Clear the filter: show every file again")
 LONGEST_SHOWN_MASK: int = 30  # a longer mask is shortened next to the path; its hover text has it whole
 KEPT_TYPING: tuple[Qt.FocusReason, ...] = (Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason)  # another window or a menu: the typing waits
 
@@ -179,7 +180,7 @@ class PathBar(QWidget):
         self.parts.empty_clicked.connect(self.start_typing)
         self.line.installEventFilter(self)
         self.parents_action: QAction = self.line.addAction(icons.icon("arrow-down"), QLineEdit.ActionPosition.TrailingPosition)
-        self.parents_action.setToolTip(PARENTS_TIP)
+        self.parents_action.setToolTip(_(PARENTS_TIP))
         self.parents_action.triggered.connect(self.show_parents)
 
     def parents_menu(self) -> QMenu:
@@ -294,7 +295,7 @@ class FilterMark(QWidget):
         self.clear_button = QToolButton()
         self.clear_button.setIcon(icons.icon("tab-close"))
         self.clear_button.setAutoRaise(True)
-        self.clear_button.setToolTip(CLEAR_FILTER_TIP)
+        self.clear_button.setToolTip(_(CLEAR_FILTER_TIP))
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
@@ -306,6 +307,6 @@ class FilterMark(QWidget):
 
     def show_mask(self, mask: str) -> None:
         shown = mask if len(mask) <= LONGEST_SHOWN_MASK else mask[: LONGEST_SHOWN_MASK - 1] + ELLIPSIS
-        self.button.setText(FILTER_TEXT.format(mask=shown).replace("&", "&&"))
-        self.button.setToolTip(FILTER_TIP.format(mask=mask))
+        self.button.setText(_(FILTER_TEXT).format(mask=shown).replace("&", "&&"))
+        self.button.setToolTip(_(FILTER_TIP).format(mask=mask))
         self.setVisible(bool(mask))

@@ -22,9 +22,10 @@ from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowserver.py 0.0.60"
+__version__ = "windowserver.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.56: The terminal opens on Windows as well: ssh is given a console window of its own, since Chrono FTP has none (D-108)
 # v0.0.43: Synchronize moved to windowsynchronize.py, where it became the checklist window of block FF (FF-04, D-041)
@@ -53,10 +54,10 @@ class ServerPart(WindowBase):
         if name == shown_name(chosen[0].name).strip():
             return
         if name and not safe_name(name):
-            QMessageBox.information(self, _("Rename"), box_text(NOT_A_NAME_TEXT))
+            QMessageBox.information(self, _("Rename"), box_text(_(NOT_A_NAME_TEXT)))
             return
         if name and name in {entry.name for entry in session.entries}:
-            QMessageBox.information(self, _("Rename"), box_text(commands.TARGET_EXISTS_TEXT))
+            QMessageBox.information(self, _("Rename"), box_text(_(commands.TARGET_EXISTS_TEXT)))
             return
         if name:
             old, new = joined(folder, chosen[0].name), joined(folder, name)
@@ -82,7 +83,7 @@ class ServerPart(WindowBase):
                 if remote.capabilities.has("mv"):
                     commands.run_checked(remote, commands.without_overwriting(destination, commands.move_command(path, destination)))
                 elif Path(path).name in {entry.name for entry in remote.list_folder(target)}:
-                    raise RemoteActionFailed(commands.TARGET_EXISTS_TEXT)
+                    raise RemoteActionFailed(_(commands.TARGET_EXISTS_TEXT))
                 else:
                     remote.rename(path, destination)
                 finished.append(Path(path).name)

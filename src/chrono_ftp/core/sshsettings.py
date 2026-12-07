@@ -12,12 +12,13 @@ from chrono_ftp.core.addresses import BAD_CHARACTER, EMPTY_PART, LEADING_DASH, N
 from chrono_ftp.core import platforms, sshoptions
 from chrono_ftp.core.connection import DEFAULT_PORTS, FOLDER_SEPARATOR, HIGHEST_PORT, LOWEST_PORT, SFTP, Connection
 from chrono_ftp.core.sshoptions import SshOptions
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, Later
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshsettings.py 0.0.60"
+__version__ = "sshsettings.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: A setting that names a file comes out in the form this computer writes a path in (FW-02)
 # v0.0.53: The settings Chrono FTP could not follow before come over now that a connection carries SSH options: the way in through
@@ -78,10 +79,10 @@ READ_KEYWORDS: frozenset[str] = frozenset(
 )  # every keyword Chrono FTP takes over; the others of the file are not its own and are left alone (FJ-04)
 MANY_WORDS_ALLOWED: frozenset[str] = frozenset({PROXY_COMMAND, REKEY_LIMIT})  # the two settings that are really more than one word
 KEYWORD_WORDS: dict[str, str] = {  # for a setting whose value is one of a few words, in the person's own words
-    COMPRESSION: _("Whether it compresses"),
-    FORWARD_AGENT: _("Whether it passes your agent on"),
-    QUESTIONS: _("Whether it answers the server's own questions"),
-    ADDRESS_FAMILY: _("Whether it uses IPv4 or IPv6"),
+    COMPRESSION: N_("Whether it compresses"),
+    FORWARD_AGENT: N_("Whether it passes your agent on"),
+    QUESTIONS: N_("Whether it answers the server's own questions"),
+    ADDRESS_FAMILY: N_("Whether it uses IPv4 or IPv6"),
 }
 CHANGING_MARKS: str = "+-^"  # a list of algorithms that starts with one of these only changes the list the person's SSH program has
 YES: str = "yes"
@@ -95,27 +96,27 @@ HELD_BACK: tuple[str, str] = ("\x01", "\x02")  # what %h and %p are held back as
 WILDCARDS: str = "*?"
 MOST_SERVERS: int = 500  # a file is input (OR-15): more servers than a person could ever have are left out
 LONGEST_VALUE: int = 4096
-BY_HAND: str = _("You can make this connection by hand, with Name, Host, Port, User and Key file.")  # what a person can do about a refusal
-THROUGH_SEVERAL: str = _("Your settings reach this server through more than one server in a row, and Chrono FTP goes through one.")
-JUMP_BEHIND_MORE: str = _("Your settings reach this server through a server that is itself reached another way, and Chrono FTP goes through one, straight out.")
-NOT_YES_OR_NO: str = _("{what} is {said}, and that setting is either yes or no. ") + BY_HAND
-NOT_A_FAMILY: str = _("Whether it uses IPv4 or IPv6 is {said}, and that setting is any, IPv4 or IPv6. ") + BY_HAND
-NOT_A_TIMEOUT: str = _("The timeout is {said}, and a timeout is a number of seconds from 1 to {most}. ").format(said="{said}", most=sshoptions.LONGEST_TIMEOUT) + BY_HAND
-NOT_A_REKEY: str = _("When the keys are made again is {said}, which is no amount of data and no length of time. ") + BY_HAND
-ANOTHER_AGENT: str = _("Your settings take this server's keys from an agent of their own, and Chrono FTP asks the agent of your desktop.")
-CHANGING_LIST: str = _("{what} only changes the list your SSH program already has (it starts with {said}), and Chrono FTP has no such list of its own to change.")
-ON_A_CARD: str = _("Your settings take this server's key from a smart card, which Chrono FTP can't read.")
-A_MARK: str = _("{what} holds {said}, which your SSH program fills in itself and Chrono FTP doesn't know. ") + BY_HAND
-ANOTHER_HOME: str = _("{what} starts in another person's home folder ({said}), which Chrono FTP can't work out. ") + BY_HAND
-NO_NAME: str = _("{what} is no server name ({said}): {why}. ") + BY_HAND
-ALIAS_NO_NAME: str = _("Your settings call this server {said}, which is no server name: {why}.")
-BRACKETS_HERE: str = _("{what} stands between square brackets ({said}), which belong in an address and not here. Write it as {plain}.")
-MORE_WORDS: str = _("{what} holds more than one word ({said}), so which of them is meant can't be told. ") + BY_HAND
-BAD_CHARACTERS: str = _("{what} holds {which}, which can't be in it. ") + BY_HAND
-BAD_IN_PATH: str = _("{what} holds {which}, which can't be in the name of a file or a folder. ") + BY_HAND
-TOO_LONG: str = _("{what} is far longer than any setting a person writes, so Chrono FTP left it unread. ") + BY_HAND
-UNREADABLE_SERVER: str = _("Chrono FTP could not read the settings of this server. ") + BY_HAND
-BAD_PORT: str = _("Its port is {said}, and a port is a number from {lowest} to {highest}. ").format(said="{said}", lowest=LOWEST_PORT, highest=HIGHEST_PORT) + BY_HAND
+BY_HAND: str = N_("You can make this connection by hand, with Name, Host, Port, User and Key file.")  # what a person can do about a refusal
+THROUGH_SEVERAL: str = N_("Your settings reach this server through more than one server in a row, and Chrono FTP goes through one.")
+JUMP_BEHIND_MORE: str = N_("Your settings reach this server through a server that is itself reached another way, and Chrono FTP goes through one, straight out.")
+NOT_YES_OR_NO: Later = Later(lambda: _("{what} is {said}, and that setting is either yes or no. ") + _(BY_HAND))
+NOT_A_FAMILY: Later = Later(lambda: _("Whether it uses IPv4 or IPv6 is {said}, and that setting is any, IPv4 or IPv6. ") + _(BY_HAND))
+NOT_A_TIMEOUT: Later = Later(lambda: _("The timeout is {said}, and a timeout is a number of seconds from 1 to {most}. ").format(said="{said}", most=sshoptions.LONGEST_TIMEOUT) + _(BY_HAND))
+NOT_A_REKEY: Later = Later(lambda: _("When the keys are made again is {said}, which is no amount of data and no length of time. ") + _(BY_HAND))
+ANOTHER_AGENT: str = N_("Your settings take this server's keys from an agent of their own, and Chrono FTP asks the agent of your desktop.")
+CHANGING_LIST: str = N_("{what} only changes the list your SSH program already has (it starts with {said}), and Chrono FTP has no such list of its own to change.")
+ON_A_CARD: str = N_("Your settings take this server's key from a smart card, which Chrono FTP can't read.")
+A_MARK: Later = Later(lambda: _("{what} holds {said}, which your SSH program fills in itself and Chrono FTP doesn't know. ") + _(BY_HAND))
+ANOTHER_HOME: Later = Later(lambda: _("{what} starts in another person's home folder ({said}), which Chrono FTP can't work out. ") + _(BY_HAND))
+NO_NAME: Later = Later(lambda: _("{what} is no server name ({said}): {why}. ") + _(BY_HAND))
+ALIAS_NO_NAME: str = N_("Your settings call this server {said}, which is no server name: {why}.")
+BRACKETS_HERE: str = N_("{what} stands between square brackets ({said}), which belong in an address and not here. Write it as {plain}.")
+MORE_WORDS: Later = Later(lambda: _("{what} holds more than one word ({said}), so which of them is meant can't be told. ") + _(BY_HAND))
+BAD_CHARACTERS: Later = Later(lambda: _("{what} holds {which}, which can't be in it. ") + _(BY_HAND))
+BAD_IN_PATH: Later = Later(lambda: _("{what} holds {which}, which can't be in the name of a file or a folder. ") + _(BY_HAND))
+TOO_LONG: Later = Later(lambda: _("{what} is far longer than any setting a person writes, so Chrono FTP left it unread. ") + _(BY_HAND))
+UNREADABLE_SERVER: Later = Later(lambda: _("Chrono FTP could not read the settings of this server. ") + _(BY_HAND))
+BAD_PORT: Later = Later(lambda: _("Its port is {said}, and a port is a number from {lowest} to {highest}. ").format(said="{said}", lowest=LOWEST_PORT, highest=HIGHEST_PORT) + _(BY_HAND))
 SHORT_HAND: re.Pattern[str] = re.compile(r"%.|\$\{?[A-Za-z_][A-Za-z_0-9]*\}?")  # what a settings file writes for what it fills in itself
 PERCENT_KEPT: str = "\x00"  # what two percent signs stand for while the others are worked out; it goes back to one percent at the end
 OFF: str = "none"  # the value that says a setting is not in use, as OpenSSH reads it
@@ -124,31 +125,31 @@ STANDS_AT_DEFAULT: frozenset[str] = frozenset({"default", OFF})  # the two words
 NO_FILE: str = "no file"  # there is no settings file at all
 UNREADABLE: str = "unreadable"  # there is one, and it could not be read
 READ: str = "read"  # it was read
-IN_A_CASE: str = _("Your settings change in certain cases only, and Chrono FTP can't tell when, so nothing from this file is taken over.")
-FROM_ANOTHER_FILE: str = _("Your settings pull in another file, which Chrono FTP doesn't read, so nothing from this file is taken over.")
+IN_A_CASE: str = N_("Your settings change in certain cases only, and Chrono FTP can't tell when, so nothing from this file is taken over.")
+FROM_ANOTHER_FILE: str = N_("Your settings pull in another file, which Chrono FTP doesn't read, so nothing from this file is taken over.")
 WHAT: dict[str, str] = {  # in the person's own words
-    HOST_NAME: _("The server it reaches"),
-    USER: _("The user name"),
-    KEY_FILE: _("The key file"),
-    PORT: _("Its port"),
-    PROXY_JUMP: _("The server it goes through"),
-    PROXY_COMMAND: _("The proxy command"),
-    CERTIFICATE_FILE: _("The certificate file"),
-    BIND_ADDRESS: _("The address it goes out from"),
-    CONNECT_TIMEOUT: _("The timeout"),
-    CIPHERS: _("The list of ciphers"),
-    KEY_EXCHANGE: _("The list of key exchanges"),
-    MACS: _("The list of MACs"),
-    HOST_KEY_TYPES: _("The list of host key types"),
-    REKEY_LIMIT: _("When keys are made again"),
+    HOST_NAME: N_("The server it reaches"),
+    USER: N_("The user name"),
+    KEY_FILE: N_("The key file"),
+    PORT: N_("Its port"),
+    PROXY_JUMP: N_("The server it goes through"),
+    PROXY_COMMAND: N_("The proxy command"),
+    CERTIFICATE_FILE: N_("The certificate file"),
+    BIND_ADDRESS: N_("The address it goes out from"),
+    CONNECT_TIMEOUT: N_("The timeout"),
+    CIPHERS: N_("The list of ciphers"),
+    KEY_EXCHANGE: N_("The list of key exchanges"),
+    MACS: N_("The list of MACs"),
+    HOST_KEY_TYPES: N_("The list of host key types"),
+    REKEY_LIMIT: N_("When keys are made again"),
 }
 WHY: dict[str, str] = {  # why a name is no server name, in the person's own words, as core/addresses.py tells the causes apart
-    NO_HOST: _("it is empty"),
-    BAD_CHARACTER: _("a name holds letters, digits, dots, hyphens and underscores, and this holds {which}"),
-    LEADING_DASH: _("no server name starts with a hyphen"),
-    EMPTY_PART: _("a name has something between every two dots, and never ends with one"),
-    TOO_LONG_NAME: _("it is longer than a name can be"),
-    NO_NUMBER: _("it is no network address either"),
+    NO_HOST: N_("it is empty"),
+    BAD_CHARACTER: N_("a name holds letters, digits, dots, hyphens and underscores, and this holds {which}"),
+    LEADING_DASH: N_("no server name starts with a hyphen"),
+    EMPTY_PART: N_("a name has something between every two dots, and never ends with one"),
+    TOO_LONG_NAME: N_("it is longer than a name can be"),
+    NO_NUMBER: N_("it is no network address either"),
 }
 REFUSING: dict[str, str] = {  # a keyword that changes what a login does, in a way Chrono FTP can't follow (FJ-09)
     "pkcs11provider": ON_A_CARD,
@@ -374,7 +375,7 @@ def _jump(value: str, home: Path, user: str, alias: str, directives: list[Direct
     is how most people write a jump host. It is looked up there first, or the connection would go out to whatever a name like "bastion"
     happens to stand for on the network (review round 5)."""
     if "," in value:
-        return THROUGH_SEVERAL
+        return _(THROUGH_SEVERAL)
     named = value.strip()
     if named.casefold().startswith(JUMP_ADDRESS_START):
         named = named[len(JUMP_ADDRESS_START):]  # ssh://bob@gate:2200 is a form OpenSSH takes; what follows it is read as the rest is
@@ -384,17 +385,17 @@ def _jump(value: str, home: Path, user: str, alias: str, directives: list[Direct
         if found.refusals:
             return found.refusals[0]
         if _reached_another_way(found.connection.ssh):
-            return JUMP_BEHIND_MORE  # the jump host is itself reached another way, and Chrono FTP goes through one
+            return _(JUMP_BEHIND_MORE)  # the jump host is itself reached another way, and Chrono FTP goes through one
         return (found.connection.host, found.connection.port, person or found.connection.user, found.connection.key_file)
     worked = worked_out(named, home, user, alias)  # named, so an address form has already had its ssh:// taken off (review round 13)
     if worked is None:
-        return _cant_work_out(WHAT[PROXY_JUMP], named)
+        return _cant_work_out(_(WHAT[PROXY_JUMP]), named)
     person, _at, place = worked.rpartition("@")
     if place.startswith("[") and "]" in place:  # an IPv6 address stands between brackets, and holds colons of its own
         host, _bracket, after = place[1:].partition("]")
         port_said = after[1:] if after.startswith(":") else ""
         if after and not after.startswith(":"):
-            return NO_NAME.format(what=WHAT[PROXY_JUMP], said=shortened(place), why=WHY[BAD_CHARACTER].format(which=named_character(after)))
+            return _(NO_NAME).format(what=_(WHAT[PROXY_JUMP]), said=shortened(place), why=_(WHY[BAD_CHARACTER]).format(which=named_character(after)))
     else:
         host, _colon, port_said = place.rpartition(":")
         if not host:  # no colon at all: the whole of it is the server
@@ -403,14 +404,14 @@ def _jump(value: str, home: Path, user: str, alias: str, directives: list[Direct
     if port_said:
         found = _port(port_said)
         if found is None:
-            return BAD_PORT.format(said=shortened(port_said))
+            return _(BAD_PORT).format(said=shortened(port_said))
         port = found
     name, cause = server_name(host, False, bare_number=True)
     if cause:
-        why = WHY[cause].format(which=named_character(host)) if cause == BAD_CHARACTER else WHY[cause]
-        return NO_NAME.format(what=WHAT[PROXY_JUMP], said=shortened(host), why=why)
+        why = _(WHY[cause]).format(which=named_character(host)) if cause == BAD_CHARACTER else _(WHY[cause])
+        return _(NO_NAME).format(what=_(WHAT[PROXY_JUMP]), said=shortened(host), why=why)
     if control_in(person):
-        return BAD_CHARACTERS.format(what=WHAT[PROXY_JUMP], which=named_character(person))
+        return _(BAD_CHARACTERS).format(what=_(WHAT[PROXY_JUMP]), which=named_character(person))
     return (name, port, person, "")
 
 
@@ -479,9 +480,9 @@ def _settings_for(alias: str, directives: list[Directive], home: Path, user: str
             continue
         used.add(keyword)
         if len(value) > LONGEST_VALUE:  # input (OR-15): too long to read, so this server comes over whole or not at all
-            refusals.append(TOO_LONG.format(what=WHAT[keyword]))
+            refusals.append(_(TOO_LONG).format(what=_(WHAT[keyword])))
         elif len(words) > 1 and keyword not in MANY_WORDS_ALLOWED:  # "HostName my server": which word is meant can't be told, so nothing of this server comes over
-            refusals.append(MORE_WORDS.format(what=WHAT[keyword], said=shortened(value.strip())))
+            refusals.append(_(MORE_WORDS).format(what=_(WHAT[keyword]), said=shortened(value.strip())))
         elif words:
             said[keyword] = value.strip() if keyword in MANY_WORDS_ALLOWED else words[0]
     host, host_refusal = _host_of(alias, said.get(HOST_NAME), home, user)
@@ -490,7 +491,7 @@ def _settings_for(alias: str, directives: list[Directive], home: Path, user: str
     if PORT in said:
         port = _port(said[PORT])
         if port is None:
-            refusals.append(BAD_PORT.format(said=shortened(said[PORT])))
+            refusals.append(_(BAD_PORT).format(said=shortened(said[PORT])))
         else:
             connection = replace(connection, port=port)
     for keyword in (USER, KEY_FILE):
@@ -498,10 +499,10 @@ def _settings_for(alias: str, directives: list[Directive], home: Path, user: str
             continue  # "none" says there is no key file, as OpenSSH reads it: never a key file of that name
         found = worked_out(said[keyword], home, user, host, a_path=keyword == KEY_FILE)  # %h is the server the connection really uses
         if found is None:
-            refusals.append(_cant_work_out(WHAT[keyword], said[keyword], keyword == KEY_FILE))
+            refusals.append(_cant_work_out(_(WHAT[keyword]), said[keyword], keyword == KEY_FILE))
         elif control_in(found) if keyword == USER else unprintable_in(found):  # it would reach the login as it stands (OR-15, OR-19)
-            sentence = BAD_CHARACTERS if keyword == USER else BAD_IN_PATH
-            refusals.append(sentence.format(what=WHAT[keyword], which=named_character(found, keyword != USER)))
+            sentence = _(BAD_CHARACTERS) if keyword == USER else _(BAD_IN_PATH)
+            refusals.append(sentence.format(what=_(WHAT[keyword]), which=named_character(found, keyword != USER)))
         elif keyword == USER:
             connection = replace(connection, user=found)
         else:
@@ -522,27 +523,27 @@ def _ssh_options_of(said: dict[str, str], home: Path, user: str, host: str, dire
         if isinstance(found, str):
             refusals.append(found)
         elif len(found[0]) > sshoptions.LONGEST_NAME or len(found[2]) > sshoptions.LONGEST_NAME or len(found[3]) > sshoptions.LONGEST_PATH:
-            refusals.append(TOO_LONG.format(what=WHAT[PROXY_JUMP]))
+            refusals.append(_(TOO_LONG).format(what=_(WHAT[PROXY_JUMP])))
         else:
             options = replace(options, jump_host=found[0], jump_port=found[1], jump_user=found[2], jump_key_file=found[3])
     if PROXY_COMMAND in said:
         command = _proxy_command(said[PROXY_COMMAND], home, user, host)
         if command is None:
-            refusals.append(_cant_work_out(WHAT[PROXY_COMMAND], said[PROXY_COMMAND], True))  # a command holds spaces, as a path may
+            refusals.append(_cant_work_out(_(WHAT[PROXY_COMMAND]), said[PROXY_COMMAND], True))  # a command holds spaces, as a path may
         elif len(command) > sshoptions.LONGEST_COMMAND:
-            refusals.append(TOO_LONG.format(what=WHAT[PROXY_COMMAND]))
+            refusals.append(_(TOO_LONG).format(what=_(WHAT[PROXY_COMMAND])))
         elif command and unprintable_in(command):
-            refusals.append(BAD_IN_PATH.format(what=WHAT[PROXY_COMMAND], which=named_character(command, True)))
+            refusals.append(_(BAD_IN_PATH).format(what=_(WHAT[PROXY_COMMAND]), which=named_character(command, True)))
         elif command:
             options = replace(options, proxy_kind=sshoptions.PROXY_COMMAND, proxy_command=command)
     if CERTIFICATE_FILE in said and said[CERTIFICATE_FILE].casefold() != OFF:
         path = worked_out(said[CERTIFICATE_FILE], home, user, host, a_path=True)
         if path is None:
-            refusals.append(_cant_work_out(WHAT[CERTIFICATE_FILE], said[CERTIFICATE_FILE], True))
+            refusals.append(_cant_work_out(_(WHAT[CERTIFICATE_FILE]), said[CERTIFICATE_FILE], True))
         elif len(path) > sshoptions.LONGEST_PATH:
-            refusals.append(TOO_LONG.format(what=WHAT[CERTIFICATE_FILE]))
+            refusals.append(_(TOO_LONG).format(what=_(WHAT[CERTIFICATE_FILE])))
         elif unprintable_in(path):
-            refusals.append(BAD_IN_PATH.format(what=WHAT[CERTIFICATE_FILE], which=named_character(path, True)))
+            refusals.append(_(BAD_IN_PATH).format(what=_(WHAT[CERTIFICATE_FILE]), which=named_character(path, True)))
         else:
             options = replace(options, certificate_file=path)
     marks: dict[str, bool] = {}
@@ -551,7 +552,7 @@ def _ssh_options_of(said: dict[str, str], home: Path, user: str, host: str, dire
             continue
         on = _mark(said[keyword])
         if on is None:
-            refusals.append(NOT_YES_OR_NO.format(what=KEYWORD_WORDS[keyword], said=shortened(said[keyword].strip())))
+            refusals.append(_(NOT_YES_OR_NO).format(what=_(KEYWORD_WORDS[keyword]), said=shortened(said[keyword].strip())))
         else:
             marks[keyword] = on
     options = replace(
@@ -564,32 +565,32 @@ def _ssh_options_of(said: dict[str, str], home: Path, user: str, host: str, dire
         if said[IDENTITY_AGENT].casefold() == OFF:
             options = replace(options, use_agent=False)  # "none" says this login uses no agent
         else:
-            refusals.append(ANOTHER_AGENT)  # it names an agent of its own, and Chrono FTP asks the one of the desktop
+            refusals.append(_(ANOTHER_AGENT))  # it names an agent of its own, and Chrono FTP asks the one of the desktop
     if ADDRESS_FAMILY in said:
         family = FAMILIES.get(said[ADDRESS_FAMILY].strip().casefold())
         if family is None:
-            refusals.append(NOT_A_FAMILY.format(said=shortened(said[ADDRESS_FAMILY].strip())))
+            refusals.append(_(NOT_A_FAMILY).format(said=shortened(said[ADDRESS_FAMILY].strip())))
         else:
             options = replace(options, addresses=family)
     if BIND_ADDRESS in said:
         name, cause = server_name(said[BIND_ADDRESS].strip(), False, bare_number=True)
         if cause:
-            why = WHY[cause].format(which=named_character(said[BIND_ADDRESS].strip())) if cause == BAD_CHARACTER else WHY[cause]
-            refusals.append(NO_NAME.format(what=WHAT[BIND_ADDRESS], said=shortened(said[BIND_ADDRESS].strip()), why=why))
+            why = _(WHY[cause]).format(which=named_character(said[BIND_ADDRESS].strip())) if cause == BAD_CHARACTER else _(WHY[cause])
+            refusals.append(_(NO_NAME).format(what=_(WHAT[BIND_ADDRESS]), said=shortened(said[BIND_ADDRESS].strip()), why=why))
         elif len(name) > sshoptions.LONGEST_NAME:
-            refusals.append(TOO_LONG.format(what=WHAT[BIND_ADDRESS]))
+            refusals.append(_(TOO_LONG).format(what=_(WHAT[BIND_ADDRESS])))
         else:
             options = replace(options, bind_address=name)
     if CONNECT_TIMEOUT in said:
         seconds = _number(said[CONNECT_TIMEOUT])
         if seconds is None or not 1 <= seconds <= sshoptions.LONGEST_TIMEOUT:
-            refusals.append(NOT_A_TIMEOUT.format(said=shortened(said[CONNECT_TIMEOUT])))
+            refusals.append(_(NOT_A_TIMEOUT).format(said=shortened(said[CONNECT_TIMEOUT])))
         else:
             options = replace(options, timeout_seconds=seconds)
     if REKEY_LIMIT in said:
         when = _rekey(said[REKEY_LIMIT])
         if when is None:
-            refusals.append(NOT_A_REKEY.format(said=shortened(said[REKEY_LIMIT])))
+            refusals.append(_(NOT_A_REKEY).format(said=shortened(said[REKEY_LIMIT])))
         else:
             options = replace(options, rekey_megabytes=when[0], rekey_minutes=when[1])
     lists: dict[str, str] = {}
@@ -598,11 +599,11 @@ def _ssh_options_of(said: dict[str, str], home: Path, user: str, host: str, dire
             continue
         listed = said[keyword].strip()
         if listed[:1] in CHANGING_MARKS:
-            refusals.append(CHANGING_LIST.format(what=WHAT[keyword], said=listed[:1]))
+            refusals.append(_(CHANGING_LIST).format(what=_(WHAT[keyword]), said=listed[:1]))
         elif len(listed) > sshoptions.LONGEST_LIST:
-            refusals.append(TOO_LONG.format(what=WHAT[keyword]))
+            refusals.append(_(TOO_LONG).format(what=_(WHAT[keyword])))
         elif control_in(listed):
-            refusals.append(BAD_CHARACTERS.format(what=WHAT[keyword], which=named_character(listed)))
+            refusals.append(_(BAD_CHARACTERS).format(what=_(WHAT[keyword]), which=named_character(listed)))
         else:
             lists[keyword] = listed
     options = replace(
@@ -619,12 +620,12 @@ def _cant_work_out(what: str, value: str, in_a_path: bool = False) -> str:
     """Why a setting can't be worked out, in the person's own words: a character that can be in no name or path, a path in another
     person's home folder, or a short-hand the person's SSH program fills in itself, named as the file writes it (FJ-09)."""
     if control_in(value) if not in_a_path else unprintable_in(value):
-        sentence = BAD_IN_PATH if in_a_path else BAD_CHARACTERS
+        sentence = _(BAD_IN_PATH) if in_a_path else _(BAD_CHARACTERS)
         return sentence.format(what=what, which=named_character(value, in_a_path))
     if value.startswith("~") and value != "~" and not value.startswith("~/"):
-        return ANOTHER_HOME.format(what=what, said=shortened(value.partition("/")[0]))
+        return _(ANOTHER_HOME).format(what=what, said=shortened(value.partition("/")[0]))
     found = SHORT_HAND.search(value)
-    return A_MARK.format(what=what, said=shortened(found.group() if found is not None else value))
+    return _(A_MARK).format(what=what, said=shortened(found.group() if found is not None else value))
 
 
 def _host_of(alias: str, named: str | None, home: Path, user: str) -> tuple[str, tuple[str, ...]]:
@@ -633,17 +634,17 @@ def _host_of(alias: str, named: str | None, home: Path, user: str) -> tuple[str,
     if named is not None and server_name(named.strip(), False, bare_number=True)[1] == "":
         return named.strip(), ()  # a network address, scope and all: nothing in it is a short-hand (FJ-09)
     if named is not None and named.strip().startswith("[") and named.strip().endswith("]"):
-        return named.strip(), (BRACKETS_HERE.format(what=WHAT[HOST_NAME], said=shortened(named.strip()), plain=shortened(named.strip()[1:-1])),)
+        return named.strip(), (_(BRACKETS_HERE).format(what=_(WHAT[HOST_NAME]), said=shortened(named.strip()), plain=shortened(named.strip()[1:-1])),)
     typed = alias if named is None else worked_out(named, home, user, alias)  # in HostName itself, %h is the name after Host
     if typed is None:
-        return alias, (_cant_work_out(WHAT[HOST_NAME], named or ""),)
+        return alias, (_cant_work_out(_(WHAT[HOST_NAME]), named or ""),)
     host, cause = server_name(typed, False, bare_number=True)  # as the settings write one: a network address needs no brackets there
     if not cause:
         return host, ()
-    why = WHY[cause].format(which=named_character(typed)) if cause == BAD_CHARACTER else WHY[cause]
+    why = _(WHY[cause]).format(which=named_character(typed)) if cause == BAD_CHARACTER else _(WHY[cause])
     if named is None:  # the person wrote no server at all: the bad word is the name after Host (FJ-08)
-        return typed, (ALIAS_NO_NAME.format(said=shortened(typed), why=why),)
-    return typed, (NO_NAME.format(what=WHAT[HOST_NAME], said=shortened(typed), why=why),)
+        return typed, (_(ALIAS_NO_NAME).format(said=shortened(typed), why=why),)
+    return typed, (_(NO_NAME).format(what=_(WHAT[HOST_NAME]), said=shortened(typed), why=why),)
 
 
 def servers_in(text: str, home: Path | None = None, user: str = "") -> tuple[FoundServer, ...]:
@@ -655,9 +656,9 @@ def servers_in(text: str, home: Path | None = None, user: str = "") -> tuple[Fou
     found: list[str] = []
     for directive in directives:
         if directive.keyword == INCLUDE:
-            whole.append(FROM_ANOTHER_FILE)
+            whole.append(_(FROM_ANOTHER_FILE))
         elif directive.keyword == MATCH:
-            whole.append(IN_A_CASE)
+            whole.append(_(IN_A_CASE))
         elif directive.keyword == HOST:
             for pattern in directive.words:
                 if pattern and not pattern.startswith("!") and not any(sign in pattern for sign in WILDCARDS) and pattern not in found:
@@ -675,7 +676,7 @@ def _one_server(alias: str, directives: list[Directive], home: Path, user: str) 
     try:
         return _settings_for(alias, directives, home, user)
     except Exception:  # noqa: BLE001 - whatever one server's settings do, the others are still read
-        return FoundServer(Connection(name=alias.replace(FOLDER_SEPARATOR, " "), host=alias, port=DEFAULT_PORTS[SFTP], protocol=SFTP), (UNREADABLE_SERVER,))
+        return FoundServer(Connection(name=alias.replace(FOLDER_SEPARATOR, " "), host=alias, port=DEFAULT_PORTS[SFTP], protocol=SFTP), (_(UNREADABLE_SERVER),))
 
 
 def read_settings(folder: Path | None = None) -> FoundSettings:

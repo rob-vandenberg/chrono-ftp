@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 
 import pytest
+
+from chrono_ftp.core.language import _
 from pytestqt.qtbot import QtBot
 
 from PySide6.QtWidgets import QDialogButtonBox
@@ -20,9 +22,10 @@ from chrono_ftp.ui.pathbar import SEPARATOR, PathBar
 from tests.ui.test_ui_sessions import window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_windows.py 0.0.54"
+__version__ = "test_ui_windows.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A text put together from texts is read with _, as the program reads it (D-115)
 # v0.0.54: Initial: each side shows a path the way its own kind of computer writes one (FW-05)
 
 
@@ -83,14 +86,14 @@ def test_a_computer_without_symbolic_links_offers_a_hard_link_and_says_so(qtbot:
     (tmp_path / "a file.txt").write_text("x", encoding="utf-8")
     dialog = LinkDialog(
         "", "a file.txt", False, True, "", None,
-        soft_allowed=False, soft_why=localfiles.NO_SYMBOLIC_LINKS_TEXT,
+        soft_allowed=False, soft_why=_(localfiles.NO_SYMBOLIC_LINKS_TEXT),
         why_no_hard=lambda typed: localfiles.why_no_hard_link(str(tmp_path), typed),
     )
     qtbot.addWidget(dialog)
     try:
         dialog.name.setText("link")
         assert dialog.hard.isChecked() and not dialog.hard.isEnabled()
-        assert localfiles.NO_SYMBOLIC_LINKS_TEXT in dialog.why.text()
+        assert _(localfiles.NO_SYMBOLIC_LINKS_TEXT) in dialog.why.text()
         assert dialog.chosen() == ("link", "a file.txt", True)
         assert dialog.buttons.button(QDialogButtonBox.StandardButton.Ok).isEnabled()
     finally:
@@ -103,7 +106,7 @@ def test_a_hard_link_to_a_folder_is_refused_before_the_click_with_its_reason(qtb
     (tmp_path / "a folder").mkdir()
     dialog = LinkDialog(
         "", "a folder", False, True, "", None,
-        soft_allowed=False, soft_why=localfiles.NO_SYMBOLIC_LINKS_TEXT,
+        soft_allowed=False, soft_why=_(localfiles.NO_SYMBOLIC_LINKS_TEXT),
         why_no_hard=lambda typed: localfiles.why_no_hard_link(str(tmp_path), typed),
     )
     qtbot.addWidget(dialog)
@@ -137,7 +140,7 @@ def test_the_terminal_is_greyed_with_its_reason_on_a_computer_that_has_none(wind
     window.update_actions()
     action = window.actions_by_name["terminal"]
     assert not action.isEnabled()
-    assert action.toolTip() == terminal.NO_TERMINAL_TEXT
+    assert action.toolTip() == _(terminal.NO_TERMINAL_TEXT)
 
 
 def test_the_file_manager_is_greyed_with_its_reason_on_a_computer_that_has_none(window: MainWindow, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -145,7 +148,7 @@ def test_the_file_manager_is_greyed_with_its_reason_on_a_computer_that_has_none(
     window.update_actions()
     action = window.actions_by_name["local_explore"]
     assert not action.isEnabled()
-    assert action.toolTip() == NO_FILE_MANAGER_TEXT
+    assert action.toolTip() == _(NO_FILE_MANAGER_TEXT)
 
 
 def test_changing_a_local_link_is_greyed_with_its_reason_where_none_can_be_made(window: MainWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -160,7 +163,7 @@ def test_changing_a_local_link_is_greyed_with_its_reason_where_none_can_be_made(
     window.update_actions()
     action = window.actions_by_name["local_link"]
     assert not action.isEnabled()
-    assert action.toolTip() == localfiles.no_link_change_text() == localfiles.NO_LINK_CHANGE_TEXT
+    assert action.toolTip() == localfiles.no_link_change_text() == _(localfiles.NO_LINK_CHANGE_TEXT)
     assert "will be a hard link" not in action.toolTip()  # nothing is made at all here: the text must not promise one
     monkeypatch.setattr(localfiles, "_symbolic_links", True)
     window.update_actions()

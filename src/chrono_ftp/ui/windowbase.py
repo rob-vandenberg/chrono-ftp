@@ -27,12 +27,14 @@ from chrono_ftp.ui.thumbnails import ThumbnailSide
 from chrono_ftp.ui.toolbars import Toolbars
 from chrono_ftp.ui.tabbar import ConnectionTabBar
 from chrono_ftp.ui.plaintext import box_text
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowbase.py 0.0.63"
+__version__ = "windowbase.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: The connections window's own place in window.json is gone: windowkinds keeps every window's (D-114); texts looked up where they
+#          are shown (D-115)
 # v0.0.63: The preview of the look is gone: the settings window tries every setting out through the settings in use
 # v0.0.61: show_appearance: the theme, the UI scaling and the row height put in use together (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -69,9 +71,9 @@ __version__ = "windowbase.py 0.0.63"
 #          downloads too
 # v0.0.11: Initial: the shared part of mainwindow.py, so each group of actions can live in a module of its own (D-041)
 
-WINDOW_TITLE: str = _("Chrono FTP")
-LOST_MEANWHILE_TEXT: str = _("The connection was lost meanwhile, so nothing was transferred. Reconnect and try again.")  # uploads and downloads
-TAB_CLOSED_MEANWHILE_TEXT: str = _("Its tab was closed meanwhile, so nothing was transferred.")
+WINDOW_TITLE: str = N_("Chrono FTP")
+LOST_MEANWHILE_TEXT: str = N_("The connection was lost meanwhile, so nothing was transferred. Reconnect and try again.")  # uploads and downloads
+TAB_CLOSED_MEANWHILE_TEXT: str = N_("Its tab was closed meanwhile, so nothing was transferred.")
 START_WIDTH: int = 1280
 START_HEIGHT: int = 800
 EMPTY_TAB_BAR_LINES: int = 2  # the row of the tabs keeps this height in lines, with or without tabs
@@ -86,13 +88,12 @@ CENTRE_MARGIN: int = 2
 GENERAL_ICON_SIZE: int = 18
 QUEUE_LINGER_MILLISECONDS: int = 5000  # the queue stays this long after the last transfer, so the result can be seen
 HIGHEST_QUEUE_HEIGHT: int = 4000  # a number from a file is input
-CONNECTION_LIST_SIZE: str = "connection_list"  # the size and place of the connections window in the window file
 CONNECTION_LIST_PARTS: str = "connection_list_parts"  # the splitter between its list and its fields
 EDIT_SETTLE_MILLISECONDS: int = 500  # a program saves in steps: the copy is sent when it has settled
 EDIT_WAIT_TRIES: int = 20  # a copy that stays away this often was removed
-SETTINGS_NOT_KEPT_TEXT: str = _("These settings apply now, but could not be kept for next time.")
-NOT_A_NAME_TEXT: str = _("A name can't hold a slash.")
-NOT_OPENABLE_TEXT: str = _("This name can't be handed to another program. You can still download, rename or delete it.")
+SETTINGS_NOT_KEPT_TEXT: str = N_("These settings apply now, but could not be kept for next time.")
+NOT_A_NAME_TEXT: str = N_("A name can't hold a slash.")
+NOT_OPENABLE_TEXT: str = N_("This name can't be handed to another program. You can still download, rename or delete it.")
 
 
 class WindowBase(QMainWindow):
@@ -235,9 +236,9 @@ class WindowBase(QMainWindow):
     def _lost_meanwhile(self, session: Session) -> None:
         """The person confirmed a transfer, but its connection was lost meanwhile: a box says that nothing was transferred, and why, as the person
         expects something to happen; the status bar says it too."""
-        text = f"{session.connection.name}: {LOST_MEANWHILE_TEXT if session in self.sessions else TAB_CLOSED_MEANWHILE_TEXT}"
+        text = f"{session.connection.name}: {_(LOST_MEANWHILE_TEXT) if session in self.sessions else _(TAB_CLOSED_MEANWHILE_TEXT)}"
         self.status.showMessage(text)
-        QMessageBox.information(self, WINDOW_TITLE, box_text(text))
+        QMessageBox.information(self, _(WINDOW_TITLE), box_text(text))
 
     def update_actions(self) -> None:
         raise NotImplementedError

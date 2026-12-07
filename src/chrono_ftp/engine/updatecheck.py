@@ -10,12 +10,13 @@ from dataclasses import dataclass
 from typing import cast
 
 from chrono_ftp.core.errors import ChronoFtpError
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "updatecheck.py 0.0.60"
+__version__ = "updatecheck.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Initial: the newest version tag on GitHub against the running version, through the public API with a neutral User-Agent; a
 #          failure is said calmly (FP-06, D-068)
@@ -28,11 +29,11 @@ HEADERS: dict[str, str] = {"User-Agent": "chrono-ftp-update-check", "Accept": "a
 SECONDS: float = 15.0
 MOST_BYTES: int = 2 * 1024 * 1024  # an answer is input: more than this is no list of tags
 MOST_PAGES: int = 10
-NO_ADDRESS_TEXT: str = _("Chrono FTP does not know where its repository is, so it can't check for a newer version.")
-NOT_REACHED_TEXT: str = _("GitHub could not be reached just now, so the check did not finish. You can try again later.")
-REFUSED_TEXT: str = _("GitHub did not answer the check just now ({reason}). You can try again later.")
-ODD_ANSWER_TEXT: str = _("GitHub's answer could not be read, so the check did not finish. You can try again later.")
-NO_TAGS_TEXT: str = _("GitHub lists no released version of Chrono FTP yet.")
+NO_ADDRESS_TEXT: str = N_("Chrono FTP does not know where its repository is, so it can't check for a newer version.")
+NOT_REACHED_TEXT: str = N_("GitHub could not be reached just now, so the check did not finish. You can try again later.")
+REFUSED_TEXT: str = N_("GitHub did not answer the check just now ({reason}). You can try again later.")
+ODD_ANSWER_TEXT: str = N_("GitHub's answer could not be read, so the check did not finish. You can try again later.")
+NO_TAGS_TEXT: str = N_("GitHub lists no released version of Chrono FTP yet.")
 Fetch = Callable[[str], tuple[bytes, str]]  # an address gives the body of the answer and its Link header
 
 
@@ -63,9 +64,9 @@ def tag_names(body: bytes) -> list[str]:
     try:
         data: object = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as error:
-        raise UpdateCheckFailed(ODD_ANSWER_TEXT) from error
+        raise UpdateCheckFailed(_(ODD_ANSWER_TEXT)) from error
     if not isinstance(data, list):
-        raise UpdateCheckFailed(ODD_ANSWER_TEXT)
+        raise UpdateCheckFailed(_(ODD_ANSWER_TEXT))
     names: list[str] = []
     for item in cast(list[object], data):
         name = cast(dict[str, object], item).get("name") if isinstance(item, dict) else None
@@ -82,11 +83,11 @@ def fetch(address: str) -> tuple[bytes, str]:
             body: bytes = answer.read(MOST_BYTES + 1)
             link: str = answer.headers.get("Link", "") or ""
     except urllib.error.HTTPError as error:
-        raise UpdateCheckFailed(REFUSED_TEXT.format(reason=f"{error.code} {error.reason}")) from error
+        raise UpdateCheckFailed(_(REFUSED_TEXT).format(reason=f"{error.code} {error.reason}")) from error
     except (urllib.error.URLError, OSError, ValueError) as error:
-        raise UpdateCheckFailed(NOT_REACHED_TEXT) from error
+        raise UpdateCheckFailed(_(NOT_REACHED_TEXT)) from error
     if len(body) > MOST_BYTES:
-        raise UpdateCheckFailed(ODD_ANSWER_TEXT)
+        raise UpdateCheckFailed(_(ODD_ANSWER_TEXT))
     return body, link
 
 
@@ -94,7 +95,7 @@ def check(repository: str, running: str, fetcher: Fetch = fetch) -> UpdateAnswer
     """Whether GitHub has a version newer than running. Raises UpdateCheckFailed with a calm reason."""
     found = REPOSITORY.fullmatch(repository.strip())
     if found is None:
-        raise UpdateCheckFailed(NO_ADDRESS_TEXT)
+        raise UpdateCheckFailed(_(NO_ADDRESS_TEXT))
     address: str | None = TAGS_ADDRESS.format(owner=found.group(1), name=found.group(2))
     tags: list[str] = []
     pages = 0
@@ -106,7 +107,7 @@ def check(repository: str, running: str, fetcher: Fetch = fetch) -> UpdateAnswer
         address = following.group(1) if following is not None and following.group(1).startswith("https://api.github.com/") else None
     newest = newest_tag(tags)
     if newest is None:
-        raise UpdateCheckFailed(NO_TAGS_TEXT)
+        raise UpdateCheckFailed(_(NO_TAGS_TEXT))
     now = version_numbers(running)
     latest = version_numbers(newest)
     newer = latest is not None and (now is None or latest > now)

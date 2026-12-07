@@ -1,3 +1,4 @@
+from chrono_ftp.core.language import _
 from pytestqt.qtbot import QtBot
 
 from chrono_ftp.config import settings as saved_settings
@@ -9,9 +10,10 @@ from chrono_ftp.ui.settingsdialog import SettingsDialog
 from chrono_ftp.ui.transferoptionsform import SPLIT_SUMMARY, SPLIT_TEXT, TransferOptionsDialog, summary_text
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_split.py 0.0.13"
+__version__ = "test_ui_split.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A text put together from texts is read with _, as the program reads it (D-115)
 # v0.0.13: Initial (FC-05): the option to split large files, greyed with its reason where the connection can't, kept as a default;
 #          the summary line says it is for the file by file way only
 
@@ -31,7 +33,7 @@ def test_the_split_option_is_greyed_with_its_reason_where_the_connection_can_not
     for protocol, capabilities, upload in ((FTP, Capabilities(resume=True), False), (SFTP, Capabilities(), True), (SFTP, Capabilities(), False)):
         dialog = dialog_for(qtbot, protocol, capabilities, upload)
         box = dialog.form.split_large
-        assert (box.isEnabled(), box.isChecked(), box.toolTip()) == (True, True, SPLIT_TEXT)
+        assert (box.isEnabled(), box.isChecked(), box.toolTip()) == (True, True, _(SPLIT_TEXT))
         assert dialog.form.chosen().split_large and SPLIT_SUMMARY in summary_text(dialog.form.chosen(), upload)
 
 

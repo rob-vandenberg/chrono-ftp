@@ -9,12 +9,13 @@ from chrono_ftp.engine.rights import NEW_FOLDER_RIGHTS, Rights, rights_of
 from chrono_ftp.ui.passwordeye import PasswordEye
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.rightseditor import RightsEditor
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "actiondialogs.py 0.0.60"
+__version__ = "actiondialogs.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: Where the link has to be a hard one, OK waits while the target is something a hard link cannot point at, and the window says why (FW-04)
 # v0.0.53: The new-password window takes a sentence of its own, for a server that says the password has expired at the login (FK-06)
@@ -23,19 +24,19 @@ __version__ = "actiondialogs.py 0.0.60"
 
 ITEMS_TEXT: Plural = Plural("{count} item", "{count} items")
 
-LINK_TITLE: str = _("Link")
-LINK_HELP: str = _("The link is a name that leads to another file or folder. A relative target is read from the folder of the link.")
-HARD_TEXT: str = _("Hard link (another name for the same file, not for folders)")
-COPY_TO_TITLE: str = _("Copy to")
-PATTERN_HELP: str = _("* stands for each file's own name: *.bak gives report.txt.bak, old-* gives old-report.txt.")
-NEW_FOLDER_TITLE: str = _("New folder")
-SET_RIGHTS_TEXT: str = _("Set rights")
-PASSWORD_TITLE: str = _("Change password")
-PASSWORD_HELP: str = _("The server's own passwd changes the password of {login}. Chrono FTP keeps the new one in your password store, where it kept the old one.")
-PASSWORDS_DIFFER_TEXT: str = _("The new password and its repetition differ.")
-ROOT_TIP: str = _("Not needed: as root, passwd asks for no current password.")
-ALREADY_GIVEN_TIP: str = _("Not needed: the server was already given this password at the login.")
-SAME_PASSWORD_TEXT: str = _("The new password is the same as the old one.")
+LINK_TITLE: str = N_("Link")
+LINK_HELP: str = N_("The link is a name that leads to another file or folder. A relative target is read from the folder of the link.")
+HARD_TEXT: str = N_("Hard link (another name for the same file, not for folders)")
+COPY_TO_TITLE: str = N_("Copy to")
+PATTERN_HELP: str = N_("* stands for each file's own name: *.bak gives report.txt.bak, old-* gives old-report.txt.")
+NEW_FOLDER_TITLE: str = N_("New folder")
+SET_RIGHTS_TEXT: str = N_("Set rights")
+PASSWORD_TITLE: str = N_("Change password")
+PASSWORD_HELP: str = N_("The server's own passwd changes the password of {login}. Chrono FTP keeps the new one in your password store, where it kept the old one.")
+PASSWORDS_DIFFER_TEXT: str = N_("The new password and its repetition differ.")
+ROOT_TIP: str = N_("Not needed: as root, passwd asks for no current password.")
+ALREADY_GIVEN_TIP: str = N_("Not needed: the server was already given this password at the login.")
+SAME_PASSWORD_TEXT: str = N_("The new password is the same as the old one.")
 
 
 def _ok_cancel(dialog: QDialog) -> QDialogButtonBox:
@@ -67,12 +68,12 @@ class LinkDialog(QDialog):
         why_no_hard: Callable[[str], str] | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle(LINK_TITLE)
+        self.setWindowTitle(_(LINK_TITLE))
         self.editing: bool = editing
         self.name = QLineEdit(shown_name(name))
         self.name.setReadOnly(editing)
         self.target = QLineEdit(shown_name(target))
-        self.hard = QCheckBox(HARD_TEXT)
+        self.hard = QCheckBox(_(HARD_TEXT))
         self.hard.setEnabled(hard_allowed and not editing and soft_allowed)
         self.soft_allowed: bool = soft_allowed  # where a symbolic link cannot be made here, a link made here is a hard one (FW-04)
         # What a hard link cannot point at, asked of the computer while the person types, so OK is off before the click and never
@@ -90,7 +91,7 @@ class LinkDialog(QDialog):
         self.buttons = _ok_cancel(self)
         self.why = QLabel(soft_why if not soft_allowed else "")
         self.why.setWordWrap(True)
-        help_text = QLabel(LINK_HELP)
+        help_text = QLabel(_(LINK_HELP))
         help_text.setWordWrap(True)
         layout = QVBoxLayout(self)
         layout.addLayout(form)
@@ -122,14 +123,14 @@ class CopyToDialog(QDialog):
 
     def __init__(self, count: int, folder: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(COPY_TO_TITLE)
+        self.setWindowTitle(_(COPY_TO_TITLE))
         self.folder = QLineEdit(shown_name(folder))
         self.pattern = QLineEdit("*")
         form = QFormLayout()
         form.addRow(_("Copy"), plain_label(ITEMS_TEXT.of(count).format(count=count)))
         form.addRow(_("To the folder"), self.folder)
         form.addRow(_("Name"), self.pattern)
-        help_text = QLabel(PATTERN_HELP)
+        help_text = QLabel(_(PATTERN_HELP))
         help_text.setWordWrap(True)
         self.buttons = _ok_cancel(self)
         layout = QVBoxLayout(self)
@@ -152,9 +153,9 @@ class NewFolderDialog(QDialog):
 
     def __init__(self, rights_allowed: bool, rights_why: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(NEW_FOLDER_TITLE)
+        self.setWindowTitle(_(NEW_FOLDER_TITLE))
         self.name = QLineEdit()
-        self.set_rights = QCheckBox(SET_RIGHTS_TEXT)
+        self.set_rights = QCheckBox(_(SET_RIGHTS_TEXT))
         self.set_rights.setEnabled(rights_allowed)
         if not rights_allowed:
             self.set_rights.setToolTip(rights_why)
@@ -188,7 +189,7 @@ class PasswordDialog(QDialog):
 
     def __init__(self, login: str, as_root: bool = False, parent: QWidget | None = None, said: str = "") -> None:
         super().__init__(parent)
-        self.setWindowTitle(PASSWORD_TITLE)
+        self.setWindowTitle(_(PASSWORD_TITLE))
         self.as_root: bool = as_root
         self.old = QLineEdit()
         self.new = QLineEdit()
@@ -197,12 +198,12 @@ class PasswordDialog(QDialog):
             PasswordEye(field)
         self.old.setEnabled(not as_root)  # the current password is not asked where it is not needed or already known
         if as_root:
-            self.old.setToolTip(ROOT_TIP if not said else ALREADY_GIVEN_TIP)  # greyed with its reason (OR-20)
+            self.old.setToolTip(_(ROOT_TIP) if not said else _(ALREADY_GIVEN_TIP))  # greyed with its reason (OR-20)
         form = QFormLayout()
         form.addRow(_("Current password"), self.old)
         form.addRow(_("New password"), self.new)
         form.addRow(_("New password again"), self.again)
-        help_text = QLabel(said or PASSWORD_HELP.format(login=shown_name(login)))
+        help_text = QLabel(said or _(PASSWORD_HELP).format(login=shown_name(login)))
         help_text.setWordWrap(True)
         self.problem = QLabel()
         self.buttons = _ok_cancel(self)
@@ -218,7 +219,7 @@ class PasswordDialog(QDialog):
     def _update(self) -> None:
         new, again = self.new.text(), self.again.text()
         old = "" if self.as_root else self.old.text()
-        problem = PASSWORDS_DIFFER_TEXT if again and new != again else SAME_PASSWORD_TEXT if new and new == old else ""
+        problem = _(PASSWORDS_DIFFER_TEXT) if again and new != again else _(SAME_PASSWORD_TEXT) if new and new == old else ""
         self.problem.setText(problem)
         self.problem.setVisible(bool(problem))
         _set_ok(self.buttons, (self.as_root or bool(old)) and bool(new) and new == again and not problem)

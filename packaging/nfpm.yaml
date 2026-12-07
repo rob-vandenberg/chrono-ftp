@@ -1,6 +1,7 @@
 # --- Version ------------------------------------------------------------
-# nfpm.yaml 0.0.48
+# nfpm.yaml 0.0.65
 # --- Version history ----------------------------------------------------
+# v0.0.65: The licence of the Noto Sans fonts goes into /usr/share/doc/chrono-ftp (D-114)
 # v0.0.48: Initial: the .deb and .rpm of Chrono FTP, made by packaging/package_linux.sh
 #
 # The program folder (build/linux/chrono-ftp.dist, made by packaging/build_linux.sh) carries its own Python and Qt; the
@@ -40,6 +41,8 @@ contents:
     dst: /usr/share/icons/hicolor/scalable/apps/chrono-ftp.svg
   - src: LICENSE
     dst: /usr/share/doc/chrono-ftp/LICENSE
+  - src: src/chrono_ftp/ui/resources/fonts/OFL.txt
+    dst: /usr/share/doc/chrono-ftp/OFL.txt
 
 overrides:
   deb:

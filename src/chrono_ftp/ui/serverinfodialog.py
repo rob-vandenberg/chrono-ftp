@@ -6,20 +6,21 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QPushButton, QTreeWidget, QT
 from chrono_ftp.connections.base import shown_name
 from chrono_ftp.engine.serverinfo import Report
 from chrono_ftp.ui.plaintext import plain_label
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "serverinfodialog.py 0.0.61"
+__version__ = "serverinfodialog.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Initial: the sections of the server information as a list, read on the tab's own thread, with Copy (FP-03)
 
-TITLE: str = _("Server Information: {name}")
-READING_TEXT: str = _("Asking the server…")
-NOT_READ_TEXT: str = _("The server could not be asked: {reason}")
+TITLE: str = N_("Server Information: {name}")
+READING_TEXT: str = N_("Asking the server…")
+NOT_READ_TEXT: str = N_("The server could not be asked: {reason}")
 WIDTH: int = 720
 HEIGHT: int = 560
 
@@ -27,13 +28,13 @@ HEIGHT: int = 560
 class ServerInfoWindow(QDialog):
     def __init__(self, name: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(TITLE.format(name=shown_name(name)))
+        self.setWindowTitle(_(TITLE).format(name=shown_name(name)))
         self.tree = QTreeWidget()
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels(["", ""])
         self.tree.setHeaderHidden(True)
         self.tree.setRootIsDecorated(False)
-        self.state = plain_label(READING_TEXT)
+        self.state = plain_label(_(READING_TEXT))
         self.copy_button = QPushButton(_("Copy"))
         self.copy_button.setToolTip(_("Copy everything shown here, as text"))
         self.copy_button.setEnabled(False)
@@ -56,7 +57,7 @@ class ServerInfoWindow(QDialog):
         self.tree.clear()
         self.lines = []
         self.copy_button.setEnabled(False)
-        self.state.setText(READING_TEXT)
+        self.state.setText(_(READING_TEXT))
 
     def show_report(self, report: Report) -> None:
         self.tree.clear()
@@ -80,7 +81,7 @@ class ServerInfoWindow(QDialog):
         self.copy_button.setEnabled(True)
 
     def show_problem(self, reason: str) -> None:
-        self.state.setText(NOT_READ_TEXT.format(reason=shown_name(reason)))
+        self.state.setText(_(NOT_READ_TEXT).format(reason=shown_name(reason)))
 
     def copy(self) -> None:
         clipboard = QGuiApplication.clipboard()

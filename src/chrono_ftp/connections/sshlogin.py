@@ -13,12 +13,13 @@ from chrono_ftp.core import sshoptions
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.errors import ConnectionFailed
 from chrono_ftp.core.sshoptions import SshOptions
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshlogin.py 0.0.60"
+__version__ = "sshlogin.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Initial: the SSH options of a connection become what the SSH library is told, in one place and without a server, so every
 #          one of them can be tested offline (FK-01 to FK-08, D-106)
@@ -27,7 +28,7 @@ COMPRESSED: tuple[str, ...] = ("zlib@openssh.com", "zlib", "none")  # with compr
 FAMILIES: dict[str, int] = {sshoptions.IPV4: socket.AF_INET, sshoptions.IPV6: socket.AF_INET6}
 SERVER_MARK: str = "%h"  # what a proxy command writes for the server it must reach, as every SSH program writes it
 PORT_MARK: str = "%p"
-UNREADABLE_COMMAND: str = _("The proxy command of this connection can't be read: a quotation mark in it is not closed. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for.")
+UNREADABLE_COMMAND: str = N_("The proxy command of this connection can't be read: a quotation mark in it is not closed. Chrono FTP did not connect, because nothing may go out beside the proxy you asked for.")
 ONE_MEGABYTE: int = 1_048_576
 KEY_EXCHANGE: str = "key_exchange"  # the four kinds of algorithm a connection may name an order for (FK-07)
 CIPHERS: str = "ciphers"
@@ -63,9 +64,9 @@ def proxy_arguments(command: str, host: str, port: int) -> list[str]:
     try:
         words = shlex.split(command)
     except ValueError as error:  # a quotation mark that is not closed: the person's own text is input (OR-15)
-        raise ConnectionFailed(UNREADABLE_COMMAND) from error
+        raise ConnectionFailed(_(UNREADABLE_COMMAND)) from error
     if not words:
-        raise ConnectionFailed(UNREADABLE_COMMAND)
+        raise ConnectionFailed(_(UNREADABLE_COMMAND))
     return [word.replace(SERVER_MARK, host).replace(PORT_MARK, str(port)) for word in words]
 
 

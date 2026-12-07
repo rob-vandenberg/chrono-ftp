@@ -45,13 +45,14 @@ from chrono_ftp.ui.windowtabs import TabsPart
 from chrono_ftp.ui.windowworkspaces import WorkspacesPart
 from chrono_ftp.ui.windowtransfers import TransfersPart
 from chrono_ftp.ui.plaintext import asked, box_text
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import scale_margins, scale_spacing, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 0.0.61"
+__version__ = "mainwindow.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: A computer without the terminal, or without symbolic links, greys the action with a reason that says what will
@@ -100,17 +101,17 @@ __version__ = "mainwindow.py 0.0.61"
 # v0.0.5: Tabs, actions and transfers: a tab is a connection with its own local and remote folder (D-008, D-027)
 # v0.0.3: Initial: the tab bar above both sides, local on the left, remote on the right (OR-1, D-008)
 
-ALL_TABS_TEXT: str = _("All Tabs")
-ALL_TABS_TIP: str = _("Every open tab; click one to go to it")
-NO_TAB_OPEN_TEXT: str = _("No tab is open.")
+ALL_TABS_TEXT: str = N_("All Tabs")
+ALL_TABS_TIP: str = N_("Every open tab; click one to go to it")
+NO_TAB_OPEN_TEXT: str = N_("No tab is open.")
 NEXT_TAB_KEY: str = "Ctrl+Tab"
 PREVIOUS_TAB_KEY: str = "Ctrl+Shift+Tab"
 TAB_KEYS: int = 9  # Alt+1 to Alt+9 go to the tab at that place in the row (FI-01)
-LIMIT_TIP: str = _("The highest speed of all transfers together: the running items share it. An item with a speed limit of its own keeps that one.")
+LIMIT_TIP: str = N_("The highest speed of all transfers together: the running items share it. An item with a speed limit of its own keeps that one.")
 UNFINISHED_TEXTS: Plural = Plural("{count} transfer is not finished.", "{count} transfers are not finished.")
 
 
-TERMINAL_NOT_THIS_WAY: str = _("The terminal opens with the SSH program of this computer, which can't be told the way in this connection uses (its proxy, its jump host, the address it goes out from, or the host key it trusts). Open a terminal yourself, or clear those on the SSH pages of this connection.")
+TERMINAL_NOT_THIS_WAY: str = N_("The terminal opens with the SSH program of this computer, which can't be told the way in this connection uses (its proxy, its jump host, the address it goes out from, or the host key it trusts). Open a terminal yourself, or clear those on the SSH pages of this connection.")
 
 
 class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, QueuePart, LocalPart, ServerPart, SynchronizePart, PropertiesPart, TransfersPart, NavigationPart, ProgramPart, LooksPart, SelectionPart, SizesPart, PastePart):
@@ -118,7 +119,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle(f"{WINDOW_TITLE} {program_version()}")  # the version in the title bar (D-059)
+        self.setWindowTitle(f"{_(WINDOW_TITLE)} {program_version()}")  # the version in the title bar (D-059)
         self.resize(START_WIDTH, START_HEIGHT)
         self.bridge = Bridge(self)
         self.sessions = []
@@ -150,9 +151,9 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self.new_tab_button.setToolTip(_("Open a connection in a new tab"))
         self.all_tabs_button = QToolButton()
         self.all_tabs_button.setIcon(icons.icon("view-list-details"))
-        self.all_tabs_button.setText(ALL_TABS_TEXT)
+        self.all_tabs_button.setText(_(ALL_TABS_TEXT))
         self.all_tabs_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.all_tabs_button.setToolTip(ALL_TABS_TIP)
+        self.all_tabs_button.setToolTip(_(ALL_TABS_TIP))
         self.top_row = QWidget()
         when_scaled(self.top_row, lambda: self.top_row.setMinimumHeight(self.fontMetrics().height() * EMPTY_TAB_BAR_LINES))  # the same height with or without tabs: nothing below jumps
         top = QHBoxLayout(self.top_row)
@@ -328,7 +329,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             ("settings", _("Settings"), "configure", "", self.open_settings),
         ):
             self._button(bar, name, text, icon_name, key, handler, None)
-        self.actions_by_name["stop_all"].setToolTip(STOP_ALL_TEXT)
+        self.actions_by_name["stop_all"].setToolTip(_(STOP_ALL_TEXT))
         about = QAction(_("About Chrono FTP"), self)
         about.setShortcut(QKeySequence("F1"))
         about.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
@@ -351,8 +352,8 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self.limit.setRange(0, HIGHEST_LIMIT)
         self.limit.setSpecialValueText(_("None"))
         self.limit.setSuffix(" KB/s")
-        self.limit.setToolTip(LIMIT_TIP)
-        speed.setToolTip(LIMIT_TIP)
+        self.limit.setToolTip(_(LIMIT_TIP))
+        speed.setToolTip(_(LIMIT_TIP))
         self.limit.valueChanged.connect(self._limit_changed)
         self.protocol_label = QLabel()
         self.lock_label = QLabel()
@@ -373,7 +374,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             lines += self._edits_text(list(self.edited))
         if lines and self.closing_when_done and not running and not any(edited.pending for edited in self.edited.values()):
             lines = ""  # chosen as the step when the queue is done, and nothing is left unsent: no question
-        if lines and not asked(self, WINDOW_TITLE, lines + _("Close Chrono FTP?"), self._unsent_paths(list(self.edited))):
+        if lines and not asked(self, _(WINDOW_TITLE), lines + _("Close Chrono FTP?"), self._unsent_paths(list(self.edited))):
             event.ignore()
             return
         self.bridge.close()  # from here on nothing happens in this window: what its threads still answer goes nowhere
@@ -414,13 +415,13 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         may_be_kept = may_keep(session)  # a tab opened from an address keeps nothing on this computer, so a bookmark of it is refused (FJ-11)
         own_login = session is not None and session.connection.protocol == SFTP and sshoptions.needs_its_own_login(session.connection.ssh)
         reasons = {
-            "terminal": TERMINAL_NOT_THIS_WAY if own_login and alive and capabilities.shell and terminal_available() else "" if terminal_available() else NO_TERMINAL_TEXT,
+            "terminal": _(TERMINAL_NOT_THIS_WAY) if own_login and alive and capabilities.shell and terminal_available() else "" if terminal_available() else _(NO_TERMINAL_TEXT),
             "duplicate": why_no_copy,
             "copy_to": why_no_copy,
             "link": why_no_link,
-            "local_explore": "" if file_manager else NO_FILE_MANAGER_TEXT,
+            "local_explore": "" if file_manager else _(NO_FILE_MANAGER_TEXT),
             "local_link": no_local_link,
-            "remote_bookmark": "" if may_be_kept else MAY_NOT_KEEP_TEXT,
+            "remote_bookmark": "" if may_be_kept else _(MAY_NOT_KEEP_TEXT),
         }
         enabled = {
             "upload": alive and bool(self.local_side.selected_paths()) and session is not None and bool(session.remote_folder),
@@ -468,7 +469,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             if name in reasons:
                 action.setToolTip(reasons[name] if reasons[name] and not enabled[name] else action.text().removesuffix("…"))  # greyed with its reason (OR-20)
         self.all_tabs_button.setEnabled(bool(self.sessions))  # greyed with its reason, never hidden (OR-20)
-        self.all_tabs_button.setToolTip(ALL_TABS_TIP if self.sessions else NO_TAB_OPEN_TEXT)
+        self.all_tabs_button.setToolTip(_(ALL_TABS_TIP) if self.sessions else _(NO_TAB_OPEN_TEXT))
         self.update_queue_actions()
         self._update_selection_actions()
         self._update_paste_actions()

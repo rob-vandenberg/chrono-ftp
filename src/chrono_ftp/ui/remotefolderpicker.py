@@ -9,12 +9,13 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QListWidget, QL
 
 from chrono_ftp.connections.base import RemoteEntry, joined, parent_of, shown_name
 from chrono_ftp.ui.plaintext import box_text, fitting, fitting_words, plain_label
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "remotefolderpicker.py 0.0.60"
+__version__ = "remotefolderpicker.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.12: Initial: the folders of the server, opened with a double click; the one shown is chosen, and Choose is greyed while no
 #          folder is shown (loading, or the connection lost); a folder that isn't there starts the picker at the nearest one above
@@ -26,14 +27,14 @@ __version__ = "remotefolderpicker.py 0.0.60"
 #          takes the highlighted folder, else the one shown, and says which, and that nothing is sent yet; Enter in the list opens the
 #          highlighted folder, as a key acts on the part that has the focus
 
-WINDOW_TITLE: str = _("Folder on the server")
+WINDOW_TITLE: str = N_("Folder on the server")
 UP_TEXT: str = ".."
-LOADING_TEXT: str = _("Reading the folder…")
-CHOOSE_TEXT: str = _("Take {folder} as the target; nothing is sent yet")
-WAIT_TEXT: str = _("Wait until the folder is shown")
-LIST_TEXT: str = _("Double-click a folder, or press Enter, to open it; Choose takes the folder that is highlighted")
-NOTHING_TO_CHOOSE_TEXT: str = _("No folder is shown to choose: {reason}")
-INSTEAD_TEXT: str = _("Shown instead of {folder}, which can't be read: {reason}")
+LOADING_TEXT: str = N_("Reading the folder…")
+CHOOSE_TEXT: str = N_("Take {folder} as the target; nothing is sent yet")
+WAIT_TEXT: str = N_("Wait until the folder is shown")
+LIST_TEXT: str = N_("Double-click a folder, or press Enter, to open it; Choose takes the folder that is highlighted")
+NOTHING_TO_CHOOSE_TEXT: str = N_("No folder is shown to choose: {reason}")
+INSTEAD_TEXT: str = N_("Shown instead of {folder}, which can't be read: {reason}")
 Failed = Callable[[str, bool], None]  # why a folder could not be shown, and whether that is because it is not there
 Load = Callable[[str, Callable[[list[RemoteEntry]], None], Failed], None]  # a folder, then what it holds or why it failed
 
@@ -55,7 +56,7 @@ class FolderList(QListWidget):
 class RemoteFolderPicker(QDialog):
     def __init__(self, start: str, load: Load, parent: QWidget | None = None, lost_text: str = "") -> None:
         super().__init__(parent)
-        self.setWindowTitle(WINDOW_TITLE)
+        self.setWindowTitle(_(WINDOW_TITLE))
         self.load: Load = load
         self.lost_text: str = lost_text  # what load says when the connection is gone: then there is nothing above to try either
         self.folder: str = start if start.startswith("/") else "/"  # a relative path means nothing on a server
@@ -67,7 +68,7 @@ class RemoteFolderPicker(QDialog):
         self.place = plain_label()
         self.place.setWordWrap(True)
         self.folders = FolderList()
-        self.folders.setToolTip(LIST_TEXT)
+        self.folders.setToolTip(_(LIST_TEXT))
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         choose = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         assert choose is not None
@@ -92,7 +93,7 @@ class RemoteFolderPicker(QDialog):
         """Choose takes only a folder that is on the screen: never one that is still loading, never one that could not be read. Greyed, its
         hover text says why: still loading, or what went wrong."""
         self.choose.setEnabled(can)
-        self.choose.setToolTip(box_text(CHOOSE_TEXT.format(folder=shown_name(self.chosen()))) if can else box_text(NOTHING_TO_CHOOSE_TEXT.format(reason=why)) if why else WAIT_TEXT)
+        self.choose.setToolTip(box_text(_(CHOOSE_TEXT).format(folder=shown_name(self.chosen()))) if can else box_text(_(NOTHING_TO_CHOOSE_TEXT).format(reason=why)) if why else _(WAIT_TEXT))
 
     def _say(self, folder: str, notes: list[str], instead: str = "") -> None:
         """The place line: the folder's name fitted to the screen, then what is to be said of it; the hover text says the same with every
@@ -100,15 +101,15 @@ class RemoteFolderPicker(QDialog):
         fitted = [fitting(folder, self.place)] if folder else []
         whole = [folder] if folder else []
         if instead:
-            fitted.append(INSTEAD_TEXT.format(folder=fitting(instead, self.place), reason=fitting_words(notes[0], self.place)))
-            whole.append(INSTEAD_TEXT.format(folder=instead, reason=notes[0]))
+            fitted.append(_(INSTEAD_TEXT).format(folder=fitting(instead, self.place), reason=fitting_words(notes[0], self.place)))
+            whole.append(_(INSTEAD_TEXT).format(folder=instead, reason=notes[0]))
             notes = notes[1:]
         self.place.setText("\n".join([*fitted, *(fitting_words(note, self.place) for note in notes)]))  # a server's reason may hold a long path
-        self.place.setToolTip(box_text("\n".join([*whole, *notes])) if whole or instead or notes != [LOADING_TEXT] else "")
+        self.place.setToolTip(box_text("\n".join([*whole, *notes])) if whole or instead or notes != [_(LOADING_TEXT)] else "")
 
     def open_folder(self, folder: str) -> None:
         self.wanted = folder
-        self._say("", [LOADING_TEXT])
+        self._say("", [_(LOADING_TEXT)])
         self._can_choose(False)
 
         def shown(entries: list[RemoteEntry]) -> None:

@@ -15,12 +15,13 @@ from chrono_ftp.core.errors import LocalActionFailed
 from chrono_ftp.core.masks import EVERYTHING, Mask, MaskError, fits, named, parse
 from chrono_ftp.core.transferoptions import AUTOMATIC, BINARY, CASE_FIRST_UPPER, CASE_LOWER, CASE_UPPER, TEXT, TransferOptions
 from chrono_ftp.transfers.job import Stopped
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "conversion.py 0.0.60"
+__version__ = "conversion.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.56: Whether the program that left a copy behind still runs is asked of this computer, never by sending it a signal, because on
 #          Windows that ends the process instead of asking (FW-10, OR-15)
@@ -41,8 +42,8 @@ CONVERTED_FOLDER: str = "converted"
 TEXT_COPY_SOURCE: str = "converted text"  # the note of a converted copy next to its part: it is never continued, only tidied
 MOST_COPY_NAMES: int = 100
 FOREIGN_CHARACTERS: str = '\\:*?"<>|'  # what other systems (Windows, a memory stick) can't hold in a name
-NO_COPY_TEXT: str = _("Chrono FTP could not convert the line endings of {name} on this computer ({reason}), so it was not {done}.")
-BAD_MASK_TEXT: str = _("The file mask of this transfer can't be read, so nothing was sent: {why}")
+NO_COPY_TEXT: str = N_("Chrono FTP could not convert the line endings of {name} on this computer ({reason}), so it was not {done}.")
+BAD_MASK_TEXT: str = N_("The file mask of this transfer can't be read, so nothing was sent: {why}")
 
 
 class Passing:
@@ -57,7 +58,7 @@ class Passing:
             self.mask: Mask = parse(options.file_mask) if options.file_mask.strip() else EVERYTHING
         except MaskError as error:
             self.mask = EVERYTHING
-            self.problem = BAD_MASK_TEXT.format(why=str(error))
+            self.problem = _(BAD_MASK_TEXT).format(why=str(error))
 
     @property
     def everything(self) -> bool:
@@ -204,7 +205,7 @@ def upload_copy(source: Path, remove_bom: bool, stop: threading.Event | None = N
         if folder.stat().st_mode & 0o077:
             folder.chmod(PRIVATE_FOLDER)  # made by an earlier version with the usual rights: for the person alone from now on
     except OSError as error:
-        raise LocalActionFailed(NO_COPY_TEXT.format(name=source.name, reason=error.strerror or str(error), done="sent")) from error
+        raise LocalActionFailed(_(NO_COPY_TEXT).format(name=source.name, reason=error.strerror or str(error), done="sent")) from error
     _tidy_converted(folder)
     copy = folder / f"{os.getpid()}-{uuid.uuid4().hex}{TEXT_SUFFIX}"
     try:
@@ -212,7 +213,7 @@ def upload_copy(source: Path, remove_bom: bool, stop: threading.Event | None = N
     except BaseException as error:
         copy.unlink(missing_ok=True)
         if isinstance(error, OSError):
-            raise LocalActionFailed(NO_COPY_TEXT.format(name=source.name, reason=error.strerror or str(error), done="sent")) from error
+            raise LocalActionFailed(_(NO_COPY_TEXT).format(name=source.name, reason=error.strerror or str(error), done="sent")) from error
         raise
 
 
@@ -245,14 +246,14 @@ def convert_fetched(part: str, name: str, remove_bom: bool, stop: threading.Even
     try:
         copy, key = _free_copy(part)
     except OSError as error:
-        raise LocalActionFailed(NO_COPY_TEXT.format(name=name, reason=error.strerror or str(error), done="fetched")) from error
+        raise LocalActionFailed(_(NO_COPY_TEXT).format(name=name, reason=error.strerror or str(error), done="fetched")) from error
     try:
         size = convert_file(part, copy, HERE_LINE_END, remove_bom, stop)
         os.replace(copy, part)
     except BaseException as error:
         Path(copy).unlink(missing_ok=True)
         if isinstance(error, OSError):
-            raise LocalActionFailed(NO_COPY_TEXT.format(name=name, reason=error.strerror or str(error), done="fetched")) from error
+            raise LocalActionFailed(_(NO_COPY_TEXT).format(name=name, reason=error.strerror or str(error), done="fetched")) from error
         raise
     finally:
         parts.forget(key)

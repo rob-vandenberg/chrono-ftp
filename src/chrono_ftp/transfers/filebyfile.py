@@ -21,12 +21,13 @@ from chrono_ftp.transfers.job import FOLDER_IN_THE_WAY_TEXT, PART_SUFFIX, SOURCE
 from chrono_ftp.transfers.conversion import Passing, changes_names, convert_fetched, is_text, renamed as renamed_for, upload_copy
 from chrono_ftp.transfers.split import Logins, Move, Spans, move_in_parts, splits
 from chrono_ftp.transfers.options import NO_CUT, SIZE_UNKNOWN, TEXT_NO_APPEND, Action, Choice, Conflict, action_of, decided, resumable
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "filebyfile.py 0.0.60"
+__version__ = "filebyfile.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.56: A file is put on the disk the way this computer flushes one, which is not the same way on both (FW-11, FB-08)
 # v0.0.41: Masks (block FD): what the file mask, "skip hidden files" and "skip empty folders" leave out is neither counted nor sent, and
@@ -84,55 +85,55 @@ __version__ = "filebyfile.py 0.0.60"
 #          picked item no longer on the server fails saying so, and nothing is made here; one the server refuses to tell about says
 #          that instead
 
-FILE_IN_THE_WAY_TEXT: str = _("There is a file with this name on the server, so this folder was not sent.")
-FILE_HERE_TEXT: str = _("There is a file with this name on this computer, so this folder was not fetched.")
-FOLDER_HERE_TEXT: str = _("There is a folder with this name on this computer, so this file was not fetched.")
-NOT_THERE_TEXT: str = _("The folder {folder} is not on the server.")
-CHANGED_HERE_TEXT: str = _("{name} changed on this computer while it was being sent, so the copy was not put in place. Please send it once more.")
-CHANGED_THERE_TEXT: str = _("{name} changed on the server while it was being fetched, so the copy was not put in place. Please fetch it once more.")
-SERVER_SIZE_TEXT: str = _("The server holds {name} at another size than was sent, so the copy was not put in place. Please send it once more.")
-NOT_A_NAME_TEXT: str = _("A name can't hold a slash.")
-NO_APPEND_TEXT: str = _("This server can't undo an append that breaks off, so nothing was appended.")
-SAME_NAME_TEXT: str = _("Another item of this transfer already has the name {name} there, so this one was not written over it and its original stays where it is.")
-NO_TEXT_APPEND_TEXT: str = _("A text file whose line endings are converted always comes whole, so nothing was appended.")
+FILE_IN_THE_WAY_TEXT: str = N_("There is a file with this name on the server, so this folder was not sent.")
+FILE_HERE_TEXT: str = N_("There is a file with this name on this computer, so this folder was not fetched.")
+FOLDER_HERE_TEXT: str = N_("There is a folder with this name on this computer, so this file was not fetched.")
+NOT_THERE_TEXT: str = N_("The folder {folder} is not on the server.")
+CHANGED_HERE_TEXT: str = N_("{name} changed on this computer while it was being sent, so the copy was not put in place. Please send it once more.")
+CHANGED_THERE_TEXT: str = N_("{name} changed on the server while it was being fetched, so the copy was not put in place. Please fetch it once more.")
+SERVER_SIZE_TEXT: str = N_("The server holds {name} at another size than was sent, so the copy was not put in place. Please send it once more.")
+NOT_A_NAME_TEXT: str = N_("A name can't hold a slash.")
+NO_APPEND_TEXT: str = N_("This server can't undo an append that breaks off, so nothing was appended.")
+SAME_NAME_TEXT: str = N_("Another item of this transfer already has the name {name} there, so this one was not written over it and its original stays where it is.")
+NO_TEXT_APPEND_TEXT: str = N_("A text file whose line endings are converted always comes whole, so nothing was appended.")
 MOST_NAMED: int = 5  # the job's message names this many items that were left out, and counts the rest
 MOST_FAILED: int = 100  # so many are kept with their reason; the rest only counted
-PART_KEPT_TEXT: str = _("What arrived is kept, so the next try continues from there.")
-PART_GONE_TEXT: str = _("The next try starts from the beginning.")
-APPEND_LEFT_TEXT: str = _("The connection broke off during the append to {name}, which may now hold part of it. Once the connection is back, Chrono FTP looks at it and tells what it finds.")
-APPEND_CHANGED_TEXT: str = _("The append to {name} broke off, and something else wrote to that file meanwhile, so it was left as it is; it may hold part of the append.")
-APPEND_GONE_TEXT: str = _("The append to {name} broke off, and the file is no longer on the server.")
-APPEND_NOT_CUT_TEXT: str = _("The append to {name} broke off, and the server would not cut the file back, so it may hold part of the append.")
-APPEND_UNREAD_TEXT: str = _("The append to {name} broke off, and the server can't tell the file's length now; it is set back before the next transfer if it can be.")
-KIND_UNKNOWN_TEXT: str = _("Something named {name} is already in this folder on the server, and whether it is a file or a folder can't be seen, so it was left as it is and nothing was sent.")
-CHANGED_TO_REPLACE_TEXT: str = _("{name} changed on the server meanwhile, so it was not replaced. Look at it, then send yours again.")
-APPEARED_THERE_TEXT: str = _("{name} appeared on the server while it was being sent, so it was left as it is and nothing replaced it.")
-CHANGED_HERE_NOT_REPLACED_TEXT: str = _("{name} changed on this computer meanwhile, so it was not replaced. Look at it, then fetch it again.")
-CHANGED_HERE_REPLACE_TEXT: str = _("{name} changed on this computer meanwhile, so it was not replaced; what was fetched is kept as {kept}.")
-APPEARED_HERE_TEXT: str = _("{name} appeared on this computer while it was being fetched, so it was left as it is; what was fetched is kept as {kept}.")
-OLD_NOT_NOTED_TEXT: str = _("Chrono FTP could not note on this computer where the old {name} would wait, so it was not replaced; nothing on the server changed.")
-APPEND_NOT_NOTED_TEXT: str = _("Chrono FTP could not note the file's length on this computer before the append, so nothing was appended: a broken-off append could not be undone.")
-UNKNOWN_THERE_TEXT: str = _("This folder on the server can't be read, and whether {name} is there already could not be found out, so it was not sent.")
-NO_FREE_NAME_TEXT: str = _("Every temporary name for {name} is taken by other files, so it was not sent.")
-LOCAL_LINK_NOWHERE_TEXT: str = _("{name} on this computer is a link that leads nowhere, so it was left as it is and nothing was fetched.")
-UNCHECKABLE_NAME_TEXT: str = _("This name holds a character (a backslash) that a server's listing can't show safely, so whether it is there already can't be checked on the server, and it was not sent.")
-UNSAFE_NAME_TEXT: str = _("This name holds a character (a slash, a backslash or a NUL) that can't be handled safely here, so it was left out.")
-UNREADABLE_THERE_TEXT: str = _("{name} can't be read on the server, so nothing was fetched.")
-GONE_THERE_TEXT: str = _("{name} is no longer on the server, so nothing was fetched.")
-LINK_NOWHERE_TEXT: str = _("This is a link that leads nowhere, so there is nothing to fetch.")
-LINK_TO_FOLDER_UP_TEXT: str = _("{name} is a link to a folder. Links are not followed into other folders, so nothing was sent.")
-LINK_TO_FOLDER_DOWN_TEXT: str = _("{name} is a link to a folder. Links are not followed into other folders, so nothing was fetched.")
-LINK_NOWHERE_UP_TEXT: str = _("{name} is a link that leads nowhere, so nothing was sent.")
-NOT_A_FILE_DOWN_TEXT: str = _("{name} on the server is neither a file nor a folder (a pipe, a socket or a device, for instance), so nothing was fetched.")
-NOT_A_FILE_THERE_TEXT: str = _("{name} on the server is neither a file nor a folder (a pipe, a socket or a device, for instance), so it was left as it is and nothing was sent.")
-NOT_A_FILE_HERE_TEXT: str = _("{name} on this computer is neither a file nor a folder (a pipe, a socket or a device, for instance), so it was left as it is and nothing was fetched.")
-NOT_A_FILE_UP_TEXT: str = _("{name} is neither a file nor a folder (a pipe, a socket or a device, for instance), so nothing was sent.")
+PART_KEPT_TEXT: str = N_("What arrived is kept, so the next try continues from there.")
+PART_GONE_TEXT: str = N_("The next try starts from the beginning.")
+APPEND_LEFT_TEXT: str = N_("The connection broke off during the append to {name}, which may now hold part of it. Once the connection is back, Chrono FTP looks at it and tells what it finds.")
+APPEND_CHANGED_TEXT: str = N_("The append to {name} broke off, and something else wrote to that file meanwhile, so it was left as it is; it may hold part of the append.")
+APPEND_GONE_TEXT: str = N_("The append to {name} broke off, and the file is no longer on the server.")
+APPEND_NOT_CUT_TEXT: str = N_("The append to {name} broke off, and the server would not cut the file back, so it may hold part of the append.")
+APPEND_UNREAD_TEXT: str = N_("The append to {name} broke off, and the server can't tell the file's length now; it is set back before the next transfer if it can be.")
+KIND_UNKNOWN_TEXT: str = N_("Something named {name} is already in this folder on the server, and whether it is a file or a folder can't be seen, so it was left as it is and nothing was sent.")
+CHANGED_TO_REPLACE_TEXT: str = N_("{name} changed on the server meanwhile, so it was not replaced. Look at it, then send yours again.")
+APPEARED_THERE_TEXT: str = N_("{name} appeared on the server while it was being sent, so it was left as it is and nothing replaced it.")
+CHANGED_HERE_NOT_REPLACED_TEXT: str = N_("{name} changed on this computer meanwhile, so it was not replaced. Look at it, then fetch it again.")
+CHANGED_HERE_REPLACE_TEXT: str = N_("{name} changed on this computer meanwhile, so it was not replaced; what was fetched is kept as {kept}.")
+APPEARED_HERE_TEXT: str = N_("{name} appeared on this computer while it was being fetched, so it was left as it is; what was fetched is kept as {kept}.")
+OLD_NOT_NOTED_TEXT: str = N_("Chrono FTP could not note on this computer where the old {name} would wait, so it was not replaced; nothing on the server changed.")
+APPEND_NOT_NOTED_TEXT: str = N_("Chrono FTP could not note the file's length on this computer before the append, so nothing was appended: a broken-off append could not be undone.")
+UNKNOWN_THERE_TEXT: str = N_("This folder on the server can't be read, and whether {name} is there already could not be found out, so it was not sent.")
+NO_FREE_NAME_TEXT: str = N_("Every temporary name for {name} is taken by other files, so it was not sent.")
+LOCAL_LINK_NOWHERE_TEXT: str = N_("{name} on this computer is a link that leads nowhere, so it was left as it is and nothing was fetched.")
+UNCHECKABLE_NAME_TEXT: str = N_("This name holds a character (a backslash) that a server's listing can't show safely, so whether it is there already can't be checked on the server, and it was not sent.")
+UNSAFE_NAME_TEXT: str = N_("This name holds a character (a slash, a backslash or a NUL) that can't be handled safely here, so it was left out.")
+UNREADABLE_THERE_TEXT: str = N_("{name} can't be read on the server, so nothing was fetched.")
+GONE_THERE_TEXT: str = N_("{name} is no longer on the server, so nothing was fetched.")
+LINK_NOWHERE_TEXT: str = N_("This is a link that leads nowhere, so there is nothing to fetch.")
+LINK_TO_FOLDER_UP_TEXT: str = N_("{name} is a link to a folder. Links are not followed into other folders, so nothing was sent.")
+LINK_TO_FOLDER_DOWN_TEXT: str = N_("{name} is a link to a folder. Links are not followed into other folders, so nothing was fetched.")
+LINK_NOWHERE_UP_TEXT: str = N_("{name} is a link that leads nowhere, so nothing was sent.")
+NOT_A_FILE_DOWN_TEXT: str = N_("{name} on the server is neither a file nor a folder (a pipe, a socket or a device, for instance), so nothing was fetched.")
+NOT_A_FILE_THERE_TEXT: str = N_("{name} on the server is neither a file nor a folder (a pipe, a socket or a device, for instance), so it was left as it is and nothing was sent.")
+NOT_A_FILE_HERE_TEXT: str = N_("{name} on this computer is neither a file nor a folder (a pipe, a socket or a device, for instance), so it was left as it is and nothing was fetched.")
+NOT_A_FILE_UP_TEXT: str = N_("{name} is neither a file nor a folder (a pipe, a socket or a device, for instance), so nothing was sent.")
 NO_HARD_LINKS: frozenset[int] = frozenset({errno.EPERM, errno.EOPNOTSUPP, errno.ENOTSUP, errno.EXDEV, errno.EMLINK, errno.ENOSYS})  # a disk without hard links
 MOST_NAMES: int = 100  # temporary names tried: name.chrono-ftp-part, name~2.chrono-ftp-part, …
-UNSEEN_LINK_TEXT: str = _("{name} on the server is a link, and where it leads can't be seen over this connection, so it was left as it is. You can upload to the file it leads to instead.")
-ONE_LEFT_TEXT: str = _("Partly done: {name} was left out. {reason}")
+UNSEEN_LINK_TEXT: str = N_("{name} on the server is a link, and where it leads can't be seen over this connection, so it was left as it is. You can upload to the file it leads to instead.")
+ONE_LEFT_TEXT: str = N_("Partly done: {name} was left out. {reason}")
 SOME_LEFT_TEXT: Plural = Plural("Partly done: {count} item was left out ({names}). {name}: {reason}", "Partly done: {count} items were left out ({names}). {name}: {reason}")
-MORE_TEXT: str = _("{names} and {count} more")
+MORE_TEXT: str = N_("{names} and {count} more")
 
 
 Shown = tuple[int, bool, float | None]  # the file there as a decision saw it: its size, whether that is known, its date
@@ -294,10 +295,10 @@ class FileWay:
             return None
         name, reason = self.failed[0]
         if self.failed_count == 1:
-            return RemoteActionFailed(ONE_LEFT_TEXT.format(name=readable(name), reason=reason))
+            return RemoteActionFailed(_(ONE_LEFT_TEXT).format(name=readable(name), reason=reason))
         names = ", ".join(readable(item) for item, _reason in self.failed[:MOST_NAMED])
         if self.failed_count > MOST_NAMED:
-            names = MORE_TEXT.format(names=names, count=self.failed_count - MOST_NAMED)
+            names = _(MORE_TEXT).format(names=names, count=self.failed_count - MOST_NAMED)
         return RemoteActionFailed(SOME_LEFT_TEXT.of(self.failed_count).format(count=self.failed_count, names=names, name=readable(name), reason=reason))
 
     def recheck_agreed(self) -> None:
@@ -317,7 +318,7 @@ class FileWay:
             except FileNotFoundError:
                 continue  # gone meanwhile: nothing is replaced, the name is simply taken
             if (now.st_size, now.st_mtime) != seen:
-                self._not_for_rsync(relative, CHANGED_HERE_NOT_REPLACED_TEXT.format(name=readable(os.path.basename(target))))
+                self._not_for_rsync(relative, _(CHANGED_HERE_NOT_REPLACED_TEXT).format(name=readable(os.path.basename(target))))
 
     def _not_for_rsync(self, relative: str, reason: str) -> None:
         assert self.recording is not None
@@ -342,7 +343,7 @@ class FileWay:
             self._left_out(relative, str(error))
         except OSError as error:  # a file or folder of this computer that could not be read or written
             reason = error.strerror or str(error)
-            self._left_out(relative, (LOCAL_READ_TEXT if self.job.upload else LOCAL_WRITE_TEXT).format(reason=reason))
+            self._left_out(relative, (_(LOCAL_READ_TEXT) if self.job.upload else _(LOCAL_WRITE_TEXT)).format(reason=reason))
 
     # --- what both directions share
 
@@ -362,7 +363,7 @@ class FileWay:
             answer = self.ask(conflict)
             action = action_of(answer, self.job.answers, conflict)
             if action == Action.RENAME and not safe_name(answer.new_name):
-                raise RemoteActionFailed(NOT_A_NAME_TEXT)
+                raise RemoteActionFailed(_(NOT_A_NAME_TEXT))
             if action == Action.RENAME:
                 self.new_name = answer.new_name
         if action == Action.STOP:
@@ -392,8 +393,8 @@ class FileWay:
         log in): it is left as it is now, and for a move the source stays."""
         name = readable(conflict.name)
         if self.job.upload:
-            raise RemoteActionFailed(CHANGED_TO_REPLACE_TEXT.format(name=name))
-        raise LocalActionFailed(CHANGED_HERE_NOT_REPLACED_TEXT.format(name=name))
+            raise RemoteActionFailed(_(CHANGED_TO_REPLACE_TEXT).format(name=name))
+        raise LocalActionFailed(_(CHANGED_HERE_NOT_REPLACED_TEXT).format(name=name))
 
     def _continuable(self, actual: int | None, key: str, source: str, size: int | None, modified: float | None) -> int | None:
         """Where a part file is continued from, or None. A part is continued only when all of these hold:
@@ -479,7 +480,7 @@ class FileWay:
         """A failure after which a part could have been kept says whether it was: the next try continues, or starts from the beginning.
         When nothing was written yet there is nothing to tell."""
         if written and isinstance(error, (ConnectionLost, TransferInterrupted, RefusedForNow, LocalWriteFailed, LocalReadFailed)) and str(error):
-            return type(error)(f"{error} {PART_KEPT_TEXT if kept else PART_GONE_TEXT}")
+            return type(error)(f"{error} {_(PART_KEPT_TEXT) if kept else _(PART_GONE_TEXT)}")
         return error
 
     def _time(self, path: str, modified: float) -> bool:
@@ -577,7 +578,7 @@ class FileWay:
         free = self.job.answers.claim(place, owner) if claim else not self.job.answers.taken(place, owner)
         if not free:
             name = readable(place.rsplit("/", 1)[-1])
-            raise (RemoteActionFailed if self.job.upload else LocalActionFailed)(SAME_NAME_TEXT.format(name=name))
+            raise (RemoteActionFailed if self.job.upload else LocalActionFailed)(_(SAME_NAME_TEXT).format(name=name))
 
     def _upload(self) -> None:
         job = self.job
@@ -591,7 +592,7 @@ class FileWay:
         except RemoteActionFailed as error:
             there = self.connection.details(job.remote_path)
             if there is None or not there.is_folder:
-                raise RemoteActionFailed(NOT_THERE_TEXT.format(folder=job.remote_path)) from error
+                raise RemoteActionFailed(_(NOT_THERE_TEXT).format(folder=job.remote_path)) from error
             present = list[RemoteEntry]()  # a folder that takes files but can't be read (an FTP incoming folder): nothing in it can be seen
             self.unreadable.add(job.remote_path)
         self._upload_into(source, joined(job.remote_path, renamed_for(self.options, source.name)), {entry.name: entry for entry in present}, source.name)
@@ -643,10 +644,10 @@ class FileWay:
             raise Stopped
         name_there = target.rsplit("/", 1)[-1]
         if not safe_name(name_there):
-            raise RemoteActionFailed(UNCHECKABLE_NAME_TEXT)  # a listing never shows it: whether the server has it can't be seen
+            raise RemoteActionFailed(_(UNCHECKABLE_NAME_TEXT))  # a listing never shows it: whether the server has it can't be seen
         old = present.get(name_there)
         if not os.path.lexists(source):
-            raise RemoteActionFailed(SOURCE_GONE_TEXT)
+            raise RemoteActionFailed(_(SOURCE_GONE_TEXT))
         by_hand = by_hand or name_there != source.name
         if source.is_file():
             self._upload_file(source, target, present, relative, by_hand=by_hand)
@@ -657,7 +658,7 @@ class FileWay:
         if old is None and parent_of(target) in self.unreadable:
             old = self._looked_up(target)  # nothing in this folder can be seen: whether the name is taken is asked of this one name
         if old is not None and old.kind_known and not old.is_folder:
-            raise RemoteActionFailed(FILE_IN_THE_WAY_TEXT)
+            raise RemoteActionFailed(_(FILE_IN_THE_WAY_TEXT))
         self._not_written_by_another(target, relative, True)
         inside: dict[str, RemoteEntry] = {}
         own = self.recording is None or by_hand  # this way makes and finishes the folder
@@ -696,10 +697,10 @@ class FileWay:
             return
         name = readable(source.name)
         if link and source.is_dir():
-            raise RemoteActionFailed(LINK_TO_FOLDER_UP_TEXT.format(name=name))
+            raise RemoteActionFailed(_(LINK_TO_FOLDER_UP_TEXT).format(name=name))
         if link and not source.exists():
-            raise RemoteActionFailed(LINK_NOWHERE_UP_TEXT.format(name=name))
-        raise RemoteActionFailed(NOT_A_FILE_UP_TEXT.format(name=name))
+            raise RemoteActionFailed(_(LINK_NOWHERE_UP_TEXT).format(name=name))
+        raise RemoteActionFailed(_(NOT_A_FILE_UP_TEXT).format(name=name))
 
     def _contents(self, folder: str) -> dict[str, RemoteEntry]:
         """What a server folder holds; a folder that takes files but can't be read holds nothing that can be seen, and each name in it is
@@ -718,28 +719,28 @@ class FileWay:
         folder, name = parent_of(target), target.rsplit("/", 1)[-1]
         old = present.get(name)
         if old is not None and old.special:
-            raise RemoteActionFailed(NOT_A_FILE_THERE_TEXT.format(name=readable(name)))  # never replaced as a file, never asked about as one
+            raise RemoteActionFailed(_(NOT_A_FILE_THERE_TEXT).format(name=readable(name)))  # never replaced as a file, never asked about as one
         if old is not None and old.is_folder and not old.is_link:
-            raise RemoteActionFailed(FOLDER_IN_THE_WAY_TEXT)
+            raise RemoteActionFailed(_(FOLDER_IN_THE_WAY_TEXT))
         if old is not None and old.is_link:
             real = self.connection.resolved(target)
             if real is None or real == target:
-                raise RemoteActionFailed(UNSEEN_LINK_TEXT.format(name=readable(name)))  # before anything is written: never a half file
+                raise RemoteActionFailed(_(UNSEEN_LINK_TEXT).format(name=readable(name)))  # before anything is written: never a half file
             parent, real_name = real.rsplit("/", 1)
             listing = {entry.name: entry for entry in self.connection.list_folder(parent or "/")}
             if real_name in listing and listing[real_name].is_folder:
-                raise RemoteActionFailed(FOLDER_IN_THE_WAY_TEXT)
+                raise RemoteActionFailed(_(FOLDER_IN_THE_WAY_TEXT))
             self._upload_file(source, real, listing, relative, renamed, by_hand)  # the file it points at is replaced safely; the link stays a link
             return
         if old is None and folder in self.unreadable:
             old = self._looked_up(target)  # nothing in this folder can be seen: whether the name is taken is asked of this one name
         if old is not None and not old.kind_known:
-            raise RemoteActionFailed(KIND_UNKNOWN_TEXT.format(name=readable(name)))  # only what is known to be a file is replaced
+            raise RemoteActionFailed(_(KIND_UNKNOWN_TEXT).format(name=readable(name)))  # only what is known to be a file is replaced
         self._not_written_by_another(target, relative, renamed=renamed)  # never asked about: what this transfer wrote is not replaced by it
         try:
             details = source.stat()
         except OSError as error:
-            raise LocalReadFailed(LOCAL_READ_TEXT.format(reason=error.strerror or str(error))) from error  # gone, or not to be read here
+            raise LocalReadFailed(_(LOCAL_READ_TEXT).format(reason=error.strerror or str(error))) from error  # gone, or not to be read here
         size = details.st_size
         text = is_text(self.options, source.name)  # a text goes whole: never continued, split or appended (FD-02)
         temporary, part = self._temporary_up(target, present)
@@ -757,7 +758,7 @@ class FileWay:
             return
         if action == Action.RENAME:
             if not safe_name(self.new_name):
-                raise RemoteActionFailed(NOT_A_NAME_TEXT)  # never a rename without a name: that would be the folder itself
+                raise RemoteActionFailed(_(NOT_A_NAME_TEXT))  # never a rename without a name: that would be the folder itself
             self._upload_file(source, joined(folder, self.new_name), present, f"{relative}\0{self.new_name}", True, by_hand)
             self.known[relative] = Action.SKIP  # done: a second look (after rsync could not log in) leaves it
             return
@@ -765,9 +766,9 @@ class FileWay:
         if action == Action.APPEND:
             assert old is not None
             if text or not self.connection.capabilities.cut or not old.size_known:
-                raise RemoteActionFailed(NO_APPEND_TEXT)  # the question never offers it here; nothing is written
+                raise RemoteActionFailed(_(NO_APPEND_TEXT))  # the question never offers it here; nothing is written
             if self._still_the_one(target, old) is None:  # appended only to the file as the person saw it
-                raise RemoteActionFailed(CHANGED_TO_REPLACE_TEXT.format(name=readable(name)))  # gone meanwhile: nothing to add to
+                raise RemoteActionFailed(_(CHANGED_TO_REPLACE_TEXT).format(name=readable(name)))  # gone meanwhile: nothing to add to
             length = self._append_up(source, target)
             self.known[relative] = Action.SKIP
             after = self.connection.file_size(target)
@@ -842,7 +843,7 @@ class FileWay:
         except ConnectionLost:
             raise
         except RemoteActionFailed as error:
-            raise RemoteActionFailed(UNKNOWN_THERE_TEXT.format(name=readable(path.rsplit("/", 1)[-1]))) from error
+            raise RemoteActionFailed(_(UNKNOWN_THERE_TEXT).format(name=readable(path.rsplit("/", 1)[-1]))) from error
 
     def _temporary_up(self, target: str, present: dict[str, RemoteEntry], skip: set[str] | None = None) -> tuple[str, RemoteEntry | None]:
         """Where the upload lands first, and the part already there when it is ours. A name that holds a file this program did not make
@@ -858,7 +859,7 @@ class FileWay:
                 return path, None
             if not found.is_folder and note is not None:
                 return path, found  # ours: its note says so
-        raise RemoteActionFailed(NO_FREE_NAME_TEXT.format(name=readable(target.rsplit("/", 1)[-1])))
+        raise RemoteActionFailed(_(NO_FREE_NAME_TEXT).format(name=readable(target.rsplit("/", 1)[-1])))
 
     def _free_aside(self, target: str, present: dict[str, RemoteEntry]) -> str:
         """Where the old file waits while the new one takes its place: a name nothing holds, asked of the server right before it is used
@@ -867,7 +868,7 @@ class FileWay:
             path = _own_there(target, OLD_SUFFIX if number == 1 else f"~{number}{OLD_SUFFIX}")
             if self._taken_here(path, present) is None and not self.connection.name_taken(path):
                 return path
-        raise RemoteActionFailed(NO_FREE_NAME_TEXT.format(name=readable(target.rsplit("/", 1)[-1])))
+        raise RemoteActionFailed(_(NO_FREE_NAME_TEXT).format(name=readable(target.rsplit("/", 1)[-1])))
 
     def _still_the_one(self, target: str, old: RemoteEntry) -> RemoteEntry | None:
         """Right before it is replaced: the file there is still the very one the person agreed to replace, as the server has it this
@@ -877,11 +878,11 @@ class FileWay:
             return None
         name = readable(target.rsplit("/", 1)[-1])
         if now.is_folder or not now.kind_known:
-            raise RemoteActionFailed(CHANGED_TO_REPLACE_TEXT.format(name=name))
+            raise RemoteActionFailed(_(CHANGED_TO_REPLACE_TEXT).format(name=name))
         if now.size_known and old.size_known and now.size != old.size:
-            raise RemoteActionFailed(CHANGED_TO_REPLACE_TEXT.format(name=name))
+            raise RemoteActionFailed(_(CHANGED_TO_REPLACE_TEXT).format(name=name))
         if now.modified is not None and old.modified is not None and now.modified != old.modified:
-            raise RemoteActionFailed(CHANGED_TO_REPLACE_TEXT.format(name=name))
+            raise RemoteActionFailed(_(CHANGED_TO_REPLACE_TEXT).format(name=name))
         return replace(old, size=now.size, size_known=now.size_known) if not old.size_known else old
 
     def _send(self, source: Path, target: str, temporary: str, old: RemoteEntry | None, size: int, modified: float, offset: int, resumed_by_choice: bool, part_there: bool, present: dict[str, RemoteEntry], text: bool = False, sending: str = "", sent_size: int = -1) -> None:
@@ -926,12 +927,12 @@ class FileWay:
                 raise TemporaryTaken(temporary) from taken
             now = source.stat()
             if (now.st_size, now.st_mtime) != (size, modified):
-                raise SourceChanged(CHANGED_HERE_TEXT.format(name=readable(source.name)))
+                raise SourceChanged(_(CHANGED_HERE_TEXT).format(name=readable(source.name)))
             arrived = self.connection.file_size(temporary)
             if arrived is None:
                 self.sizes_unknown += 1  # the server can't tell: it took every byte without an error, but nobody can check it
             elif arrived != sent_size:
-                raise (PartDoesNotFit if offset else RemoteActionFailed)(SERVER_SIZE_TEXT.format(name=readable(source.name)))
+                raise (PartDoesNotFit if offset else RemoteActionFailed)(_(SERVER_SIZE_TEXT).format(name=readable(source.name)))
             verified = arrived is not None
             if offset and self.job.connection.protocol == FTP:
                 self.continued_by_size += 1  # FTP can't confirm the first part it kept: a size that fits is all that is known
@@ -947,11 +948,11 @@ class FileWay:
                 try:
                     self.connection.place_new(temporary, target)
                 except NameTaken as taken:
-                    raise RemoteActionFailed(APPEARED_THERE_TEXT.format(name=readable(target.rsplit("/", 1)[-1]))) from taken
+                    raise RemoteActionFailed(_(APPEARED_THERE_TEXT).format(name=readable(target.rsplit("/", 1)[-1]))) from taken
             else:
                 aside = self._free_aside(target, present)
                 if not parts.remember_old(self.job.connection, aside, target, old.size if old.size_known else -1):
-                    raise LocalActionFailed(OLD_NOT_NOTED_TEXT.format(name=readable(target.rsplit("/", 1)[-1])))  # ours only with its note
+                    raise LocalActionFailed(_(OLD_NOT_NOTED_TEXT).format(name=readable(target.rsplit("/", 1)[-1])))  # ours only with its note
                 placing = True
                 try:
                     swapped = self.connection.swap_in(temporary, target, old, aside)
@@ -989,10 +990,10 @@ class FileWay:
         login = self.job.connection
         length = self.connection.file_size(target)
         if length is None:
-            raise RemoteActionFailed(NO_APPEND_TEXT)  # without its length now, a broken-off append could not be undone
+            raise RemoteActionFailed(_(NO_APPEND_TEXT))  # without its length now, a broken-off append could not be undone
         most = length + source.stat().st_size
         if not parts.remember_append(login, target, length, most):
-            raise LocalActionFailed(APPEND_NOT_NOTED_TEXT)
+            raise LocalActionFailed(_(APPEND_NOT_NOTED_TEXT))
         name = readable(target.rsplit("/", 1)[-1])
         try:
             self.connection.upload(str(source), target, self.meter.add, self.limit, 0, True)
@@ -1000,11 +1001,11 @@ class FileWay:
             try:
                 outcome = set_back(self.connection, login, target, AppendNote(length, most, parts.OWNER), True)
             except ConnectionLost as problem:
-                raise ConnectionLost(APPEND_LEFT_TEXT.format(name=name)) from problem
+                raise ConnectionLost(_(APPEND_LEFT_TEXT).format(name=name)) from problem
             except RemoteActionFailed as problem:
                 self._note_the_break(login, target)
-                raise RemoteActionFailed(APPEND_UNREAD_TEXT.format(name=name)) from problem
-            told = {LEFT: APPEND_CHANGED_TEXT, GONE: APPEND_GONE_TEXT, REFUSED: APPEND_NOT_CUT_TEXT}.get(outcome)
+                raise RemoteActionFailed(_(APPEND_UNREAD_TEXT).format(name=name)) from problem
+            told = {LEFT: _(APPEND_CHANGED_TEXT), GONE: _(APPEND_GONE_TEXT), REFUSED: _(APPEND_NOT_CUT_TEXT)}.get(outcome)
             if told is not None:
                 raise RemoteActionFailed(told.format(name=name)) from error
             raise error
@@ -1120,9 +1121,9 @@ class FileWay:
             except ConnectionLost:
                 raise
             except RemoteActionFailed as error:
-                raise RemoteActionFailed(UNREADABLE_THERE_TEXT.format(name=readable(name))) from error  # there or not: it can't be read
+                raise RemoteActionFailed(_(UNREADABLE_THERE_TEXT).format(name=readable(name))) from error  # there or not: it can't be read
             if found is None:
-                raise RemoteActionFailed(GONE_THERE_TEXT.format(name=readable(name)))  # gone meanwhile: nothing is made here
+                raise RemoteActionFailed(_(GONE_THERE_TEXT).format(name=readable(name)))  # gone meanwhile: nothing is made here
             entry = replace(found, name=name)
         if self.options.count_first and self.recording is None:
             self.meter.set_total(self._remote_size(job.remote_path, entry, True))  # what was picked always goes; the mask decides inside it
@@ -1134,12 +1135,12 @@ class FileWay:
             raise Stopped
         if entry is not None and entry.is_folder and entry.is_link:
             if "/" not in relative:
-                raise RemoteActionFailed(LINK_TO_FOLDER_DOWN_TEXT.format(name=readable(entry.name)))  # picked on its own: never a silent Done
+                raise RemoteActionFailed(_(LINK_TO_FOLDER_DOWN_TEXT).format(name=readable(entry.name)))  # picked on its own: never a silent Done
             self.links_left += 1  # inside a folder: left out, and the end of the job says how many
             return
         if entry is not None and entry.special:  # reading it could wait forever, and nothing like it is made here
             if "/" not in relative:
-                raise RemoteActionFailed(NOT_A_FILE_DOWN_TEXT.format(name=readable(entry.name)))
+                raise RemoteActionFailed(_(NOT_A_FILE_DOWN_TEXT).format(name=readable(entry.name)))
             self.others_left += 1
             return
         by_hand = by_hand or os.path.basename(local) != remote.rsplit("/", 1)[-1]
@@ -1147,7 +1148,7 @@ class FileWay:
             self._download_file(remote, entry, local, relative, by_hand=by_hand)
             return
         if os.path.lexists(local) and not os.path.isdir(local):
-            raise LocalActionFailed(FILE_HERE_TEXT)
+            raise LocalActionFailed(_(FILE_HERE_TEXT))
         self._not_written_by_another(local, relative, True)
         own = self.recording is None or by_hand  # this way makes and finishes the folder
         if self.recording is not None and not by_hand:
@@ -1156,7 +1157,7 @@ class FileWay:
             Path(local).mkdir(parents=True, exist_ok=True)  # beside rsync only where this way fetches something into it during the look-over
         inside, left_out = self.connection.list_folder_all(remote)
         for name in left_out:
-            self._left_out(f"{relative}/{name}", UNSAFE_NAME_TEXT)  # never in silence: this one item is told, the rest goes
+            self._left_out(f"{relative}/{name}", _(UNSAFE_NAME_TEXT))  # never in silence: this one item is told, the rest goes
         for item in inside:
             if not (item.special or (item.is_folder and item.is_link)) and not self._goes_there(remote, item):
                 self.left_by_choice += 1
@@ -1186,16 +1187,16 @@ class FileWay:
     def _download_file(self, remote: str, entry: RemoteEntry, local: str, relative: str, renamed: bool = False, by_hand: bool = False) -> None:
         if entry.is_link and not renamed:
             if self.connection.details(remote) is None:
-                raise RemoteActionFailed(LINK_NOWHERE_TEXT)  # also before rsync, which would fail on it, and with it everything else
+                raise RemoteActionFailed(_(LINK_NOWHERE_TEXT))  # also before rsync, which would fail on it, and with it everything else
             real = self.connection.file_size(remote)  # a listing may give a link's own size: what is fetched is the file it leads to
             entry = replace(entry, size=real if real is not None else 0, size_known=real is not None)
         if os.path.islink(local) and not os.path.exists(local):
-            raise LocalActionFailed(LOCAL_LINK_NOWHERE_TEXT.format(name=readable(os.path.basename(local))))  # nothing goes where it would lead
+            raise LocalActionFailed(_(LOCAL_LINK_NOWHERE_TEXT).format(name=readable(os.path.basename(local))))  # nothing goes where it would lead
         target = os.path.realpath(local)  # a link stays a link: what it points at gets the new content
         if os.path.isdir(target):
-            raise LocalActionFailed(FOLDER_HERE_TEXT)
+            raise LocalActionFailed(_(FOLDER_HERE_TEXT))
         if os.path.lexists(target) and not os.path.isfile(target):  # never replaced as a file, never written into, never asked about
-            raise LocalActionFailed(NOT_A_FILE_HERE_TEXT.format(name=readable(os.path.basename(local))))
+            raise LocalActionFailed(_(NOT_A_FILE_HERE_TEXT).format(name=readable(os.path.basename(local))))
         self._not_written_by_another(target, relative, renamed=renamed)  # never asked about: what this transfer wrote is not replaced by it
         temporary = self._temporary_down(target)
         part_there = os.path.isfile(temporary)
@@ -1216,20 +1217,20 @@ class FileWay:
             return
         if action == Action.RENAME:
             if not safe_name(self.new_name):
-                raise RemoteActionFailed(NOT_A_NAME_TEXT)  # never a rename without a name: that would be the folder itself
+                raise RemoteActionFailed(_(NOT_A_NAME_TEXT))  # never a rename without a name: that would be the folder itself
             self._download_file(remote, entry, os.path.join(os.path.dirname(local), self.new_name), f"{relative}\0{self.new_name}", True, by_hand)
             self.known[relative] = Action.SKIP
             return
         self._not_written_by_another(target, relative, True, renamed)
         if action == Action.APPEND:
             if text:
-                raise LocalActionFailed(NO_TEXT_APPEND_TEXT)  # the question never offers it for a text; nothing is written
+                raise LocalActionFailed(_(NO_TEXT_APPEND_TEXT))  # the question never offers it for a text; nothing is written
             try:
                 now = os.stat(target)
             except FileNotFoundError:
                 now = None
             if now is None or (now.st_size, now.st_mtime) != seen:  # appended only to the file as the person saw it
-                raise LocalActionFailed(CHANGED_HERE_NOT_REPLACED_TEXT.format(name=readable(os.path.basename(target))))
+                raise LocalActionFailed(_(CHANGED_HERE_NOT_REPLACED_TEXT).format(name=readable(os.path.basename(target))))
             before = os.path.getsize(target)
             self.connection.download(remote, target, self.meter.add, self.limit, 0, True)
             self.known[relative] = Action.SKIP
@@ -1283,7 +1284,7 @@ class FileWay:
                 continue
             if not os.path.lexists(path) or (os.path.isfile(path) and note is not None):
                 return path
-        raise LocalActionFailed(NO_FREE_NAME_TEXT.format(name=readable(os.path.basename(target))))
+        raise LocalActionFailed(_(NO_FREE_NAME_TEXT).format(name=readable(os.path.basename(target))))
 
     def _fetch(self, remote: str, entry: RemoteEntry, target: str, temporary: str, seen: tuple[int, float] | None, offset: int, resumed_by_choice: bool, part_there: bool, text: bool = False) -> None:
         """seen: the size and date of the file here that the person agreed to replace; None where there was none. text: it arrives
@@ -1324,9 +1325,9 @@ class FileWay:
                 parts.forget(key)  # the note of a name that is not ours
                 raise TemporaryTaken(temporary) from taken
             if entry.size_known and os.path.getsize(temporary) != entry.size:
-                raise (PartDoesNotFit if offset else SourceChanged)(CHANGED_THERE_TEXT.format(name=readable(entry.name)))
+                raise (PartDoesNotFit if offset else SourceChanged)(_(CHANGED_THERE_TEXT).format(name=readable(entry.name)))
             if not self._unchanged_there(remote, entry):
-                raise SourceChanged(CHANGED_THERE_TEXT.format(name=readable(entry.name)))  # read while it was rewritten: never put in place
+                raise SourceChanged(_(CHANGED_THERE_TEXT).format(name=readable(entry.name)))  # read while it was rewritten: never put in place
             if not entry.size_known:
                 self.sizes_unknown += 1  # the server gave no size: everything it sent is here, but nobody can check it
             if text:
@@ -1383,7 +1384,7 @@ class FileWay:
         if not same:
             kept = FileWay._free_here(target)
             FileWay._place_new_here(temporary, kept)
-            raise LocalActionFailed(CHANGED_HERE_REPLACE_TEXT.format(name=readable(os.path.basename(target)), kept=readable(os.path.basename(kept))))
+            raise LocalActionFailed(_(CHANGED_HERE_REPLACE_TEXT).format(name=readable(os.path.basename(target)), kept=readable(os.path.basename(kept))))
         os.replace(temporary, target)
 
     @staticmethod
@@ -1397,14 +1398,14 @@ class FileWay:
             kept = FileWay._free_here(target)
             os.link(temporary, kept)
             os.unlink(temporary)
-            raise LocalActionFailed(APPEARED_HERE_TEXT.format(name=readable(os.path.basename(target)), kept=readable(os.path.basename(kept)))) from None
+            raise LocalActionFailed(_(APPEARED_HERE_TEXT).format(name=readable(os.path.basename(target)), kept=readable(os.path.basename(kept)))) from None
         except OSError as error:
             if error.errno not in NO_HARD_LINKS:
                 raise
             if os.path.lexists(target):
                 kept = FileWay._free_here(target)
                 os.rename(temporary, kept)
-                raise LocalActionFailed(APPEARED_HERE_TEXT.format(name=readable(os.path.basename(target)), kept=readable(os.path.basename(kept)))) from None
+                raise LocalActionFailed(_(APPEARED_HERE_TEXT).format(name=readable(os.path.basename(target)), kept=readable(os.path.basename(kept)))) from None
             os.rename(temporary, target)
             return
         os.unlink(temporary)
@@ -1416,7 +1417,7 @@ class FileWay:
             path = _own_here(stem, f"~{number}{extension}")
             if not os.path.lexists(path):
                 return path
-        raise LocalActionFailed(NO_FREE_NAME_TEXT.format(name=readable(os.path.basename(target))))
+        raise LocalActionFailed(_(NO_FREE_NAME_TEXT).format(name=readable(os.path.basename(target))))
 
     def _remove_remote(self, remote: str, entry: RemoteEntry, verified: bool) -> None:
         """A move (FB-08): only when what arrived was checked, and only when the server still has the file at exactly the size and date it
@@ -1469,7 +1470,7 @@ def set_back(connection: RemoteConnection, login: Connection, path: str, note: A
     found = connection.fresh_details(path) if now is None or note.state == parts.BROKEN else None
     if now is None:
         if found is not None:
-            raise RemoteActionFailed(NO_APPEND_TEXT)  # there, with no length to tell: the next look may tell it
+            raise RemoteActionFailed(_(NO_APPEND_TEXT))  # there, with no length to tell: the next look may tell it
         parts.forget_append(login, path)
         return GONE
     if note.state == parts.DONE:

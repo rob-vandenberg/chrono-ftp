@@ -12,17 +12,18 @@ from chrono_ftp.core import colours
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.engine.thumbnails import MEGABYTE, reader_for
 from chrono_ftp.transfers.queue import State
-from chrono_ftp.ui import icons, queueview, scaling, sidebar, theme
+from chrono_ftp.ui import icons, languageswitch, queueview, scaling, sidebar, theme
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.thumbnails import Source, ThumbnailSide
 from chrono_ftp.ui.toolbars import Toolbars
 from chrono_ftp.ui.windowbase import GENERAL_ICON_SIZE, LOCK_SIZE, SETTINGS_NOT_KEPT_TEXT, WindowBase
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlooks.py 0.0.63"
+__version__ = "windowlooks.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A language picked shows at once in every window, and the reasons on greyed actions follow it (D-115)
 # v0.0.63: The settings window tries every setting out through the settings in use, so the preview of the look needs no state of its own
 # v0.0.61: The theme, the UI scaling and the row height are put in use together, also while the settings window shows them before OK (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -34,12 +35,12 @@ __version__ = "windowlooks.py 0.0.63"
 #          background and giving way to the person (FQ-02), the toolbars' right-click menu and its choices kept (FQ-03)
 
 TOOLBAR_LABELS: dict[str, str] = {
-    "top": _("Top Bar"),
-    "local_folders": _("Left Side: Folder Buttons"),
-    "local_files": _("Left Side: File Buttons"),
-    "remote_folders": _("Right Side: Folder Buttons"),
-    "remote_files": _("Right Side: File Buttons"),
-    "queue": _("Queue Buttons"),
+    "top": N_("Top Bar"),
+    "local_folders": N_("Left Side: Folder Buttons"),
+    "local_files": N_("Left Side: File Buttons"),
+    "remote_folders": N_("Right Side: Folder Buttons"),
+    "remote_files": N_("Right Side: File Buttons"),
+    "queue": N_("Queue Buttons"),
 }
 THUMBNAILS: str = "thumbnails"  # the button of each side's folder buttons
 
@@ -73,9 +74,10 @@ class LooksPart(WindowBase):
             ("queue", self.queue_panel.bar, queueview.ICON_SIZE, self.queue_panel.actions_by_name, False),
         ):
             on_bar = bar.actions()
-            self.toolbars.add(name, TOOLBAR_LABELS[name], bar, size, {button: action for button, action in buttons.items() if action in on_bar}, keep_width)
+            self.toolbars.add(name, _(TOOLBAR_LABELS[name]), bar, size, {button: action for button, action in buttons.items() if action in on_bar}, keep_width)
         self.toolbars.changed.connect(self._toolbars_chosen)
         scaling.when_scaled(self, self._scaled, now=False)
+        languageswitch.notifier().changed.connect(self.update_actions)  # the texts it puts together itself: the reasons on greyed actions (D-115)
         self.top_row.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)  # with every toolbar hidden, the menu is still here
         self.top_row.customContextMenuRequested.connect(self._top_row_menu_wanted)
 
@@ -139,6 +141,9 @@ class LooksPart(WindowBase):
     def _apply_looks(self) -> None:
         settings = self.settings
         self.show_appearance(settings.look, settings.ui_scale, settings.row_height)
+        application = QApplication.instance()
+        if isinstance(application, QApplication):
+            languageswitch.switch(application, settings.language)  # at once, while the settings window tries it out too (D-115)
         for side in (self.local_side, self.remote_side):
             side.file_list.set_file_colours(settings.file_colours, side.file_list.files.colours_shown)  # the right side shows them only while live
         for thumbnails in (self.local_thumbnails, self.remote_thumbnails):
@@ -229,4 +234,4 @@ class LooksPart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT))

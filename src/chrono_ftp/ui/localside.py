@@ -11,13 +11,14 @@ from chrono_ftp.engine.browsing import typed_local_path
 from chrono_ftp.ui.sidebar import FolderHistory, NavigationBar, SideStatus, action_bar, button_row
 from chrono_ftp.ui.filelist import FROM_LOCAL, FROM_REMOTE, LOCAL_COLUMN_COUNT, FileList, status_text
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "localside.py 0.0.61"
+__version__ = "localside.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: Two spellings of one folder are one folder: the tree's own spelling, which on Windows may differ in case, no longer
@@ -39,8 +40,8 @@ __version__ = "localside.py 0.0.61"
 # v0.0.5: Several entries can be selected; the folder shown is told to the window
 # v0.0.3: Initial: the left side, always this computer: folder tree and file list, neutral (OR-1, OR-2, D-019)
 
-NO_ACCESS_TEXT: str = _("no access")
-PATH_TIP: str = _("This computer. Click a folder to open it; click the empty part, or press Ctrl+L, to type a path.")
+NO_ACCESS_TEXT: str = N_("no access")
+PATH_TIP: str = N_("This computer. Click a folder to open it; click the empty part, or press Ctrl+L, to type a path.")
 TREE_WIDTH: int = 180
 LIST_WIDTH: int = 420
 SETTLE_MILLISECONDS: int = 150  # a copy into this folder changes it thousands of times: it is read once things settle
@@ -78,7 +79,7 @@ class LocalSide(QWidget):
         self.navigation = NavigationBar()
         self.actions_bar = action_bar()
         self.path_bar = PathBar(separator=os.sep)  # the left side is this computer, which writes its paths its own way (OR-1, FW-05)
-        self.path_bar.setToolTip(PATH_TIP)
+        self.path_bar.setToolTip(_(PATH_TIP))
         self.path_line = self.path_bar.line  # the field to type a path in
         self.status = SideStatus()
         self.count_label = self.status.count_label
@@ -245,8 +246,8 @@ class LocalSide(QWidget):
 
     def _read(self, same_folder: bool) -> None:
         entries = localfiles.read_folder(self.folder)
-        shown = shown_name(self.folder) if entries is not None else f"{shown_name(self.folder)} ({NO_ACCESS_TEXT})"
-        self.path_bar.show_path(self.folder, local_parts(self.folder), "" if entries is not None else NO_ACCESS_TEXT, shown)
+        shown = shown_name(self.folder) if entries is not None else f"{shown_name(self.folder)} ({_(NO_ACCESS_TEXT)})"
+        self.path_bar.show_path(self.folder, local_parts(self.folder), "" if entries is not None else _(NO_ACCESS_TEXT), shown)
         self.file_list.show_entries(entries or [], entries is not None and self.folder != os.path.dirname(self.folder), same_folder)
 
     def _watch(self) -> None:

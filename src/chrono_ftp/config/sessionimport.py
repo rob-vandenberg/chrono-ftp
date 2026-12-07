@@ -5,18 +5,19 @@ from typing import override
 from urllib.parse import unquote
 
 from chrono_ftp.core.connection import DEFAULT_PORTS, FTP, HIGHEST_PORT, LOWEST_PORT, SFTP, Connection
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, Later
 
 # --- Version ------------------------------------------------------------
-__version__ = "sessionimport.py 0.0.60"
+__version__ = "sessionimport.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: The import button names the reference program as a field, so its name stays out of the translations (OR-10, D-112)
 # v0.0.9: A session without a colour stays without one
 # v0.0.5: Initial: the one-time import of an exported session list (D-021); the layout of the file is from memory, not checked yet against a real export
 
 PROGRAM_NAME: str = "WinSCP"  # a name and no text: it stays out of the translations, which are about this program only (OR-10)
-IMPORT_BUTTON_TEXT: str = _("Import from {program}").format(program=PROGRAM_NAME)
+IMPORT_BUTTON_TEXT: Later = Later(lambda: _("Import from {program}").format(program=PROGRAM_NAME))
 FILE_FILTER: str = "WinSCP.ini (*.ini)"
 FTP_PROTOCOL_NUMBER: int = 5
 NUMBER_PATTERN: re.Pattern[str] = re.compile(r"[0-9]{1,10}")

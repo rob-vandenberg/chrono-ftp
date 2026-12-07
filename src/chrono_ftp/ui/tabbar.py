@@ -6,13 +6,15 @@ from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDragMoveEve
 from PySide6.QtWidgets import QStyleOptionTab, QStylePainter, QTabBar, QWidget
 
 from chrono_ftp.core import colours
+from chrono_ftp.ui.languageswitch import keep_words
 from chrono_ftp.ui.filelist import DRAG_MARK, FROM_LOCAL, FROM_OUTSIDE, LOCAL_FILES
 from chrono_ftp.ui.scaling import scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "tabbar.py 0.0.61"
+__version__ = "tabbar.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A tab is named after its connection: those words never change language (D-115)
 # v0.0.61: The room beside a tab's name and the border of a tab that takes files follow the UI scaling (D-113)
 # v0.0.45: Review round 2: the tab a drag is over is told even when it can't take the files, so the window says why (OR-7)
 # v0.0.45: A tab can be dragged to another place in the row; files dragged from the left side or from a file manager can be dropped on
@@ -34,6 +36,7 @@ class ConnectionTabBar(QTabBar):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        keep_words(self)  # a tab is named after its connection: the person's words, never put into another language (D-115)
         self.setDrawBase(False)
         self.setTabsClosable(True)  # with this, the middle mouse button closes a tab too, through the same signal as its cross (FI-01)
         self.setMovable(True)  # dragged to another place in the row (FI-01)

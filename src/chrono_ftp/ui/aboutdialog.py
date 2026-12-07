@@ -4,7 +4,7 @@ import html
 from typing import override
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent, QFontDatabase
+from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget
 
 from chrono_ftp.core.appinfo import licence_text, program_version, repository_url
@@ -12,44 +12,45 @@ from chrono_ftp.engine import updatecheck
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.ui.bridge import Bridge
 from chrono_ftp.ui.icons import application_icon
-from chrono_ftp.core.language import _
-from chrono_ftp.ui.scaling import at_scale, scaled_size
+from chrono_ftp.core.language import _, N_
+from chrono_ftp.ui.scaling import at_scale, scale_mono_font, scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "aboutdialog.py 0.0.61"
+__version__ = "aboutdialog.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Its text is in Noto Sans Mono, following the UI scaling (D-114)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Licence shows the full AGPL-3.0 text shipped with the program (FP-05); Check for Updates asks GitHub, only when pressed and
 #          on a thread of its own, and says calmly whether a newer version is there, with a link to its page (FP-06)
 # v0.0.35: Initial: the About window, opened with F1 (D-059)
 
-TITLE: str = _("About Chrono FTP")
-DESCRIPTION: str = _("An open-source file transfer program for Linux.")
+TITLE: str = N_("About Chrono FTP")
+DESCRIPTION: str = N_("An open-source file transfer program for Linux.")
 LICENSE: str = "AGPL-3.0"
 ICON_SIZE: int = 48
-LICENCE_TITLE: str = _("Licence of Chrono FTP")
-NO_LICENCE_TEXT: str = _("The licence text is not with this copy of Chrono FTP. Chrono FTP is licensed under the GNU Affero General Public License, version 3 only; its text is at https://www.gnu.org/licenses/agpl-3.0.html")
-CHECKING_TEXT: str = _("Asking GitHub…")
-NEWER_TEXT: str = _("Version {newest} is available; you have {running}. <a href=\"{page}\">See what is new</a>")
-CURRENT_TEXT: str = _("You have the newest version, {running}.")
+LICENCE_TITLE: str = N_("Licence of Chrono FTP")
+NO_LICENCE_TEXT: str = N_("The licence text is not with this copy of Chrono FTP. Chrono FTP is licensed under the GNU Affero General Public License, version 3 only; its text is at https://www.gnu.org/licenses/agpl-3.0.html")
+CHECKING_TEXT: str = N_("Asking GitHub…")
+NEWER_TEXT: str = N_("Version {newest} is available; you have {running}. <a href=\"{page}\">See what is new</a>")
+CURRENT_TEXT: str = N_("You have the newest version, {running}.")
 LICENCE_WIDTH: int = 640
 LICENCE_HEIGHT: int = 600
 
 
 def about_text() -> str:
-    return _("<b>Chrono FTP</b> version {version}<br>{description}<br><br>License: {licence}").format(version=html.escape(program_version()), description=html.escape(DESCRIPTION), licence=LICENSE)
+    return _("<b>Chrono FTP</b> version {version}<br>{description}<br><br>License: {licence}").format(version=html.escape(program_version()), description=html.escape(_(DESCRIPTION)), licence=LICENSE)
 
 
 class LicenceWindow(QDialog):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(LICENCE_TITLE)
+        self.setWindowTitle(_(LICENCE_TITLE))
         self.text = QPlainTextEdit()
         self.text.setReadOnly(True)
-        self.text.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
-        self.text.setPlainText(licence_text() or NO_LICENCE_TEXT)
+        scale_mono_font(self.text)  # Noto Sans Mono, following the UI scaling (D-114)
+        self.text.setPlainText(licence_text() or _(NO_LICENCE_TEXT))
         self.close_button = QPushButton(_("Close"))
         self.close_button.setDefault(True)
         self.close_button.clicked.connect(self.accept)
@@ -65,7 +66,7 @@ class LicenceWindow(QDialog):
 class AboutWindow(QDialog):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(TITLE)
+        self.setWindowTitle(_(TITLE))
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         icon = QLabel()
         icon.setPixmap(application_icon().pixmap(at_scale(ICON_SIZE), at_scale(ICON_SIZE)))
@@ -115,7 +116,7 @@ class AboutWindow(QDialog):
         running = program_version()
         address = repository_url()
         self.update_button.setEnabled(False)
-        self.update_state.setText(CHECKING_TEXT)
+        self.update_state.setText(_(CHECKING_TEXT))
         self.update_state.show()
         if self.worker is None:
             self.worker = Worker(self.bridge.deliver)
@@ -124,13 +125,13 @@ class AboutWindow(QDialog):
     def _answered(self, answer: updatecheck.UpdateAnswer) -> None:
         running = program_version()
         if answer.newer:
-            self.update_state.setText(NEWER_TEXT.format(newest=html.escape(answer.newest), running=html.escape(running), page=html.escape(answer.page, quote=True)))
+            self.update_state.setText(_(NEWER_TEXT).format(newest=html.escape(answer.newest), running=html.escape(running), page=html.escape(answer.page, quote=True)))
         else:
-            self.update_state.setText(html.escape(CURRENT_TEXT.format(running=running)))
+            self.update_state.setText(html.escape(_(CURRENT_TEXT).format(running=running)))
         self.update_button.setEnabled(True)
 
     def _failed(self, error: Exception) -> None:
-        self.update_state.setText(html.escape(str(error) if isinstance(error, updatecheck.UpdateCheckFailed) else updatecheck.NOT_REACHED_TEXT))
+        self.update_state.setText(html.escape(str(error) if isinstance(error, updatecheck.UpdateCheckFailed) else _(updatecheck.NOT_REACHED_TEXT)))
         self.update_button.setEnabled(True)
 
     @override

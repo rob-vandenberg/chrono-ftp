@@ -5,21 +5,22 @@ from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QLabel, QLis
 
 from chrono_ftp.config.bookmarks import Bookmark
 from chrono_ftp.connections.base import shown_name
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "openfolder.py 0.0.60"
+__version__ = "openfolder.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.34: Initial: a path with its history and the bookmarks of the side (FH-02)
 
-LOCAL_TITLE: str = _("Open a folder on this computer")
-REMOTE_TITLE: str = _("Open a folder on {name}")
-PATH_LABEL: str = _("Folder (type a path, or choose one typed before):")
-MARKS_LABEL: str = _("Bookmarks (a click takes its folder, a double click opens it):")
-NO_MARKS_TEXT: str = _("No bookmarks yet. Ctrl+B adds the folder shown.")
-OPEN_TEXT: str = _("Open")
+LOCAL_TITLE: str = N_("Open a folder on this computer")
+REMOTE_TITLE: str = N_("Open a folder on {name}")
+PATH_LABEL: str = N_("Folder (type a path, or choose one typed before):")
+MARKS_LABEL: str = N_("Bookmarks (a click takes its folder, a double click opens it):")
+NO_MARKS_TEXT: str = N_("No bookmarks yet. Ctrl+B adds the folder shown.")
+OPEN_TEXT: str = N_("Open")
 WIDTH_CHARACTERS: int = 60
 
 
@@ -47,12 +48,12 @@ class OpenFolderDialog(QDialog):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Open | QDialogButtonBox.StandardButton.Cancel)
         open_button = buttons.button(QDialogButtonBox.StandardButton.Open)
         if open_button is not None:
-            open_button.setText(OPEN_TEXT)
+            open_button.setText(_(OPEN_TEXT))
             open_button.setDefault(True)
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(PATH_LABEL))
+        layout.addWidget(QLabel(_(PATH_LABEL)))
         layout.addWidget(self.path)
-        layout.addWidget(QLabel(MARKS_LABEL if marks else NO_MARKS_TEXT))
+        layout.addWidget(QLabel(_(MARKS_LABEL) if marks else _(NO_MARKS_TEXT)))
         layout.addWidget(self.marks)
         self.marks.setVisible(bool(marks))
         layout.addWidget(buttons)

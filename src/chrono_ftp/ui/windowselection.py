@@ -32,12 +32,13 @@ from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.ui.remoteside import RemoteSide
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WINDOW_TITLE, WindowBase
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowselection.py 0.0.60"
+__version__ = "windowselection.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Copy the Address of the file under the cursor on the server: on the clipboard and shown first, never with a password in it (FJ-12)
 # v0.0.45: The menu of each list also holds Copy These Files and Paste the Files Here, of block FI (FI-03)
@@ -52,22 +53,22 @@ __version__ = "windowselection.py 0.0.60"
 #          Listings (FG-15), Ctrl+R (FG-16)
 
 SELECT_ACTIONS: tuple[tuple[str, str, str], ...] = (  # name, text, key
-    ("select_all", _("Select All"), "Ctrl+A"),
-    ("invert", _("Invert Selection"), "Ctrl+I"),
-    ("clear", _("Clear Selection"), "Ctrl+Shift+A"),
-    ("same_extension", _("Select the Same Extension"), ""),
-    ("restore", _("Restore the Previous Selection"), ""),
-    ("mark", _("Mark and Move Down"), "Insert"),
-    ("select_mask", _("Select by Mask…"), "Num++"),
-    ("unselect_mask", _("Unselect by Mask…"), "Num+-"),
+    ("select_all", N_("Select All"), "Ctrl+A"),
+    ("invert", N_("Invert Selection"), "Ctrl+I"),
+    ("clear", N_("Clear Selection"), "Ctrl+Shift+A"),
+    ("same_extension", N_("Select the Same Extension"), ""),
+    ("restore", N_("Restore the Previous Selection"), ""),
+    ("mark", N_("Mark and Move Down"), "Insert"),
+    ("select_mask", N_("Select by Mask…"), "Num++"),
+    ("unselect_mask", N_("Unselect by Mask…"), "Num+-"),
 )
 COPY_ACTIONS: tuple[tuple[str, str, str], ...] = (
-    ("copy_path", _("Copy the Folder Path"), ""),
-    ("copy_names", _("Copy the Selected Names"), "Ctrl+Shift+C"),
-    ("copy_full", _("Copy the Full Paths"), ""),
+    ("copy_path", N_("Copy the Folder Path"), ""),
+    ("copy_names", N_("Copy the Selected Names"), "Ctrl+Shift+C"),
+    ("copy_full", N_("Copy the Full Paths"), ""),
 )
-ADDRESS_ACTION: tuple[str, str, str] = ("copy_address", _("Copy the Address"), "")  # the right side only: a file on this computer has no address (FJ-12)
-NO_ADDRESS_TEXT: str = _("Put the cursor on a file or folder on the server first: the address is made from it.")
+ADDRESS_ACTION: tuple[str, str, str] = ("copy_address", N_("Copy the Address"), "")  # the right side only: a file on this computer has no address (FJ-12)
+NO_ADDRESS_TEXT: str = N_("Put the cursor on a file or folder on the server first: the address is made from it.")
 SORT_KEYS: tuple[tuple[str, int, bool], ...] = (  # key, column, by extension (FG-04): the classic two-pane sort keys
     ("Ctrl+F3", 0, False),
     ("Ctrl+F4", 0, True),
@@ -80,45 +81,45 @@ SORT_KEYS: tuple[tuple[str, int, bool], ...] = (  # key, column, by extension (F
 EXTENSION_KEY: str = "Ctrl+F4"  # the classic key set only: the file-manager key set leaves it free
 FIND_KEYS: dict[str, str] = {CLASSIC_KEYS: "Alt+F7"}  # Find Files; any other key set: Ctrl+F
 FILE_MANAGER_FIND_KEY: str = "Ctrl+F"
-SELECT_MENU_TEXT: str = _("Select")
-COPY_MENU_TEXT: str = _("Copy to Clipboard")
-ONLY_MENU_TEXT: str = _("This File Only")
+SELECT_MENU_TEXT: str = N_("Select")
+COPY_MENU_TEXT: str = N_("Copy to Clipboard")
+ONLY_MENU_TEXT: str = N_("This File Only")
 ONLY_TEXTS: dict[str, str] = {
-    "upload": _("Upload This File Only"),
-    "download": _("Download This File Only"),
-    "local_edit": _("Edit This File Only"),
-    "edit": _("Edit This File Only"),
-    "local_delete": _("Delete This File Only"),
-    "delete": _("Delete This File Only"),
-    "local_properties": _("Properties of This File Only"),
-    "properties": _("Properties of This File Only"),
+    "upload": N_("Upload This File Only"),
+    "download": N_("Download This File Only"),
+    "local_edit": N_("Edit This File Only"),
+    "edit": N_("Edit This File Only"),
+    "local_delete": N_("Delete This File Only"),
+    "delete": N_("Delete This File Only"),
+    "local_properties": N_("Properties of This File Only"),
+    "properties": N_("Properties of This File Only"),
 }
 LOCAL_ONLY: tuple[str, ...] = ("upload", "local_edit", "local_delete", "local_properties")
 REMOTE_ONLY: tuple[str, ...] = ("download", "edit", "delete", "properties")
-MOVE_ACROSS_TEXTS: dict[str, str] = {LOCAL: _("Move to the Server"), REMOTE: _("Move to This Computer")}
-MOVE_ACROSS_WHY: str = _("Select what to move, with a live connection and a folder shown on the server.")
-NOTHING_UNDER_CURSOR_TEXT: str = _("There is no file under the cursor.")
-NOT_A_FILE_TEXT: str = _("The entry under the cursor is a folder.")
-NOT_LIVE_TEXT: str = _("The connection is not live. Reconnect first.")
-NO_FOCUSED_FILE_TEXT: str = _("Put the cursor on a file first: its extension is taken.")
-NOTHING_TO_RESTORE_TEXT: str = _("No earlier selection in this folder to bring back.")
-NOTHING_SELECTED_TEXT: str = _("Nothing is selected.")
-EMPTY_LIST_TEXT: str = _("This folder shows no entries.")
-NO_FOLDER_TEXT: str = _("No folder is shown on this side.")
+MOVE_ACROSS_TEXTS: dict[str, str] = {LOCAL: N_("Move to the Server"), REMOTE: N_("Move to This Computer")}
+MOVE_ACROSS_WHY: str = N_("Select what to move, with a live connection and a folder shown on the server.")
+NOTHING_UNDER_CURSOR_TEXT: str = N_("There is no file under the cursor.")
+NOT_A_FILE_TEXT: str = N_("The entry under the cursor is a folder.")
+NOT_LIVE_TEXT: str = N_("The connection is not live. Reconnect first.")
+NO_FOCUSED_FILE_TEXT: str = N_("Put the cursor on a file first: its extension is taken.")
+NOTHING_TO_RESTORE_TEXT: str = N_("No earlier selection in this folder to bring back.")
+NOTHING_SELECTED_TEXT: str = N_("Nothing is selected.")
+EMPTY_LIST_TEXT: str = N_("This folder shows no entries.")
+NO_FOLDER_TEXT: str = N_("No folder is shown on this side.")
 COPIED_TEXT: Plural = Plural("Copied {count} line to the clipboard.", "Copied {count} lines to the clipboard.")
-HIDDEN_ON_TEXT: str = _("Hidden files are shown now. Ctrl+Alt+H hides them again.")
-HIDDEN_OFF_TEXT: str = _("Hidden files are hidden now. Ctrl+Alt+H shows them again.")
-COPY_HERE_TEXT: str = _("Copy Here")
-MOVE_HERE_TEXT: str = _("Move Here")
-CANCEL_TEXT: str = _("Cancel")
-DRAG_MOVE_OFF_TEXT: str = _("Moving by dragging is switched off in Settings, Panels.")
-COPY_REFUSED_TEXT: str = _("Not copied on the server:\n{lines}")
-PAUSE_TEXT: str = _("Pause Automatic Refresh")
-PAUSE_OFF_TEXT: str = _("The automatic refresh is off in Settings, Panels.")
-CLEAR_CACHE_TEXT: str = _("Clear Cached Listings")
-CLEARED_TEXT: str = _("{name}: the folders read before are forgotten; the folder shown is read again.")
-PAUSED_TEXT: str = _("{name}: the automatic refresh waits until you switch it on again.")
-RESUMED_TEXT: str = _("{name}: the automatic refresh goes on.")
+HIDDEN_ON_TEXT: str = N_("Hidden files are shown now. Ctrl+Alt+H hides them again.")
+HIDDEN_OFF_TEXT: str = N_("Hidden files are hidden now. Ctrl+Alt+H shows them again.")
+COPY_HERE_TEXT: str = N_("Copy Here")
+MOVE_HERE_TEXT: str = N_("Move Here")
+CANCEL_TEXT: str = N_("Cancel")
+DRAG_MOVE_OFF_TEXT: str = N_("Moving by dragging is switched off in Settings, Panels.")
+COPY_REFUSED_TEXT: str = N_("Not copied on the server:\n{lines}")
+PAUSE_TEXT: str = N_("Pause Automatic Refresh")
+PAUSE_OFF_TEXT: str = N_("The automatic refresh is off in Settings, Panels.")
+CLEAR_CACHE_TEXT: str = N_("Clear Cached Listings")
+CLEARED_TEXT: str = N_("{name}: the folders read before are forgotten; the folder shown is read again.")
+PAUSED_TEXT: str = N_("{name}: the automatic refresh waits until you switch it on again.")
+RESUMED_TEXT: str = N_("{name}: the automatic refresh goes on.")
 
 
 class SelectionPart(WindowBase):
@@ -129,7 +130,7 @@ class SelectionPart(WindowBase):
         for side_name, side in ((LOCAL, self.local_side), (REMOTE, self.remote_side)):
             view = side.file_list
             for name, text, key in (*SELECT_ACTIONS, *COPY_ACTIONS, *((ADDRESS_ACTION,) if side_name == REMOTE else ())):
-                self._list_action(f"{side_name}_{name}", text, key, view, self._selection_handler(side_name, name))
+                self._list_action(f"{side_name}_{name}", _(text), key, view, self._selection_handler(side_name, name))
             for key, column, by_extension in SORT_KEYS:
                 if column < view.files.column_count:
                     self._list_action(f"{side_name}_sort_{key}", _("Sort by {key}").format(key=key), key, view, lambda view=view, column=column, by_extension=by_extension: view.sort_by(column, by_extension))
@@ -142,8 +143,8 @@ class SelectionPart(WindowBase):
             hidden.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
             side.status.hidden_clicked.connect(self.toggle_hidden)
             view.keypad_refused.connect(partial(self._keypad_refused, side_name))
-        self._list_action(f"{LOCAL}_move_across", MOVE_ACROSS_TEXTS[LOCAL], "F6", self.local_side.file_list, lambda: self.move_across(True))
-        self._list_action(f"{REMOTE}_move_across", MOVE_ACROSS_TEXTS[REMOTE], "F6", self.remote_side.file_list, lambda: self.move_across(False))
+        self._list_action(f"{LOCAL}_move_across", _(MOVE_ACROSS_TEXTS[LOCAL]), "F6", self.local_side.file_list, lambda: self.move_across(True))
+        self._list_action(f"{REMOTE}_move_across", _(MOVE_ACROSS_TEXTS[REMOTE]), "F6", self.remote_side.file_list, lambda: self.move_across(False))
         self.local_side.file_list.right_dropped.connect(self._right_dropped_on_local)
         self.remote_side.file_list.right_dropped.connect(self._right_dropped_on_remote)
         search = self.actions_by_name["search"]
@@ -236,7 +237,7 @@ class SelectionPart(WindowBase):
 
     def _show_title(self) -> None:
         """The version, and after it the folder of the right side, short or full, as the person chose (FG-12)."""
-        title = f"{WINDOW_TITLE} {program_version()}"
+        title = f"{_(WINDOW_TITLE)} {program_version()}"
         session = self.current()
         folder = session.remote_folder if session is not None else ""
         if folder and self.settings.title_path != TITLE_NONE:
@@ -258,18 +259,18 @@ class SelectionPart(WindowBase):
             marked = bool(view.selected_entries())
             acting = bool(view.acting_entries())
             states: dict[str, tuple[bool, str]] = {
-                "select_all": (entries, EMPTY_LIST_TEXT),
-                "invert": (entries, EMPTY_LIST_TEXT),
-                "clear": (marked, NOTHING_SELECTED_TEXT),
-                "same_extension": (view.same_extension_wanted() is not None, NO_FOCUSED_FILE_TEXT),
-                "restore": (view.can_restore(), NOTHING_TO_RESTORE_TEXT),
-                "mark": (entries, EMPTY_LIST_TEXT),
-                "select_mask": (entries, EMPTY_LIST_TEXT),
-                "unselect_mask": (marked, NOTHING_SELECTED_TEXT),
-                "copy_path": (shown, NO_FOLDER_TEXT),
-                "copy_names": (acting, NOTHING_SELECTED_TEXT),
-                "copy_full": (acting, NOTHING_SELECTED_TEXT),
-                **({"copy_address": (self._address_of_the_entry() != "", NO_ADDRESS_TEXT)} if side_name == REMOTE else {}),
+                "select_all": (entries, _(EMPTY_LIST_TEXT)),
+                "invert": (entries, _(EMPTY_LIST_TEXT)),
+                "clear": (marked, _(NOTHING_SELECTED_TEXT)),
+                "same_extension": (view.same_extension_wanted() is not None, _(NO_FOCUSED_FILE_TEXT)),
+                "restore": (view.can_restore(), _(NOTHING_TO_RESTORE_TEXT)),
+                "mark": (entries, _(EMPTY_LIST_TEXT)),
+                "select_mask": (entries, _(EMPTY_LIST_TEXT)),
+                "unselect_mask": (marked, _(NOTHING_SELECTED_TEXT)),
+                "copy_path": (shown, _(NO_FOLDER_TEXT)),
+                "copy_names": (acting, _(NOTHING_SELECTED_TEXT)),
+                "copy_full": (acting, _(NOTHING_SELECTED_TEXT)),
+                **({"copy_address": (self._address_of_the_entry() != "", _(NO_ADDRESS_TEXT))} if side_name == REMOTE else {}),
             }
             for name, (enabled, why) in states.items():
                 action = self.list_actions[f"{side_name}_{name}"]
@@ -278,7 +279,7 @@ class SelectionPart(WindowBase):
         for side_name, transfer in ((LOCAL, "upload"), (REMOTE, "download")):
             move = self.list_actions[f"{side_name}_move_across"]
             move.setEnabled(self.actions_by_name[transfer].isEnabled())
-            move.setToolTip("" if move.isEnabled() else MOVE_ACROSS_WHY)
+            move.setToolTip("" if move.isEnabled() else _(MOVE_ACROSS_WHY))
         self.list_actions[f"{REMOTE}_refresh"].setEnabled(alive)
         self._show_title()
 
@@ -297,15 +298,15 @@ class SelectionPart(WindowBase):
         menu.addAction(self.list_actions[f"{side_name}_copy_files"])  # block FI: between the tabs (FI-03)
         menu.addAction(self.list_actions[f"{side_name}_paste_files"])
         menu.addSeparator()
-        only = menu.addMenu(ONLY_MENU_TEXT)
+        only = menu.addMenu(_(ONLY_MENU_TEXT))
         only.setToolTipsVisible(True)
         for name in LOCAL_ONLY if side_name == LOCAL else REMOTE_ONLY:
             only.addAction(self._only_action(only, side_name, name))
-        select = menu.addMenu(SELECT_MENU_TEXT)
+        select = menu.addMenu(_(SELECT_MENU_TEXT))
         select.setToolTipsVisible(True)
         for name, _text, _key in SELECT_ACTIONS:
             select.addAction(self.list_actions[f"{side_name}_{name}"])
-        copy = menu.addMenu(COPY_MENU_TEXT)
+        copy = menu.addMenu(_(COPY_MENU_TEXT))
         copy.setToolTipsVisible(True)
         for name, _text, _key in (*COPY_ACTIONS, *((ADDRESS_ACTION,) if side_name == REMOTE else ())):
             copy.addAction(self.list_actions[f"{side_name}_{name}"])
@@ -314,15 +315,15 @@ class SelectionPart(WindowBase):
         """An action on the file under the cursor alone, whatever is selected (FG-05); greyed with its reason where it can't act."""
         view = self._side(side_name).file_list
         entry = view.current_entry()
-        action = QAction(ONLY_TEXTS[name], menu)
+        action = QAction(_(ONLY_TEXTS[name]), menu)
         session = self.current()
         why = ""
         if entry is None:
-            why = NOTHING_UNDER_CURSOR_TEXT
+            why = _(NOTHING_UNDER_CURSOR_TEXT)
         elif name in ("local_edit", "edit") and entry.is_folder:
-            why = NOT_A_FILE_TEXT
+            why = _(NOT_A_FILE_TEXT)
         elif (side_name == REMOTE or name == "upload") and (session is None or not session.alive):
-            why = NOT_LIVE_TEXT
+            why = _(NOT_LIVE_TEXT)
         action.setEnabled(not why)
         action.setToolTip(why)
         handler = self.actions_by_name[name]
@@ -386,11 +387,11 @@ class SelectionPart(WindowBase):
         self.settings = replace(self.settings, show_hidden=not self.settings.show_hidden)
         for side in (self.local_side, self.remote_side):
             side.set_show_hidden(self.settings.show_hidden)
-        self.status.showMessage(HIDDEN_ON_TEXT if self.settings.show_hidden else HIDDEN_OFF_TEXT)
+        self.status.showMessage(_(HIDDEN_ON_TEXT) if self.settings.show_hidden else _(HIDDEN_OFF_TEXT))
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT))
 
     # --- F6: a transfer that moves (FG-04) ------------------------------------------------------
 
@@ -413,14 +414,14 @@ class SelectionPart(WindowBase):
         chosen: list[str] = []
         menu = QMenu(self)
         menu.setToolTipsVisible(True)
-        for key, text, why in (("copy", COPY_HERE_TEXT, copy_why), ("move", MOVE_HERE_TEXT, move_why)):
+        for key, text, why in (("copy", _(COPY_HERE_TEXT), copy_why), ("move", _(MOVE_HERE_TEXT), move_why)):
             action = QAction(text, menu)
             action.setEnabled(not why)
             action.setToolTip(why)
             action.triggered.connect(lambda _checked=False, key=key: chosen.append(key))
             menu.addAction(action)
         menu.addSeparator()
-        menu.addAction(QAction(CANCEL_TEXT, menu))
+        menu.addAction(QAction(_(CANCEL_TEXT), menu))
         open_menu(menu, QCursor.pos())
         menu.deleteLater()
         return chosen[0] if chosen else ""
@@ -435,7 +436,7 @@ class SelectionPart(WindowBase):
         screen = self._on_screen()
         if screen is None or not screen[0].alive:
             return
-        wanted = self.drop_menu("", "" if self.settings.drag_move else DRAG_MOVE_OFF_TEXT)
+        wanted = self.drop_menu("", "" if self.settings.drag_move else _(DRAG_MOVE_OFF_TEXT))
         if wanted:
             folder = self.local_side.folder
             if folder_name == PARENT_ENTRY:
@@ -451,7 +452,7 @@ class SelectionPart(WindowBase):
             return
         session, shown, chosen = screen
         target = parent_of(shown) if folder_name == PARENT_ENTRY else joined(shown, folder_name) if folder_name else shown
-        move_why = "" if self.settings.drag_move else DRAG_MOVE_OFF_TEXT
+        move_why = "" if self.settings.drag_move else _(DRAG_MOVE_OFF_TEXT)
         if source == FROM_REMOTE:
             copy_why = commands.why_no_copy(session.capabilities, chosen, session.connection.protocol == FTP)
             wanted = self.drop_menu(copy_why, move_why)
@@ -485,7 +486,7 @@ class SelectionPart(WindowBase):
             self._reload(session)
             if isinstance(refused, list) and refused:
                 lines = "\n".join(fitting(str(line), self) for line in refused)
-                QMessageBox.information(self, WINDOW_TITLE, box_text(COPY_REFUSED_TEXT.format(lines=lines)))
+                QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(COPY_REFUSED_TEXT).format(lines=lines)))
 
         self._ask(session, work, done, refresh_after_failure=True)
 
@@ -493,17 +494,17 @@ class SelectionPart(WindowBase):
 
     @override
     def tab_refresh_items(self, menu: QMenu, session: Session) -> None:
-        pause = QAction(PAUSE_TEXT, menu)
+        pause = QAction(_(PAUSE_TEXT), menu)
         pause.setCheckable(True)
         pause.setChecked(session.refresh_paused)
         if not self.settings.refresh_seconds:
             pause.setEnabled(False)  # greyed with its reason (OR-20)
-            pause.setToolTip(PAUSE_OFF_TEXT)
+            pause.setToolTip(_(PAUSE_OFF_TEXT))
         pause.toggled.connect(lambda on=False: self.pause_refresh(session, on))
-        clear = QAction(CLEAR_CACHE_TEXT, menu)
+        clear = QAction(_(CLEAR_CACHE_TEXT), menu)
         if not session.alive:
             clear.setEnabled(False)
-            clear.setToolTip(NOT_LIVE_TEXT)
+            clear.setToolTip(_(NOT_LIVE_TEXT))
         clear.triggered.connect(lambda: self.clear_cached_listings(session))
         menu.setToolTipsVisible(True)
         menu.addAction(pause)
@@ -511,7 +512,7 @@ class SelectionPart(WindowBase):
 
     def pause_refresh(self, session: Session, paused: bool) -> None:
         session.refresh_paused = paused
-        self.status.showMessage((PAUSED_TEXT if paused else RESUMED_TEXT).format(name=session.connection.name))
+        self.status.showMessage((_(PAUSED_TEXT) if paused else _(RESUMED_TEXT)).format(name=session.connection.name))
 
     def clear_cached_listings(self, session: Session) -> None:
         """The folders read before are forgotten: the tree of the right side, and the folder shown is read again."""
@@ -519,5 +520,5 @@ class SelectionPart(WindowBase):
             return
         if session is self.current():
             self.remote_side.forget_tree()
-        self.status.showMessage(CLEARED_TEXT.format(name=session.connection.name))
+        self.status.showMessage(_(CLEARED_TEXT).format(name=session.connection.name))
         self._reload(session)

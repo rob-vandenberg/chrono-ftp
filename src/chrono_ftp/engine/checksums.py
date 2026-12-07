@@ -11,12 +11,13 @@ from dataclasses import dataclass
 
 from chrono_ftp.connections.base import CHECKSUM_ALGORITHMS, Capabilities, KeepGoing, RemoteConnection, RemoteEntry, checksum_from, joined
 from chrono_ftp.core.errors import ConnectionFailed, ConnectionLost, RemoteActionFailed
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "checksums.py 0.0.60"
+__version__ = "checksums.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: Initial: checksums through the shell, SFTP's check-file or FTP's HASH, whichever the connection offers, and of files on this
 #          computer read in pieces; the files inside folders; stopped as soon as it is told to (FE-01, FE-02); review round 1: a
@@ -30,17 +31,17 @@ BATCH_CHARACTERS: int = 16_000  # one command line on the server holds the paths
 BATCH_FILES: int = 100  # and at most this many: a stop is seen between batches
 SHELL: str = "shell"
 PROTOCOL: str = "protocol"
-NO_WAY_ON_FTP_TEXT: str = _("This FTP server computes no checksums: it names neither HASH nor XSHA256 or the like in FEAT.")
-NO_WAY_WITHOUT_SHELL_TEXT: str = _("This server has no shell for this login and offers no check-file extension, so it computes no checksums.")
-NO_WAY_TEXT: str = _("This server has none of md5sum, sha1sum and the like, and offers no check-file extension, so it computes no checksums.")
-NOT_THIS_ALGORITHM_TEXT: str = _("This server can't compute {algorithm} checksums.")
-NOT_A_FILE_TEXT: str = _("not a regular file, so it has no checksum")
-GONE_TEXT: str = _("it is no longer there")
-NOT_READABLE_TEXT: str = _("Chrono FTP may not read this file")
-READ_FAILED_TEXT: str = _("the server could not read this file")
-TAB_WAITS_TEXT: str = _("The server takes no further login now, so the checksums go over this tab's connection, and the tab waits for them.")
-UNREADABLE_TEXT: str = _("it could not be read: {reason}")
-ODD_ANSWER_TEXT: str = _("the server's answer could not be read")
+NO_WAY_ON_FTP_TEXT: str = N_("This FTP server computes no checksums: it names neither HASH nor XSHA256 or the like in FEAT.")
+NO_WAY_WITHOUT_SHELL_TEXT: str = N_("This server has no shell for this login and offers no check-file extension, so it computes no checksums.")
+NO_WAY_TEXT: str = N_("This server has none of md5sum, sha1sum and the like, and offers no check-file extension, so it computes no checksums.")
+NOT_THIS_ALGORITHM_TEXT: str = N_("This server can't compute {algorithm} checksums.")
+NOT_A_FILE_TEXT: str = N_("not a regular file, so it has no checksum")
+GONE_TEXT: str = N_("it is no longer there")
+NOT_READABLE_TEXT: str = N_("Chrono FTP may not read this file")
+READ_FAILED_TEXT: str = N_("the server could not read this file")
+TAB_WAITS_TEXT: str = N_("The server takes no further login now, so the checksums go over this tab's connection, and the tab waits for them.")
+UNREADABLE_TEXT: str = N_("it could not be read: {reason}")
+ODD_ANSWER_TEXT: str = N_("the server's answer could not be read")
 OK_MARK: str = "ok"
 NO_MARK: str = "no"
 
@@ -78,8 +79,8 @@ def why_no_checksum(capabilities: Capabilities, on_ftp: bool) -> str:
     if algorithms_of(capabilities):
         return ""
     if on_ftp:
-        return NO_WAY_ON_FTP_TEXT
-    return NO_WAY_TEXT if capabilities.shell else NO_WAY_WITHOUT_SHELL_TEXT
+        return _(NO_WAY_ON_FTP_TEXT)
+    return _(NO_WAY_TEXT) if capabilities.shell else _(NO_WAY_WITHOUT_SHELL_TEXT)
 
 
 def preferred_algorithm(capabilities: Capabilities) -> str:
@@ -99,11 +100,11 @@ def shell_command(paths: list[str], algorithm: str) -> str:
     quoted = " ".join(shlex.quote(path) for path in paths)
     return (
         f"for f in {quoted}; do "
-        f'if [ ! -e "$f" ]; then echo {NO_MARK} {shlex.quote(GONE_TEXT)}; '
-        f'elif [ ! -f "$f" ]; then echo {NO_MARK} {shlex.quote(NOT_A_FILE_TEXT)}; '
-        f'elif [ ! -r "$f" ]; then echo {NO_MARK} {shlex.quote(NOT_READABLE_TEXT)}; '
+        f'if [ ! -e "$f" ]; then echo {NO_MARK} {shlex.quote(_(GONE_TEXT))}; '
+        f'elif [ ! -f "$f" ]; then echo {NO_MARK} {shlex.quote(_(NOT_A_FILE_TEXT))}; '
+        f'elif [ ! -r "$f" ]; then echo {NO_MARK} {shlex.quote(_(NOT_READABLE_TEXT))}; '
         f'elif r=$( {{ {tool} < "$f"; }} 2>/dev/null ); then printf \'{OK_MARK} %s\\n\' "${{r%% *}}"; '
-        f'else echo {NO_MARK} {shlex.quote(READ_FAILED_TEXT)}; fi; done'
+        f'else echo {NO_MARK} {shlex.quote(_(READ_FAILED_TEXT))}; fi; done'
     )
 
 
@@ -120,9 +121,9 @@ def checksums_from_output(output: str, paths: list[str], algorithm: str) -> list
         if mark == OK_MARK and (value := checksum_from(rest, algorithm)) is not None:
             found.append(Checksum(path, value))
         elif mark == NO_MARK:
-            found.append(Checksum(path, problem=rest.strip() or ODD_ANSWER_TEXT))
+            found.append(Checksum(path, problem=rest.strip() or _(ODD_ANSWER_TEXT)))
         else:
-            found.append(Checksum(path, problem=ODD_ANSWER_TEXT))
+            found.append(Checksum(path, problem=_(ODD_ANSWER_TEXT)))
     return found
 
 
@@ -150,7 +151,7 @@ def remote_checksums(connection: RemoteConnection, paths: list[str], algorithm: 
     where the server takes no further login, note says calmly that the tab waits, and the tab's own login is used."""
     way = way_of(connection.capabilities, algorithm)
     if not way:
-        raise RemoteActionFailed(NOT_THIS_ALGORITHM_TEXT.format(algorithm=algorithm))
+        raise RemoteActionFailed(_(NOT_THIS_ALGORITHM_TEXT).format(algorithm=algorithm))
     if way == SHELL:
         for group in batches(paths):
             if not keep_going():
@@ -165,7 +166,7 @@ def remote_checksums(connection: RemoteConnection, paths: list[str], algorithm: 
         own = connection.login_of_its_own()
     except ConnectionFailed:
         own = None
-        note(TAB_WAITS_TEXT)
+        note(_(TAB_WAITS_TEXT))
     login = own or connection
     try:
         for path in paths:
@@ -176,7 +177,7 @@ def remote_checksums(connection: RemoteConnection, paths: list[str], algorithm: 
             except ConnectionLost:
                 raise
             except RemoteActionFailed as error:
-                each(Checksum(path, problem=str(error).strip() or ODD_ANSWER_TEXT))
+                each(Checksum(path, problem=str(error).strip() or _(ODD_ANSWER_TEXT)))
                 continue
             if value is None:
                 return False
@@ -203,11 +204,11 @@ def remote_files(connection: RemoteConnection, folder: str, entries: list[Remote
             except ConnectionLost:
                 raise
             except RemoteActionFailed as error:
-                problems.append(Checksum(relative, problem=str(error).strip() or ODD_ANSWER_TEXT))
+                problems.append(Checksum(relative, problem=str(error).strip() or _(ODD_ANSWER_TEXT)))
                 continue
             waiting.extend((joined(relative, child.name), child) for child in sorted(inside, key=lambda child: child.name, reverse=True))
         elif entry.is_folder or entry.special:
-            problems.append(Checksum(relative, problem=NOT_A_FILE_TEXT))
+            problems.append(Checksum(relative, problem=_(NOT_A_FILE_TEXT)))
         else:
             files.append(relative)
     return files, problems
@@ -220,7 +221,7 @@ def local_checksum(path: str, algorithm: str, keep_going: KeepGoing) -> str | No
     """Read in pieces, never whole into memory; None when keep_going said stop. A file that can't be read raises OSError, a pipe or
     device is refused before it is opened (it would keep the reading waiting)."""
     if not stat.S_ISREG(os.stat(path).st_mode):
-        raise IsADirectoryError(NOT_A_FILE_TEXT)
+        raise IsADirectoryError(_(NOT_A_FILE_TEXT))
     digest = hashlib.new(algorithm)
     with open(path, "rb") as file:
         while piece := file.read(LOCAL_PIECE_BYTES):
@@ -238,10 +239,10 @@ def local_checksums(folder: str, relatives: list[str], algorithm: str, keep_goin
         try:
             value = local_checksum(os.path.join(folder, relative), algorithm, keep_going)
         except IsADirectoryError:
-            each(Checksum(relative, problem=NOT_A_FILE_TEXT))
+            each(Checksum(relative, problem=_(NOT_A_FILE_TEXT)))
             continue
         except (OSError, ValueError) as error:
-            each(Checksum(relative, problem=UNREADABLE_TEXT.format(reason=getattr(error, "strerror", None) or error)))
+            each(Checksum(relative, problem=_(UNREADABLE_TEXT).format(reason=getattr(error, "strerror", None) or error)))
             continue
         if value is None:
             return False
@@ -262,13 +263,13 @@ def local_files(folder: str, names: list[str], keep_going: KeepGoing) -> tuple[l
         try:
             mode = os.lstat(path).st_mode
         except OSError as error:
-            problems.append(Checksum(relative, problem=UNREADABLE_TEXT.format(reason=error.strerror or error)))
+            problems.append(Checksum(relative, problem=_(UNREADABLE_TEXT).format(reason=error.strerror or error)))
             continue
         if stat.S_ISDIR(mode):
             try:
                 inside = sorted(os.listdir(path))
             except OSError as error:
-                problems.append(Checksum(relative, problem=UNREADABLE_TEXT.format(reason=error.strerror or error)))
+                problems.append(Checksum(relative, problem=_(UNREADABLE_TEXT).format(reason=error.strerror or error)))
                 continue
             waiting.extend(os.path.join(relative, name) for name in reversed(inside))
         else:

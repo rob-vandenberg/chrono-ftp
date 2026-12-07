@@ -729,3 +729,18 @@ tests pass on Linux (510) and Windows (489, 20 skipped). Not yet: the language a
 ## 0.0.64 (2026-12-07): the new delivery workflow
 
 The delivery scripts of the language folder replace the old ones (the owner's conversion of every project). The package files are named with hyphens (`packaging/package_linux.sh`, `packaging/chrono-ftp.iss`, `packaging/build_windows.ps1`, `packaging/PACKAGING.md`); `tests/test_owner_rules.py` reads the owner rules from their new file name. The program itself is unchanged.
+
+## 0.0.65 (2026-12-07): windows and dialog boxes, button icons, Noto Sans, the language at once
+
+Changelist 0.0.65, the owner's Proceed of 7 December. `ui/windowkinds.py` sorts every window as a window or a true dialog
+box (`DIALOG_BOXES`): windows keep their size at 100 % and their place in `window.json`, falling back to the middle of the
+main window when their screen is gone; dialog boxes get a layout of fixed size and the middle of the main window; every
+title bar has only a close button. On Linux the button rows and message boxes carry Breeze icons in the colour of the text
+(Chrono Mail's `STANDARD_ICONS`); Windows none. Noto Sans ships with the program and `ui/exactfont.py`, Chrono Rename's
+`exact_font.cpp` ported in full, makes every 5 % step a different text size. The language: 1,326 texts fixed when their
+module loaded became `N_` constants and `Later`s, translated where used (a script, then the tables by hand); and
+`ui/languageswitch.py` puts what the windows show into the new language at once, Qt's own words too, keeping the fields a
+sentence was filled with. Tests: `tests/ui/test_ui_windowkinds.py`, four new in `tests/ui/test_ui_language.py`, one in
+`tests/test_language.py`; the offline tests pass on Linux (2,787), the related ones on Windows. One reviewer round, nothing
+real. Still open: a name in a plain label that reads exactly like a text of the program changes language too.
+

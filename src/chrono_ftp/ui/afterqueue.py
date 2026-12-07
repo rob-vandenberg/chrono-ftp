@@ -7,12 +7,13 @@ from typing import override
 from PySide6.QtCore import QTimer
 from PySide6.QtDBus import QDBusConnection, QDBusMessage
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLabel, QVBoxLayout, QWidget
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "afterqueue.py 0.0.60"
+__version__ = "afterqueue.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.13: Initial: stay, disconnect, close Chrono FTP, suspend or shut down when the queue is done, once; suspend and shut down through
 #          logind, greyed where it says they can't be done; a window counts down first, with Cancel; "1 second"
@@ -23,24 +24,24 @@ CLOSE: str = "close"
 SUSPEND: str = "Suspend"  # logind's own names: Can<name> asks, <name> does it
 POWER_OFF: str = "PowerOff"
 CHOICES: tuple[tuple[str, str], ...] = (
-    (STAY, _("Stay")),
-    (DISCONNECT, _("Disconnect")),
-    (CLOSE, _("Close Chrono FTP")),
-    (SUSPEND, _("Suspend the computer")),
-    (POWER_OFF, _("Shut down the computer")),
+    (STAY, N_("Stay")),
+    (DISCONNECT, N_("Disconnect")),
+    (CLOSE, N_("Close Chrono FTP")),
+    (SUSPEND, N_("Suspend the computer")),
+    (POWER_OFF, N_("Shut down the computer")),
 )
 CHOICE_TIPS: dict[str, str] = {
-    STAY: _("Nothing happens when the queue is done"),
-    DISCONNECT: _("The connections the queue used are disconnected when it is done; Reconnect brings them back"),
-    CLOSE: _("Chrono FTP closes when the queue is done, after a countdown you can cancel"),
-    SUSPEND: _("The computer goes to sleep when the queue is done, after a countdown you can cancel"),
-    POWER_OFF: _("The computer shuts down when the queue is done, after a countdown you can cancel"),
+    STAY: N_("Nothing happens when the queue is done"),
+    DISCONNECT: N_("The connections the queue used are disconnected when it is done; Reconnect brings them back"),
+    CLOSE: N_("Chrono FTP closes when the queue is done, after a countdown you can cancel"),
+    SUSPEND: N_("The computer goes to sleep when the queue is done, after a countdown you can cancel"),
+    POWER_OFF: N_("The computer shuts down when the queue is done, after a countdown you can cancel"),
 }
 NOT_POSSIBLE_TIPS: dict[str, str] = {
-    SUSPEND: _("This computer does not let Chrono FTP suspend it now"),
-    POWER_OFF: _("This computer does not let Chrono FTP shut it down now"),
+    SUSPEND: N_("This computer does not let Chrono FTP suspend it now"),
+    POWER_OFF: N_("This computer does not let Chrono FTP shut it down now"),
 }
-WHEN_DONE_TIP: str = _("What happens once every item in the queue has ended. It applies once, then goes back to Stay.")
+WHEN_DONE_TIP: str = N_("What happens once every item in the queue has ended. It applies once, then goes back to Stay.")
 COUNTDOWN_SECONDS: int = 30
 COUNTDOWN_TEXTS: dict[str, Plural] = {  # for 1 second, and for more
     CLOSE: Plural("The queue is done. Chrono FTP closes in {seconds} second.", "The queue is done. Chrono FTP closes in {seconds} seconds."),
@@ -48,12 +49,12 @@ COUNTDOWN_TEXTS: dict[str, Plural] = {  # for 1 second, and for more
     POWER_OFF: Plural("The queue is done. The computer shuts down in {seconds} second.", "The queue is done. The computer shuts down in {seconds} seconds."),
 }
 FAILED_TEXTS: Plural = Plural("{count} item could not be transferred.", "{count} items could not be transferred.")
-CANCEL_TIP: str = _("Nothing happens; Chrono FTP and the computer stay as they are")
-COUNTDOWN_TITLE: str = _("Queue done")
+CANCEL_TIP: str = N_("Nothing happens; Chrono FTP and the computer stay as they are")
+COUNTDOWN_TITLE: str = N_("Queue done")
 LOGIN_SERVICE: str = "org.freedesktop.login1"
 LOGIN_PATH: str = "/org/freedesktop/login1"
 LOGIN_INTERFACE: str = "org.freedesktop.login1.Manager"
-NOT_DONE_TEXT: str = _("The computer could not be asked to do this ({reason}), so it stays as it is.")
+NOT_DONE_TEXT: str = N_("The computer could not be asked to do this ({reason}), so it stays as it is.")
 
 
 def failed_text(count: int) -> str:
@@ -92,7 +93,7 @@ class Countdown(QDialog):
 
     def __init__(self, action: str, failed: int, due: Callable[[], None], still_wanted: Callable[[], bool], gone: Callable[[], None], parent: QWidget | None = None, seconds: int = COUNTDOWN_SECONDS) -> None:
         super().__init__(parent)
-        self.setWindowTitle(COUNTDOWN_TITLE)
+        self.setWindowTitle(_(COUNTDOWN_TITLE))
         self.action: str = action
         self.seconds: int = seconds
         self.due: Callable[[], None] = due
@@ -104,7 +105,7 @@ class Countdown(QDialog):
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
         cancel = self.buttons.button(QDialogButtonBox.StandardButton.Cancel)
         if cancel is not None:
-            cancel.setToolTip(CANCEL_TIP)
+            cancel.setToolTip(_(CANCEL_TIP))
         self.buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
         layout.addWidget(self.label)

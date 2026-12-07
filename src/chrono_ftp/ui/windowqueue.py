@@ -17,12 +17,13 @@ from chrono_ftp.ui.queueview import CLOSED_TAB_TEXT, NOT_CONNECTED_TAB_TEXT, QUE
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowqueue.py 0.0.60"
+__version__ = "windowqueue.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.29: The right-click menu of the queue opens through open_menu, which lets go of the keyboard (D-052)
 # v0.0.13: The queue's buttons and right-click menu: resume, pause, move up and down, run now, retry, speed limit, delete, pause all,
@@ -39,14 +40,14 @@ __version__ = "windowqueue.py 0.0.60"
 #          bar or Settings, takes effect at once and is kept (FC-01)
 # v0.0.11: Initial: moved here from mainwindow.py, unchanged (D-041)
 
-DISCONNECTED_TEXT: str = _("The queue is done, so {name} was disconnected. Reconnect brings it back.")
-CALLED_OFF_TEXT: str = _("The queue has work again, so the step after it was called off.")
-STOPPED_TEXT: str = _("The queue was stopped, so nothing more happens.")
-WHEN_DONE_MARK_TEXT: str = _("When done: {choice}")
-WHEN_DONE_MARK_TIP: str = _("Chosen in the queue. It happens once nothing is waiting, running or paused any more, and only when the last item ended by itself; then the choice goes back to Stay.")
+DISCONNECTED_TEXT: str = N_("The queue is done, so {name} was disconnected. Reconnect brings it back.")
+CALLED_OFF_TEXT: str = N_("The queue has work again, so the step after it was called off.")
+STOPPED_TEXT: str = N_("The queue was stopped, so nothing more happens.")
+WHEN_DONE_MARK_TEXT: str = N_("When done: {choice}")
+WHEN_DONE_MARK_TIP: str = N_("Chosen in the queue. It happens once nothing is waiting, running or paused any more, and only when the last item ended by itself; then the choice goes back to Stay.")
 NOT_ALLOWED_TEXTS: dict[str, str] = {
-    SUSPEND: _("The computer does not allow suspending now, so it stays on."),
-    POWER_OFF: _("The computer does not allow shutting down now, so it stays on."),
+    SUSPEND: N_("The computer does not allow suspending now, so it stays on."),
+    POWER_OFF: N_("The computer does not allow shutting down now, so it stays on."),
 }
 EDITS_TEXTS: dict[str, Plural] = {
     CLOSE: Plural("The queue is done, but {count} edited file is not on the server yet, so Chrono FTP stays open.", "The queue is done, but {count} edited files are not on the server yet, so Chrono FTP stays open."),
@@ -98,8 +99,8 @@ class QueuePart(WindowBase):
     def _show_when_done(self) -> None:
         """A step chosen for when the queue is done is always to be seen: a mark in the status bar, also with the queue hidden."""
         box = self.queue_panel.when_done
-        self.when_done_label.setText(WHEN_DONE_MARK_TEXT.format(choice=box.currentText()))
-        self.when_done_label.setToolTip(WHEN_DONE_MARK_TIP)
+        self.when_done_label.setText(_(WHEN_DONE_MARK_TEXT).format(choice=box.currentText()))
+        self.when_done_label.setToolTip(_(WHEN_DONE_MARK_TIP))
         self.when_done_label.setVisible(self._armed())
 
     def _armed(self) -> bool:
@@ -155,7 +156,7 @@ class QueuePart(WindowBase):
         self.queue_panel.at_once.valueChanged.connect(self._at_once_changed)
         self.queue_panel.when_done.possible = lambda action: self.power.possible(action)  # asked of the power at that moment
         self.queue_panel.when_done.currentIndexChanged.connect(self._show_when_done)
-        self.queue_panel.when_done.dropped = lambda value: self.status.showMessage(NOT_ALLOWED_TEXTS.get(value, ""))  # calmly, as at the end
+        self.queue_panel.when_done.dropped = lambda value: self.status.showMessage(_(NOT_ALLOWED_TEXTS[value]) if value in NOT_ALLOWED_TEXTS else "")  # calmly, as at the end
 
     def _queue_action(self, work: Callable[[], None]) -> None:
         work()
@@ -180,8 +181,8 @@ class QueuePart(WindowBase):
             return ""
         tab = self._tab_of(job)
         if tab is None:
-            return CLOSED_TAB_TEXT
-        return "" if tab.alive and tab.remote is not None else NOT_CONNECTED_TAB_TEXT
+            return _(CLOSED_TAB_TEXT)
+        return "" if tab.alive and tab.remote is not None else _(NOT_CONNECTED_TAB_TEXT)
 
     def _each_job(self, act: Callable[[Job], None]) -> None:
         for job in self.queue.jobs:
@@ -267,7 +268,7 @@ class QueuePart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT))
 
     def _at_once_changed(self, value: int) -> None:
         """Fewer lets the running items finish; more starts waiting items at once. Kept in Settings."""
@@ -278,7 +279,7 @@ class QueuePart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT))
 
     @override
     def _apply_queue_settings(self) -> None:
@@ -304,7 +305,7 @@ class QueuePart(WindowBase):
         self.queue_panel.when_done.back_to_stay()
         self._pin_toggled(self.queue_panel.pin.isChecked())  # nothing armed any more: the queue goes as usual once it is idle
         if not by_itself:
-            self.status.showMessage(STOPPED_TEXT)  # the person stopped or deleted the last items: they took over
+            self.status.showMessage(_(STOPPED_TEXT))  # the person stopped or deleted the last items: they took over
             return
         if choice == DISCONNECT:
             for session in self.sessions:
@@ -312,11 +313,11 @@ class QueuePart(WindowBase):
                     self._disconnect(session)
             return
         if choice in (SUSPEND, POWER_OFF) and not self.power.possible(choice):
-            self.status.showMessage(NOT_ALLOWED_TEXTS[choice])  # it became impossible meanwhile: said, calmly
+            self.status.showMessage(_(NOT_ALLOWED_TEXTS[choice]))  # it became impossible meanwhile: said, calmly
             return
         if self._held_by_edits(choice):
             return
-        self.countdown = Countdown(choice, failed, lambda: self._after_countdown(choice), lambda: not self._transfers_running(), lambda: self.status.showMessage(CALLED_OFF_TEXT), self)
+        self.countdown = Countdown(choice, failed, lambda: self._after_countdown(choice), lambda: not self._transfers_running(), lambda: self.status.showMessage(_(CALLED_OFF_TEXT)), self)
         self.countdown.show()
 
     def _held_by_edits(self, choice: str) -> bool:
@@ -338,11 +339,11 @@ class QueuePart(WindowBase):
                 self.closing_when_done = False
             return
         if not self.power.possible(choice):
-            self.status.showMessage(NOT_ALLOWED_TEXTS[choice])
+            self.status.showMessage(_(NOT_ALLOWED_TEXTS[choice]))
             return
         problem = self.power.act(choice)
         if problem:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(NOT_DONE_TEXT.format(reason=problem)))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(NOT_DONE_TEXT).format(reason=problem)))
 
     def _disconnect(self, session: Session) -> None:
         """The connection ends; its tab goes grey, and Reconnect brings it back (OR-3)."""
@@ -352,4 +353,4 @@ class QueuePart(WindowBase):
             session.worker.submit(remote.close, lambda _nothing: None, lambda _error: None)
         self._set_tab(session)
         self.update_actions()
-        self.status.showMessage(DISCONNECTED_TEXT.format(name=session.connection.name))
+        self.status.showMessage(_(DISCONNECTED_TEXT).format(name=session.connection.name))

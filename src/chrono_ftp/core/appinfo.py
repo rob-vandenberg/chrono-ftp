@@ -4,12 +4,13 @@ import tomllib
 from importlib import metadata
 from pathlib import Path
 from typing import cast
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "appinfo.py 0.0.60"
+__version__ = "appinfo.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: The repository's address, for the update check (FP-06), and the licence text as shipped, never retyped (FP-05); both from
 #          the source tree, else from the installed package
@@ -17,7 +18,7 @@ __version__ = "appinfo.py 0.0.60"
 
 PACKAGE_NAME: str = "chrono-ftp"
 UNKNOWN_VERSION: str = "unknown"
-REPOSITORY_LABEL: str = _("Repository")
+REPOSITORY_LABEL: str = N_("Repository")
 LICENCE_FILES: tuple[str, ...] = ("licenses/LICENSE", "LICENSE")  # where a wheel keeps it (PEP 639), and where older tools did
 
 
@@ -56,7 +57,7 @@ def repository_url() -> str:
     project = _project()
     urls = project.get("urls") if project is not None else None
     if isinstance(urls, dict):
-        found: object = cast(dict[str, object], urls).get(REPOSITORY_LABEL)
+        found: object = cast(dict[str, object], urls).get(_(REPOSITORY_LABEL))
         if isinstance(found, str):
             return found
     try:
@@ -65,7 +66,7 @@ def repository_url() -> str:
         return ""
     for line in lines:
         label, _comma, address = str(line).partition(",")
-        if label.strip() == REPOSITORY_LABEL:
+        if label.strip() == _(REPOSITORY_LABEL):
             return address.strip()
     return ""
 

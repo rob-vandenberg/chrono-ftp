@@ -8,12 +8,13 @@ from enum import Enum
 from chrono_ftp.connections.base import Capabilities
 from chrono_ftp.core.connection import FTP
 from chrono_ftp.core.transferoptions import RESUME_OFF, RESUME_ON, RESUME_SMART, SMART_RESUME_BYTES, TransferOptions
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "options.py 0.0.60"
+__version__ = "options.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: A conflict can be one of a copy, on this computer or on one server, where nothing is sent anywhere (FI-03)
 # v0.0.41: Append is not offered for a text file whose line endings are converted (FD-02); why resume and splitting are greyed for text;
@@ -27,17 +28,17 @@ NO_CUT: str = "no cut"  # the server can't cut a file back
 SIZE_UNKNOWN: str = "size unknown"  # the size of the file there is unknown
 KIND_UNKNOWN: str = "kind unknown"  # whether it is a file or a folder is unknown
 TEXT_NO_APPEND: str = "text"  # a text file whose line endings are converted always goes whole (FD-02)
-TEXT_WHOLE_TEXT: str = _("A text file whose line endings are converted always goes whole, so it is never continued or split. Binary files still are.")
+TEXT_WHOLE_TEXT: str = N_("A text file whose line endings are converted always goes whole, so it is never continued or split. Binary files still are.")
 RESUME: str = "resume"
 KEEP_TIMESTAMPS: str = "keep_timestamps"
 SET_RIGHTS: str = "set_rights"
 SPLIT: str = "split_large"
-NO_SPLIT_UP_TEXT: str = _("FTP can't write a file at a place in the middle, so an upload over FTP always goes in one piece.")
-NO_SPLIT_REST_TEXT: str = _("This server can't start a file at a place in the middle (it does not offer REST), so each file comes in one piece.")
-NO_REST_TEXT: str = _("This server can't continue an unfinished transfer: it does not offer REST.")
-NO_MFMT_TEXT: str = _("This server can't set the date of a file: it does not offer MFMT.")
-NO_CHMOD_TEXT: str = _("This server can't set permissions: it does not offer SITE CHMOD.")
-ONLY_ON_UPLOAD_TEXT: str = _("Rights are set only on files that go to the server.")
+NO_SPLIT_UP_TEXT: str = N_("FTP can't write a file at a place in the middle, so an upload over FTP always goes in one piece.")
+NO_SPLIT_REST_TEXT: str = N_("This server can't start a file at a place in the middle (it does not offer REST), so each file comes in one piece.")
+NO_REST_TEXT: str = N_("This server can't continue an unfinished transfer: it does not offer REST.")
+NO_MFMT_TEXT: str = N_("This server can't set the date of a file: it does not offer MFMT.")
+NO_CHMOD_TEXT: str = N_("This server can't set permissions: it does not offer SITE CHMOD.")
+ONLY_ON_UPLOAD_TEXT: str = N_("Rights are set only on files that go to the server.")
 
 
 class Choice(Enum):
@@ -132,17 +133,17 @@ def usable(options: TransferOptions, capabilities: Capabilities, protocol: str, 
     reasons: dict[str, str] = {}
     if protocol == FTP:
         if not capabilities.resume:
-            reasons[RESUME] = NO_REST_TEXT
+            reasons[RESUME] = _(NO_REST_TEXT)
         if upload and not capabilities.timestamps:
-            reasons[KEEP_TIMESTAMPS] = NO_MFMT_TEXT  # a download sets the date on this computer, which always can
+            reasons[KEEP_TIMESTAMPS] = _(NO_MFMT_TEXT)  # a download sets the date on this computer, which always can
         if upload and not capabilities.rights:
-            reasons[SET_RIGHTS] = NO_CHMOD_TEXT
+            reasons[SET_RIGHTS] = _(NO_CHMOD_TEXT)
         if upload:
-            reasons[SPLIT] = NO_SPLIT_UP_TEXT
+            reasons[SPLIT] = _(NO_SPLIT_UP_TEXT)
         elif not capabilities.resume:
-            reasons[SPLIT] = NO_SPLIT_REST_TEXT
+            reasons[SPLIT] = _(NO_SPLIT_REST_TEXT)
     if not upload:
-        reasons[SET_RIGHTS] = ONLY_ON_UPLOAD_TEXT
+        reasons[SET_RIGHTS] = _(ONLY_ON_UPLOAD_TEXT)
     result = options
     if RESUME in reasons:
         result = replace(result, resume=RESUME_OFF)

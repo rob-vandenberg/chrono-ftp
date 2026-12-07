@@ -3,20 +3,21 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidg
 
 from chrono_ftp.connections.base import shown_name
 from chrono_ftp.ui.plaintext import plain_label
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "searchdialog.py 0.0.61"
+__version__ = "searchdialog.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.12: The folder in the status line is shown as written, never read as HTML
 # v0.0.6: A result keeps its real path, whatever the screen can show of it
 # v0.0.5: Initial: search for files on the server; the search itself runs there (D-015)
 
-WINDOW_TITLE: str = _("Find files")
+WINDOW_TITLE: str = N_("Find files")
 WIDTH: int = 640
 HEIGHT: int = 420
 
@@ -27,7 +28,7 @@ class SearchDialog(QDialog):
 
     def __init__(self, folder: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(WINDOW_TITLE)
+        self.setWindowTitle(_(WINDOW_TITLE))
         self.resize(scaled_size(WIDTH, HEIGHT))
         self.pattern = QLineEdit("*")
         self.find_button = QPushButton(_("Find"))

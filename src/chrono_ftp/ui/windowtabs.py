@@ -33,14 +33,15 @@ from chrono_ftp.ui.hostkeydialog import Answer, HostKeyDialog
 from chrono_ftp.ui.logindialog import LoginDialog
 from chrono_ftp.ui.menus import open_menu
 from chrono_ftp.ui.session import MAY_NOT_KEEP_TEXT, Session, may_keep, may_keep_connection
-from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, CONNECTION_LIST_SIZE, WINDOW_TITLE, WindowBase
+from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import asked, box_text, told
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtabs.py 0.0.60"
+__version__ = "windowtabs.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: The connections window gets its size and place as every window does (D-114); texts looked up where they are shown (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: A local starting folder that is gone falls back to the program's one home folder, in this computer's spelling
 # v0.0.53: A server Chrono FTP has not seen before is asked about in a window of its own, with every form of its fingerprint and three
@@ -101,50 +102,50 @@ __version__ = "windowtabs.py 0.0.60"
 
 
 RECONNECT_UNFINISHED_TEXTS: Plural = Plural("{count} transfer on {name} is not finished. Stop it and reconnect?", "{count} transfers on {name} are not finished. Stop them and reconnect?")
-EDIT_TEXT: str = _("Edit settings…")
-KEY_TEXT: str = _("Install My Public Key…")
-PASSWORD_TEXT: str = _("Change Password…")
+EDIT_TEXT: str = N_("Edit settings…")
+KEY_TEXT: str = N_("Install My Public Key…")
+PASSWORD_TEXT: str = N_("Change Password…")
 MENU_WIDTH_CHARACTERS: int = 22  # a menu of normal width, also with one short entry
-INFORMATION_TEXT: str = _("Server Information…")
-LOG_TEXT: str = _("Session Log…")
-NOT_LIVE_TEXT: str = _("This tab is not connected. Reconnect to see what the server tells.")
-EDIT_GONE_TEXT: str = _("This connection is no longer in your connection list.")
-LOCAL_START_GONE_TEXT: str = _("The starting folder {path} of {name} is no longer on this computer, so your home folder opens instead.")
-REMOTE_START_GONE_TEXT: str = _("The starting folder {path} of {name} can't be opened on the server, so your home folder there opens instead.")
+INFORMATION_TEXT: str = N_("Server Information…")
+LOG_TEXT: str = N_("Session Log…")
+NOT_LIVE_TEXT: str = N_("This tab is not connected. Reconnect to see what the server tells.")
+EDIT_GONE_TEXT: str = N_("This connection is no longer in your connection list.")
+LOCAL_START_GONE_TEXT: str = N_("The starting folder {path} of {name} is no longer on this computer, so your home folder opens instead.")
+REMOTE_START_GONE_TEXT: str = N_("The starting folder {path} of {name} can't be opened on the server, so your home folder there opens instead.")
 TAB_UNFINISHED_TEXTS: Plural = Plural("{count} transfer on {name} is not finished. Stop it and close the tab?", "{count} transfers on {name} are not finished. Stop them and close the tab?")
 DISCONNECT_UNFINISHED_TEXTS: Plural = Plural("{count} transfer on {name} is not finished. Stop it and disconnect?", "{count} transfers on {name} are not finished. Stop them and disconnect?")
-RENAME_TEXT: str = _("Rename Tab…")
-RENAME_TITLE: str = _("Rename Tab")
-RENAME_LABEL: str = _("Name for this tab (empty brings back the name of the connection):")
-TAB_NAME_TOO_LONG_TEXT: str = _("A tab name can be at most {count} characters, so the tab was not renamed. Give a shorter name.")
-DUPLICATE_TEXT: str = _("Duplicate Tab")
-RECONNECT_TEXT: str = _("Reconnect")
-DISCONNECT_TEXT: str = _("Disconnect")
-CLOSE_TEXT: str = _("Close Tab")
-ALREADY_LIVE_TEXT: str = _("This tab is connected.")
-CONNECTING_TEXT: str = _("This tab is connecting.")
-NOT_LIVE_TO_STOP_TEXT: str = _("This tab is not connected.")
-DISCONNECTED_TEXT: str = _("{name} is disconnected. Reconnect to use it again.")
-RENAMED_NOT_KEPT_TEXT: str = _("The tab is called {name} now, but that could not be kept with the connection for next time.")
+RENAME_TEXT: str = N_("Rename Tab…")
+RENAME_TITLE: str = N_("Rename Tab")
+RENAME_LABEL: str = N_("Name for this tab (empty brings back the name of the connection):")
+TAB_NAME_TOO_LONG_TEXT: str = N_("A tab name can be at most {count} characters, so the tab was not renamed. Give a shorter name.")
+DUPLICATE_TEXT: str = N_("Duplicate Tab")
+RECONNECT_TEXT: str = N_("Reconnect")
+DISCONNECT_TEXT: str = N_("Disconnect")
+CLOSE_TEXT: str = N_("Close Tab")
+ALREADY_LIVE_TEXT: str = N_("This tab is connected.")
+CONNECTING_TEXT: str = N_("This tab is connecting.")
+NOT_LIVE_TO_STOP_TEXT: str = N_("This tab is not connected.")
+DISCONNECTED_TEXT: str = N_("{name} is disconnected. Reconnect to use it again.")
+RENAMED_NOT_KEPT_TEXT: str = N_("The tab is called {name} now, but that could not be kept with the connection for next time.")
 FOLDER_SEPARATOR: str = " — "  # between the name of a tab and the folder it is in
 ROOT_FOLDER: str = "/"
-TAB_TIP_TEXT: str = _("{name}\nOn the server: {remote}\nOn this computer: {local}")
-NO_FOLDER_YET_TIP: str = _("no folder open yet")
-NO_TAB_TEXT: str = _("No tab is open.")
-TAB_NOT_LIVE_TEXT: str = _("{name} is not connected, so it can't take files.")
-TAB_NO_FOLDER_TEXT: str = _("{name} has no folder open on the server yet.")
-DROP_HERE_TEXT: str = _("Drop them on {name} to send them to {folder}.")
-SETTINGS_NOT_KEPT_TEXT: str = _("Your settings apply now, but could not be kept for next time ({reason}).")
-ORDER_NOT_KEPT_TEXT: str = _("The tabs are in this order now, but that could not be kept for next time.")
+TAB_TIP_TEXT: str = N_("{name}\nOn the server: {remote}\nOn this computer: {local}")
+NO_FOLDER_YET_TIP: str = N_("no folder open yet")
+NO_TAB_TEXT: str = N_("No tab is open.")
+TAB_NOT_LIVE_TEXT: str = N_("{name} is not connected, so it can't take files.")
+TAB_NO_FOLDER_TEXT: str = N_("{name} has no folder open on the server yet.")
+DROP_HERE_TEXT: str = N_("Drop them on {name} to send them to {folder}.")
+SETTINGS_NOT_KEPT_TEXT: str = N_("Your settings apply now, but could not be kept for next time ({reason}).")
+ORDER_NOT_KEPT_TEXT: str = N_("The tabs are in this order now, but that could not be kept for next time.")
 
 
-KEY_NOT_REMEMBERED: str = _("Chrono FTP could not write this server's key down ({reason}), so it is trusted for this run of the program only. The next start will ask you again.")
-NOT_REMEMBERED_AT_ALL: str = _("Chrono FTP could not write this server down ({reason}), so it did not connect. An FTP connection uses only what is remembered, so there is nothing it can fall back on: the settings folder may be full or read-only.")
-PIN_NOT_THIS_KEY: str = _("A connection keeps the host key of its own server only, and this is not one. Trust it just this once, or remember it.")
-PIN_NOT_FOR_AN_ADDRESS: str = _("This tab was opened from an address, so it is in no list and nothing of it can be kept. Trust the key just this once instead, or make a connection for this server.")
-PIN_NOT_IN_THE_LIST: str = _("This connection is no longer in the list, so a key can't be kept with it. Trust the key just this once instead.")
-PIN_NOT_KEPT: str = _("Chrono FTP could not keep this key with the connection ({reason}), so nothing was changed. Trust the key just this once instead.")
-EXPIRED_HELP: str = _("This server will not let you in until the password is changed. Type a new one; the server takes it at the login itself, and Chrono FTP keeps it in your password store.")
+KEY_NOT_REMEMBERED: str = N_("Chrono FTP could not write this server's key down ({reason}), so it is trusted for this run of the program only. The next start will ask you again.")
+NOT_REMEMBERED_AT_ALL: str = N_("Chrono FTP could not write this server down ({reason}), so it did not connect. An FTP connection uses only what is remembered, so there is nothing it can fall back on: the settings folder may be full or read-only.")
+PIN_NOT_THIS_KEY: str = N_("A connection keeps the host key of its own server only, and this is not one. Trust it just this once, or remember it.")
+PIN_NOT_FOR_AN_ADDRESS: str = N_("This tab was opened from an address, so it is in no list and nothing of it can be kept. Trust the key just this once instead, or make a connection for this server.")
+PIN_NOT_IN_THE_LIST: str = N_("This connection is no longer in the list, so a key can't be kept with it. Trust the key just this once instead.")
+PIN_NOT_KEPT: str = N_("Chrono FTP could not keep this key with the connection ({reason}), so nothing was changed. Trust the key just this once instead.")
+EXPIRED_HELP: str = N_("This server will not let you in until the password is changed. Type a new one; the server takes it at the login itself, and Chrono FTP keeps it in your password store.")
 
 
 def remembering(kind: str) -> Callable[[str], None]:
@@ -168,10 +169,7 @@ class TabsPart(WindowBase):
     def show_connection_list(self) -> None:
         if self.connection_list is None:
             self.connection_list = ConnectionList(self, self.settings.open_connection_folders, self.settings.new_connection_from)
-            saved_place = self.saved_sizes.get(CONNECTION_LIST_SIZE, "")
-            saved_parts = self.saved_sizes.get(CONNECTION_LIST_PARTS, "")
-            # nothing or a damaged value: the default stays
-            self.connection_list.restoreGeometry(QByteArray.fromBase64(saved_place.encode("ascii", "replace")))
+            saved_parts = self.saved_sizes.get(CONNECTION_LIST_PARTS, "")  # nothing or a damaged value: the default stays
             self.connection_list.parts.restoreState(QByteArray.fromBase64(saved_parts.encode("ascii", "replace")))
             self.connection_list.connect_requested.connect(self.open_connection)
             self.connection_list.saved.connect(self._connection_saved)
@@ -219,15 +217,15 @@ class TabsPart(WindowBase):
         stood, for when the connection list itself can't be saved afterwards (FJ-02, G-2)."""
         done: list[tuple[str, Path, Callable[[], str]]] = []
         for what, path, write in (
-            (BOOKMARKS_LEFT, saved_places.places_path(), lambda: self.places_renamed(old, new)),
-            (SETTINGS_LEFT, saved_settings.settings_path(), lambda: self._settings_renamed(old, new)),
-            (WORKSPACES_LEFT, saved_workspaces.workspaces_path(), lambda: self._workspaces_renamed(old, new)),
+            (_(BOOKMARKS_LEFT), saved_places.places_path(), lambda: self.places_renamed(old, new)),
+            (_(SETTINGS_LEFT), saved_settings.settings_path(), lambda: self._settings_renamed(old, new)),
+            (_(WORKSPACES_LEFT), saved_workspaces.workspaces_path(), lambda: self._workspaces_renamed(old, new)),
         ):
             reason, back = write()
             if not reason:
                 done.append((what, path, back))
                 continue
-            stopped = NOT_SAVED_WHY.format(path=path, reason=reason)  # why it stopped, said first in every case
+            stopped = _(NOT_SAVED_WHY).format(path=path, reason=reason)  # why it stopped, said first in every case
             problem = self._put_back(done)  # the ones that did follow go back as they stood
             return StoresFollowed(StoreProblem(both_said(stopped, problem.why), problem.left))
         return StoresFollowed(StoreProblem(), lambda: self._put_back(done))
@@ -241,7 +239,7 @@ class TabsPart(WindowBase):
             reason = back()
             if reason:
                 left.append(what)
-                said.append(NOT_SAVED_WHY.format(path=path, reason=reason))  # every file that could not be saved, not only the last
+                said.append(_(NOT_SAVED_WHY).format(path=path, reason=reason))  # every file that could not be saved, not only the last
         return StoreProblem(" ".join(reversed(said)), tuple(reversed(left)))
 
     def _settings_renamed(self, old: str, new: str) -> tuple[str, Callable[[], str]]:
@@ -297,7 +295,7 @@ class TabsPart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError as error:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT.format(reason=error.strerror or str(error)))
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT).format(reason=error.strerror or str(error)))
 
     def _keep_as_last(self, session: Session) -> None:
         name = session.connection.name
@@ -319,25 +317,25 @@ class TabsPart(WindowBase):
         name = self.sessions[index].connection.name
         menu = QMenu(self)
         menu.setMinimumWidth(menu.fontMetrics().averageCharWidth() * MENU_WIDTH_CHARACTERS)
-        edit = QAction(icons.icon("document-properties"), EDIT_TEXT, menu)
+        edit = QAction(icons.icon("document-properties"), _(EDIT_TEXT), menu)
         if may_keep(self.sessions[index]) and name in {connection.name for connection in saved_connections.load().connections}:
             edit.triggered.connect(lambda: self.edit_connection(name))
         else:
             edit.setEnabled(False)  # greyed with its reason, never hidden (OR-20)
-            edit.setToolTip(EDIT_GONE_TEXT if may_keep(self.sessions[index]) else MAY_NOT_KEEP_TEXT)
+            edit.setToolTip(_(EDIT_GONE_TEXT) if may_keep(self.sessions[index]) else _(MAY_NOT_KEEP_TEXT))
             menu.setToolTipsVisible(True)
         menu.addAction(edit)
         session = self.sessions[index]
-        rename = QAction(icons.icon("edit-rename"), RENAME_TEXT, menu)
+        rename = QAction(icons.icon("edit-rename"), _(RENAME_TEXT), menu)
         rename.triggered.connect(lambda: self.rename_tab(session))
         menu.addAction(rename)
-        duplicate = QAction(icons.icon("edit-copy"), DUPLICATE_TEXT, menu)
+        duplicate = QAction(icons.icon("edit-copy"), _(DUPLICATE_TEXT), menu)
         duplicate.triggered.connect(lambda: self.duplicate_tab(session))
         menu.addAction(duplicate)
         menu.addSeparator()
-        key = QAction(icons.icon("database-change-key"), KEY_TEXT, menu)
+        key = QAction(icons.icon("database-change-key"), _(KEY_TEXT), menu)
         key.triggered.connect(lambda: self.install_my_key(session))
-        password = QAction(icons.icon("object-locked"), PASSWORD_TEXT, menu)
+        password = QAction(icons.icon("object-locked"), _(PASSWORD_TEXT), menu)
         password.triggered.connect(lambda: self.change_password(session))
         for action, why in ((key, self.key_reason(session)), (password, self.password_reason(session))):
             if action is password and session.connection.protocol == FTP:
@@ -348,23 +346,23 @@ class TabsPart(WindowBase):
                 menu.setToolTipsVisible(True)
             menu.addAction(action)
         menu.addSeparator()
-        information = QAction(icons.icon("documentinfo"), INFORMATION_TEXT, menu)
+        information = QAction(icons.icon("documentinfo"), _(INFORMATION_TEXT), menu)
         information.triggered.connect(lambda: self.show_server_info(session))
         if not session.alive:
             information.setEnabled(False)  # greyed with its reason (OR-20)
-            information.setToolTip(NOT_LIVE_TEXT)
+            information.setToolTip(_(NOT_LIVE_TEXT))
             menu.setToolTipsVisible(True)
         menu.addAction(information)
-        log = QAction(icons.icon("view-list-text"), LOG_TEXT, menu)
+        log = QAction(icons.icon("view-list-text"), _(LOG_TEXT), menu)
         log.triggered.connect(lambda: self.show_session_log(session))
         menu.addAction(log)
         menu.addSeparator()
         self.tab_refresh_items(menu, session)  # Pause Automatic Refresh and Clear Cached Listings (FG-15)
         menu.addSeparator()
         for icon_name, text, why, handler in (
-            ("network-connect", RECONNECT_TEXT, CONNECTING_TEXT if session.connecting else ALREADY_LIVE_TEXT if session.alive else "", lambda: self.reconnect_tab(session)),
-            ("network-disconnect", DISCONNECT_TEXT, "" if session.alive else NOT_LIVE_TO_STOP_TEXT, lambda: self.disconnect_tab(session)),
-            ("tab-close", CLOSE_TEXT, "", lambda: self.close_tab_of(session)),
+            ("network-connect", _(RECONNECT_TEXT), _(CONNECTING_TEXT) if session.connecting else _(ALREADY_LIVE_TEXT) if session.alive else "", lambda: self.reconnect_tab(session)),
+            ("network-disconnect", _(DISCONNECT_TEXT), "" if session.alive else _(NOT_LIVE_TO_STOP_TEXT), lambda: self.disconnect_tab(session)),
+            ("tab-close", _(CLOSE_TEXT), "", lambda: self.close_tab_of(session)),
         ):
             action = QAction(icons.icon(icon_name), text, menu)
             action.triggered.connect(handler)
@@ -391,9 +389,9 @@ class TabsPart(WindowBase):
         if session in self.sessions:
             index = self.sessions.index(session)
             self.tab_bar.setTabText(index, shown_name(self.tab_label(session)))
-            self.tab_bar.setTabToolTip(index, TAB_TIP_TEXT.format(
+            self.tab_bar.setTabToolTip(index, _(TAB_TIP_TEXT).format(
                 name=shown_name(session.connection.tab_name or session.connection.name),
-                remote=shown_name(session.remote_folder) or NO_FOLDER_YET_TIP,
+                remote=shown_name(session.remote_folder) or _(NO_FOLDER_YET_TIP),
                 local=shown_name(session.local_folder),
             ))
 
@@ -401,12 +399,12 @@ class TabsPart(WindowBase):
         """The name the person gives this tab, kept with its connection; an empty name brings the connection's own name back (FI-01)."""
         if session not in self.sessions:
             return
-        typed = QInputDialog.getText(self, RENAME_TITLE, RENAME_LABEL, QLineEdit.EchoMode.Normal, session.connection.tab_name)
+        typed = QInputDialog.getText(self, _(RENAME_TITLE), _(RENAME_LABEL), QLineEdit.EchoMode.Normal, session.connection.tab_name)
         if not typed[1]:
             return
         chosen = typed[0].strip()
         if len(chosen) > LONGEST_TAB_NAME:  # never accept what would not fit a tab (OR-20)
-            self.status.showMessage(TAB_NAME_TOO_LONG_TEXT.format(count=LONGEST_TAB_NAME))
+            self.status.showMessage(_(TAB_NAME_TOO_LONG_TEXT).format(count=LONGEST_TAB_NAME))
             return
         session.connection = replace(session.connection, tab_name=chosen)
         self.refresh_tab_label(session)
@@ -421,7 +419,7 @@ class TabsPart(WindowBase):
         if self.connection_list is not None and may_keep(session):
             self.connection_list.tab_renamed(session.connection.name, chosen)  # an open connections window must not put the old name back
         if not kept:
-            self.status.showMessage(RENAMED_NOT_KEPT_TEXT.format(name=shown_name(self.tab_label(session))))
+            self.status.showMessage(_(RENAMED_NOT_KEPT_TEXT).format(name=shown_name(self.tab_label(session))))
 
     @override
     def open_another_tab(self, connection: Connection, local_folder: str = "", remote_folder: str = "", index: int | None = None) -> Session:
@@ -474,7 +472,7 @@ class TabsPart(WindowBase):
         running = [job for job in self.queue.jobs if self._tab_of(job) is session and job.state in (*LINE, State.RUNNING)]
         if running and self.settings.confirm_close_running:
             text = DISCONNECT_UNFINISHED_TEXTS.of(len(running)).format(count=len(running), name=session.connection.name)
-            if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, _(WINDOW_TITLE), box_text(text)) != QMessageBox.StandardButton.Yes:
                 return
         for job in running:
             self.queue.stop(job)
@@ -485,7 +483,7 @@ class TabsPart(WindowBase):
         if remote is not None:
             threading.Thread(target=remote.close, daemon=True).start()
         self._mark_lost(session)
-        self.status.showMessage(DISCONNECTED_TEXT.format(name=session.connection.name))
+        self.status.showMessage(_(DISCONNECTED_TEXT).format(name=session.connection.name))
 
     # --- the order of the tabs (FI-01) -----------------------------------------------------
 
@@ -507,7 +505,7 @@ class TabsPart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(ORDER_NOT_KEPT_TEXT)
+            self.status.showMessage(_(ORDER_NOT_KEPT_TEXT))
 
     def _place_for(self, connection: Connection) -> int:
         """Where a new tab for this connection goes: the place the person dragged it to last time, else the end (FI-01). A tab opened
@@ -559,13 +557,13 @@ class TabsPart(WindowBase):
     def tab_takes_files(self, index: int) -> str:
         """Why the tab at this place can't take dropped files; empty when it can."""
         if not 0 <= index < len(self.sessions):
-            return NO_TAB_TEXT
+            return _(NO_TAB_TEXT)
         session = self.sessions[index]
         name = shown_name(session.connection.tab_name or session.connection.name)
         if not session.alive:
-            return TAB_NOT_LIVE_TEXT.format(name=name)
+            return _(TAB_NOT_LIVE_TEXT).format(name=name)
         if not session.remote_folder:
-            return TAB_NO_FOLDER_TEXT.format(name=name)
+            return _(TAB_NO_FOLDER_TEXT).format(name=name)
         return ""
 
     def _hovered_with_files(self, index: int) -> None:
@@ -578,7 +576,7 @@ class TabsPart(WindowBase):
             self.status.showMessage(why)  # it can't take them, and says so, never silently (OR-7)
             return
         session = self.sessions[index]
-        self.status.showMessage(DROP_HERE_TEXT.format(name=shown_name(session.connection.tab_name or session.connection.name), folder=shown_name(session.remote_folder)))
+        self.status.showMessage(_(DROP_HERE_TEXT).format(name=shown_name(session.connection.tab_name or session.connection.name), folder=shown_name(session.remote_folder)))
 
     def files_dropped_on_tab(self, index: int, paths: list[str]) -> None:
         """Files from the left side, or from a file manager, let go on a tab: they go to that connection, and the tab shown does not
@@ -643,7 +641,7 @@ class TabsPart(WindowBase):
         self.tab_bar.setCurrentIndex(index)
         self._connect(session)
         if local_gone:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(LOCAL_START_GONE_TEXT.format(path=shown_name(connection.local_start_folder), name=connection.name)))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(LOCAL_START_GONE_TEXT).format(path=shown_name(connection.local_start_folder), name=connection.name)))
         return session
 
     def _ask_login(self, session: Session, password_needed: bool) -> bool:
@@ -721,7 +719,7 @@ class TabsPart(WindowBase):
                 session.remote_fallback = folder  # not written back as the starting folder unless the person moves it (D-058)
             self._connected(session, made[0], folder)
             if start_gone and session in self.sessions:
-                QMessageBox.information(self, WINDOW_TITLE, box_text(REMOTE_START_GONE_TEXT.format(path=shown_name(start_gone[0]), name=session.connection.name)))
+                QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(REMOTE_START_GONE_TEXT).format(path=shown_name(start_gone[0]), name=session.connection.name)))
 
         def failed(error: Exception) -> None:
             session.connecting = False
@@ -785,7 +783,7 @@ class TabsPart(WindowBase):
                 self.update_actions()
             return
         self.status.showMessage(str(error))
-        QMessageBox.information(self, WINDOW_TITLE, box_text(f"{session.connection.name}: {error}"))
+        QMessageBox.information(self, _(WINDOW_TITLE), box_text(f"{session.connection.name}: {error}"))
         self.update_actions()
 
     def _extra_password(self, session: Session, what: str) -> str | None:
@@ -818,7 +816,7 @@ class TabsPart(WindowBase):
             return
         if dialog.answer == Answer.ONLY_THIS_CONNECTION:
             if unknown.kind != HOST_KEY_KIND:  # the window greys that answer for such a key; this says the same thing in one place more
-                told(self, WINDOW_TITLE, PIN_NOT_THIS_KEY)
+                told(self, _(WINDOW_TITLE), _(PIN_NOT_THIS_KEY))
                 self.update_actions()
                 return
             if not self._pin_the_key(session, unknown.to_remember):
@@ -833,10 +831,10 @@ class TabsPart(WindowBase):
             if unknown.kind not in HOST_KEY_KINDS:
                 # only an SSH login can be told a key for this run alone, so for what an FTP connection asks about there is nothing to
                 # fall back on: saying it is trusted for this run would be untrue and the question would come straight back (round 20)
-                told(self, WINDOW_TITLE, NOT_REMEMBERED_AT_ALL.format(reason=reason))
+                told(self, _(WINDOW_TITLE), _(NOT_REMEMBERED_AT_ALL).format(reason=reason))
                 self.update_actions()
                 return
-            told(self, WINDOW_TITLE, KEY_NOT_REMEMBERED.format(reason=reason))
+            told(self, _(WINDOW_TITLE), _(KEY_NOT_REMEMBERED).format(reason=reason))
             self._trust_for_this_run(session, unknown.to_remember)  # it could not be written: this run then, so the person is not stopped (G-2)
         self._connect(session)
 
@@ -850,12 +848,12 @@ class TabsPart(WindowBase):
         """The key kept with this one connection, as the only key it takes. False where the connection list could not be written: then
         nothing is kept and the person is told, because a connection whose key was not kept is not what they chose (FK-08, OR-15)."""
         if not may_keep(session):
-            told(self, WINDOW_TITLE, PIN_NOT_FOR_AN_ADDRESS)
+            told(self, _(WINDOW_TITLE), _(PIN_NOT_FOR_AN_ADDRESS))
             return False
         listed = saved_connections.load().connections
         found = next((other for other in listed if other.name == session.connection.name), None)
         if found is None:
-            told(self, WINDOW_TITLE, PIN_NOT_IN_THE_LIST)
+            told(self, _(WINDOW_TITLE), _(PIN_NOT_IN_THE_LIST))
             return False
         # the key is set on the connection as the list holds it now, so whatever was changed there while this tab was open stays
         pinned = replace(found, ssh=replace(found.ssh, pinned_host_key=line))
@@ -863,7 +861,7 @@ class TabsPart(WindowBase):
         try:
             saved_connections.save(kept)
         except OSError as error:
-            told(self, WINDOW_TITLE, PIN_NOT_KEPT.format(reason=error.strerror or str(error)))
+            told(self, _(WINDOW_TITLE), _(PIN_NOT_KEPT).format(reason=error.strerror or str(error)))
             return False
         session.connection = replace(session.connection, ssh=replace(session.connection.ssh, pinned_host_key=line))
         if self.connection_list is not None:
@@ -874,7 +872,7 @@ class TabsPart(WindowBase):
         """The server says this password has expired: the person types a new one, and the next login is where the server takes it
         (FK-06). False where they said no, which leaves the connection exactly as it was."""
         login = f"{session.connection.user}@{session.connection.host}" if session.connection.user else session.connection.host
-        dialog = PasswordDialog(login, True, self, EXPIRED_HELP)
+        dialog = PasswordDialog(login, True, self, _(EXPIRED_HELP))
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return False
         _old, new = dialog.chosen()
@@ -967,9 +965,9 @@ class TabsPart(WindowBase):
         open_here = self._edits_of(session)
         if running and self.settings.confirm_close_running:  # unless switched off in Settings, Confirmations (FP-01)
             text = TAB_UNFINISHED_TEXTS.of(len(running)).format(count=len(running), name=session.connection.name)
-            if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, _(WINDOW_TITLE), box_text(text)) != QMessageBox.StandardButton.Yes:
                 return
-        if open_here and not asked(self, WINDOW_TITLE, self._edits_text(open_here) + _(" Close the tab?"), self._unsent_paths(open_here)):
+        if open_here and not asked(self, _(WINDOW_TITLE), self._edits_text(open_here) + _(" Close the tab?"), self._unsent_paths(open_here)):
             return
         for job in running:  # only now: every question came first
             self.queue.stop(job)
@@ -991,7 +989,7 @@ class TabsPart(WindowBase):
         running = [job for job in self.queue.jobs if self._tab_of(job) is session and job.state in (*LINE, State.RUNNING)]
         if running:
             text = RECONNECT_UNFINISHED_TEXTS.of(len(running)).format(count=len(running), name=connection.name)
-            if QMessageBox.question(self, WINDOW_TITLE, box_text(text)) != QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, _(WINDOW_TITLE), box_text(text)) != QMessageBox.StandardButton.Yes:
                 return
             for job in running:
                 self.queue.stop(job)

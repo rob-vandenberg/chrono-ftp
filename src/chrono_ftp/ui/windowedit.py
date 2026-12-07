@@ -19,9 +19,10 @@ from chrono_ftp.ui.plaintext import asked, box_text, fitting, told, wrapped
 from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowedit.py 0.0.60"
+__version__ = "windowedit.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: A save goes byte for byte under its own name, whatever the transfer settings say of masks, text and names (FD-01 to FD-03)
 # v0.0.38: The name of the edit folders comes from engine/cleanup.py, which finds the leftover ones (FP-04); a double-click on a
@@ -86,7 +87,7 @@ class EditPart(WindowBase):
     @override
     def _edit_entry(self, session: Session, folder: str, name: str) -> None:
         if shown_name(name) != name:
-            QMessageBox.information(self, WINDOW_TITLE, box_text(NOT_OPENABLE_TEXT))
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(NOT_OPENABLE_TEXT)))
             return
         already = next((copy for copy, edited in self.edited.items() if same_server(edited.session, session) and edited.folder == folder and edited.name == name), None)
         if already is not None and self.edited[already].pending:
@@ -174,7 +175,7 @@ class EditPart(WindowBase):
             text = self._edits_text(gone)
             detail = self._unsent_paths(gone)
             self._forget_edits(gone)
-            told(self, WINDOW_TITLE, (_("This file changed its place on the server, so saving no longer sends it there.") + "\n\n" + text).strip(), detail)
+            told(self, _(WINDOW_TITLE), (_("This file changed its place on the server, so saving no longer sends it there.") + "\n\n" + text).strip(), detail)
 
     @override
     def _gone_and_refresh(self, session: Session, folder: str, names: list[str]) -> Callable[[object], None]:
@@ -216,6 +217,6 @@ class EditPart(WindowBase):
         self.status.showMessage(_("{name} is not on the server yet").format(name=name))
         copy = next(path for path, item in self.edited.items() if item is edited)
         text = _("{name} could not go to the server: {reason}\n\nYour changes are kept here:\n{path}\n\nTry again now?").format(name=name, reason=shown_name(job.message), path=wrapped(copy, self))
-        if asked(self, WINDOW_TITLE, text, copy):  # the path also whole, to copy, in the details
+        if asked(self, _(WINDOW_TITLE), text, copy):  # the path also whole, to copy, in the details
             edited.held = False
             self._send_edited_files()

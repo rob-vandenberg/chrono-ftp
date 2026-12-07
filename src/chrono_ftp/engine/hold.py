@@ -9,12 +9,13 @@ whatever the last command on the server returned, closes the window as before.
 
 import subprocess
 import sys
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "hold.py 0.0.60"
+__version__ = "hold.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: Initial: the terminal window stays open when ssh could not get through, so the person reads why (D-109)
 
@@ -24,8 +25,8 @@ HOLD_ARGUMENT: str = "--hold-terminal"
 # code is what the server's shell ended with, which is the person's own session ending (ssh(1), EXIT STATUS).
 SSH_FAILED: int = 255
 # ssh ends with 255 both when it can't get in and when a session it had is cut off, so the line says only what is true of both.
-FAILED_TEXT: str = _("\nChrono FTP: ssh ended with an error, shown above. Press Enter to close this window.")
-NOT_STARTED_TEXT: str = _("\nChrono FTP: {program} could not be started: {reason}. Press Enter to close this window.")
+FAILED_TEXT: str = N_("\nChrono FTP: ssh ended with an error, shown above. Press Enter to close this window.")
+NOT_STARTED_TEXT: str = N_("\nChrono FTP: {program} could not be started: {reason}. Press Enter to close this window.")
 
 
 def hold_command() -> list[str]:
@@ -60,12 +61,12 @@ def run(arguments: list[str]) -> int:
     try:
         code = subprocess.call(arguments)
     except OSError as error:
-        _wait(NOT_STARTED_TEXT.format(program=arguments[0] if arguments else "ssh", reason=error.strerror or str(error)))
+        _wait(_(NOT_STARTED_TEXT).format(program=arguments[0] if arguments else "ssh", reason=error.strerror or str(error)))
         return SSH_FAILED
     except KeyboardInterrupt:
         return 130  # Ctrl+C reached ssh too, which ended the session the way the person asked
     if code == SSH_FAILED:
-        _wait(FAILED_TEXT)
+        _wait(_(FAILED_TEXT))
     return code
 
 

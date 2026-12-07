@@ -11,25 +11,26 @@ from PySide6.QtWidgets import QMenu, QToolBar, QToolButton, QWidget
 
 from chrono_ftp.config.settings import ICON_SIZES, LARGE, MEDIUM, SMALL, ToolbarChoices
 from chrono_ftp.ui.menus import open_menu
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import at_scale
 
 # --- Version ------------------------------------------------------------
-__version__ = "toolbars.py 0.0.61"
+__version__ = "toolbars.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: The icons of the toolbars follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.39: Initial: show or hide each toolbar, three icon sizes, text under chosen buttons, restore the standard layout (FQ-03, D-071)
 
 SIZE_FACTORS: dict[str, float] = {SMALL: 0.75, MEDIUM: 1.0, LARGE: 1.5}  # medium is the size each toolbar had before block FQ
-SIZE_TEXTS: dict[str, str] = {SMALL: _("Small Icons"), MEDIUM: _("Medium Icons"), LARGE: _("Large Icons")}
-TEXT_UNDER_TEXT: str = _("Text under this button")
-TEXT_UNDER_TIP: str = _("Show the name of this button under its icon")
-NO_BUTTON_TIP: str = _("Right-click a button to choose this for that button")
-RESTORE_TEXT: str = _("Restore the standard layout")
-RESTORE_TIP: str = _("Every toolbar shown, medium icons, and no text under the buttons that have none at first")
-SHOW_TIP: str = _("Show or hide this toolbar; its keys keep working while it is hidden")
+SIZE_TEXTS: dict[str, str] = {SMALL: N_("Small Icons"), MEDIUM: N_("Medium Icons"), LARGE: N_("Large Icons")}
+TEXT_UNDER_TEXT: str = N_("Text under this button")
+TEXT_UNDER_TIP: str = N_("Show the name of this button under its icon")
+NO_BUTTON_TIP: str = N_("Right-click a button to choose this for that button")
+RESTORE_TEXT: str = N_("Restore the standard layout")
+RESTORE_TIP: str = N_("Every toolbar shown, medium icons, and no text under the buttons that have none at first")
+SHOW_TIP: str = N_("Show or hide this toolbar; its keys keep working while it is hidden")
 SEPARATOR: str = "/"
 
 
@@ -111,31 +112,31 @@ class Toolbars(QObject):
             shown = menu.addAction(toolbar.label)
             shown.setCheckable(True)
             shown.setChecked(toolbar.name not in choices.hidden)
-            shown.setToolTip(SHOW_TIP)
+            shown.setToolTip(_(SHOW_TIP))
             shown.toggled.connect(self._shower(toolbar.name))
         menu.addSeparator()
         sizes = QActionGroup(menu)
         for icon_size in ICON_SIZES:
-            size_action = menu.addAction(SIZE_TEXTS[icon_size])
+            size_action = menu.addAction(_(SIZE_TEXTS[icon_size]))
             size_action.setCheckable(True)
             size_action.setChecked(choices.icon_size == icon_size)
             sizes.addAction(size_action)
             size_action.triggered.connect(lambda _checked=False, icon_size=icon_size: self._choose(replace(self.choices, icon_size=icon_size)))
         menu.addSeparator()
         button = self.button_at(name, place)
-        under = menu.addAction(TEXT_UNDER_TEXT)
+        under = menu.addAction(_(TEXT_UNDER_TEXT))
         under.setCheckable(True)
         full_name = f"{name}{SEPARATOR}{button}"
         under.setChecked(bool(button) and full_name in choices.text_under)
         under.setEnabled(bool(button))
-        under.setToolTip(TEXT_UNDER_TIP if button else NO_BUTTON_TIP)  # greyed with its reason (OR-20)
+        under.setToolTip(_(TEXT_UNDER_TIP) if button else _(NO_BUTTON_TIP))  # greyed with its reason (OR-20)
         def text_under(on: bool) -> None:
             self._text_under(full_name, on)
 
         under.toggled.connect(text_under)
         menu.addSeparator()
-        restore = menu.addAction(RESTORE_TEXT)
-        restore.setToolTip(RESTORE_TIP)
+        restore = menu.addAction(_(RESTORE_TEXT))
+        restore.setToolTip(_(RESTORE_TIP))
         restore.triggered.connect(lambda _checked=False: self._choose(ToolbarChoices()))
         return menu
 

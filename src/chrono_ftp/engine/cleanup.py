@@ -14,12 +14,13 @@ from chrono_ftp.connections import sessionlog, trust
 from chrono_ftp.core import credentials
 from chrono_ftp.core.errors import CredentialError
 from chrono_ftp.engine import terminal
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "cleanup.py 0.0.60"
+__version__ = "cleanup.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Clean Up removes a connection's proxy and jump host passwords with its own (FK-03, FK-04)
 # v0.0.38: Initial: saved connections with their passwords, trusted servers, bookmarks, window places and settings, notes of unfinished
@@ -37,9 +38,9 @@ EDIT_FOLDER_PREFIX: str = "chrono-ftp-edit-"  # the temporary folder of a server
 SCHEME_PREFIX: str = "chrono-ftp-"
 SCHEME_SUFFIX: str = ".colorscheme"
 NOTE_FILES: tuple[str, ...] = (parts.FILE_NAME, parts.APPENDS_FILE_NAME, parts.OLDS_FILE_NAME, parts.CLAIMS_FILE_NAME, parts.PARTIALS_FILE_NAME)
-BUSY_TEXT: str = _("Transfers are in the queue. Their notes are needed until they are done, so this can be cleaned up once the queue is empty.")
-NOT_REMOVED_TEXT: str = _("{path} could not be removed: {reason}")
-PASSWORDS_TEXT: str = _("The password store could not be reached for {names}, so the saved connections were kept; you can try again later.")
+BUSY_TEXT: str = N_("Transfers are in the queue. Their notes are needed until they are done, so this can be cleaned up once the queue is empty.")
+NOT_REMOVED_TEXT: str = N_("{path} could not be removed: {reason}")
+PASSWORDS_TEXT: str = N_("The password store could not be reached for {names}, so the saved connections were kept; you can try again later.")
 
 
 @dataclass(frozen=True)
@@ -126,7 +127,7 @@ def stored_kinds(edits_in_use: Iterable[str], transfers_queued: bool) -> list[St
         StoredKind(TRUST, _("Trusted servers"), _("The host keys and certificates you said yes to"), tuple(trust_files), _size(trust_files)),
         StoredKind(BOOKMARKS, _("Bookmarks and location profiles"), _("Also the paths typed in Open folder"), tuple(bookmark_files), _size(bookmark_files)),
         StoredKind(SETTINGS, _("Window places and settings"), _("The sizes and places of the windows, and every setting"), tuple(settings_files), _size(settings_files)),
-        StoredKind(NOTES, _("Notes of unfinished transfers and leftover edit copies"), _("What lets a transfer go on later, and copies of server files edited earlier"), tuple(note_files), _size(note_files), busy=BUSY_TEXT if transfers_queued else ""),
+        StoredKind(NOTES, _("Notes of unfinished transfers and leftover edit copies"), _("What lets a transfer go on later, and copies of server files edited earlier"), tuple(note_files), _size(note_files), busy=_(BUSY_TEXT) if transfers_queued else ""),
         StoredKind(LOGS, _("Session logs"), _("What was asked of the servers and what they answered"), tuple(log_files), _size(log_files)),
         StoredKind(SCHEMES, _("Terminal colour schemes"), _("The colours of the terminal for connections with a colour"), tuple(scheme_files), _size(scheme_files)),
     ]
@@ -146,7 +147,7 @@ def clean(kinds: Iterable[StoredKind]) -> list[str]:
             except CredentialError:
                 kept.append(name)
         if kept:
-            problems.append(PASSWORDS_TEXT.format(names=", ".join(kept)))
+            problems.append(_(PASSWORDS_TEXT).format(names=", ".join(kept)))
             continue  # the list stays, so a later Clean Up can still remove those passwords
         for path in kind.paths:
             try:
@@ -155,5 +156,5 @@ def clean(kinds: Iterable[StoredKind]) -> list[str]:
                 else:
                     path.unlink(missing_ok=True)
             except OSError as error:
-                problems.append(NOT_REMOVED_TEXT.format(path=path, reason=error.strerror or str(error)))
+                problems.append(_(NOT_REMOVED_TEXT).format(path=path, reason=error.strerror or str(error)))
     return problems

@@ -50,12 +50,13 @@ from chrono_ftp.ui.filelist import FileList
 from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import WindowBase
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowsynchronize.py 0.0.60"
+__version__ = "windowsynchronize.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: What a run on this computer says at its end comes from ui/startabort.py, shared with the paste of files (D-099)
 # v0.0.44: The window says "looking inside the files" where it said checksums
@@ -68,15 +69,15 @@ __version__ = "windowsynchronize.py 0.0.60"
 #          Differences (FF-01 to FF-14, D-038 changed, D-091 to D-096); review round 1: a scan can be stopped and leaves nothing
 #          running, and the question before a delete names the files and the folders apart and says a folder goes whole
 
-NO_FOLDER_TEXT: str = _("Pick the other folder on this computer")
-NOTHING_TICKED_TEXT: str = _("Nothing is ticked, so nothing was done.")
-MARK_TEXT: str = _("Mark Differences")
-ANOTHER_FOLDER_TEXT: str = _("Synchronize with another folder on this computer…")
-MARK_TIP: str = _("Marks the files of this folder that differ from, or are missing on, the other side. Nothing is copied.")
-MARK_WHY_NO_TAB: str = _("There is no live connection to compare with.")
+NO_FOLDER_TEXT: str = N_("Pick the other folder on this computer")
+NOTHING_TICKED_TEXT: str = N_("Nothing is ticked, so nothing was done.")
+MARK_TEXT: str = N_("Mark Differences")
+ANOTHER_FOLDER_TEXT: str = N_("Synchronize with another folder on this computer…")
+MARK_TIP: str = N_("Marks the files of this folder that differ from, or are missing on, the other side. Nothing is copied.")
+MARK_WHY_NO_TAB: str = N_("There is no live connection to compare with.")
 MARKED_TEXT: Plural = Plural("{count} thing of {folder} differs from the other side.", "{count} things of {folder} differ from the other side.")
-NONE_MARKED_TEXT: str = _("Nothing in {folder} differs from the other side.")
-LOCAL_SIDE_WORDS: str = _("the other folder")
+NONE_MARKED_TEXT: str = N_("Nothing in {folder} differs from the other side.")
+LOCAL_SIDE_WORDS: str = N_("the other folder")
 TO_THE_QUEUE_TEXT: Plural = Plural("{count} thing went to the queue under the two panels; you can watch, pause and stop it there.", "{count} things went to the queue under the two panels; you can watch, pause and stop them there.")
 
 
@@ -99,13 +100,13 @@ class SynchronizePart(WindowBase):
         """The commands of block FF that live in a list's own menu: Mark Differences on both sides (FF-12), and the second folder on
         this computer on the left (FF-14)."""
         for side_name, side in ((LOCAL, self.local_side), (REMOTE, self.remote_side)):
-            action = QAction(MARK_TEXT, self)
-            action.setToolTip(MARK_TIP)
+            action = QAction(_(MARK_TEXT), self)
+            action.setToolTip(_(MARK_TIP))
             action.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)  # the list with the focus only (OR-21)
             side.file_list.addAction(action)
             action.triggered.connect(lambda _checked=False, name=side_name: self.mark_differences(name))
             self.list_actions[f"{side_name}_mark_differences"] = action
-        other = QAction(ANOTHER_FOLDER_TEXT, self)
+        other = QAction(_(ANOTHER_FOLDER_TEXT), self)
         other.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
         self.local_side.file_list.addAction(other)
         other.triggered.connect(lambda _checked=False: self.synchronize_two_local_folders())
@@ -120,7 +121,7 @@ class SynchronizePart(WindowBase):
             action = self.list_actions.get(f"{side_name}_mark_differences")
             if action is not None:
                 action.setEnabled(ready)
-                action.setToolTip(MARK_TIP if ready else MARK_WHY_NO_TAB)
+                action.setToolTip(_(MARK_TIP) if ready else _(MARK_WHY_NO_TAB))
 
     # --- the window of a tab ---------------------------------------------------
 
@@ -136,7 +137,7 @@ class SynchronizePart(WindowBase):
             return
         on_ftp = session.connection.protocol == FTP
         why_no_checksum = checksums.why_no_checksum(session.capabilities, on_ftp)
-        why_no_timestamps = "" if session.capabilities.timestamps else NO_TIMESTAMPS_TEXT
+        why_no_timestamps = "" if session.capabilities.timestamps else _(NO_TIMESTAMPS_TEXT)
         selected = tuple(entry.name for entry in self.local_side.selected_entries())
         dialog = CompareDialog(here_folder, there_folder, self, why_no_checksum, self._start_options(), why_no_timestamps, bool(selected), self.settings.mask_history)
         dialog.setWindowModality(Qt.WindowModality.ApplicationModal)  # it belongs to this tab: no other tab can come up meanwhile
@@ -329,7 +330,7 @@ class SynchronizePart(WindowBase):
         decision, so copies go without an overwrite question and without "only newer", and the deletes, moves and dates go as items
         of their own (FF-10). The queue is opened and the status bar says so, so the screen itself shows where the work went (D-097)."""
         if not rows:
-            self.status.showMessage(NOTHING_TICKED_TEXT)
+            self.status.showMessage(_(NOTHING_TICKED_TEXT))
             return
         if session not in self.sessions or not session.alive or session.remote is None:
             self._lost_meanwhile(session)  # nothing is queued: the tab is grey, and Reconnect brings it back
@@ -391,7 +392,7 @@ class SynchronizePart(WindowBase):
     def synchronize_two_local_folders(self) -> None:
         """The same window for two folders on this computer; the right side of the main window is never touched (OR-1, FF-14)."""
         here_folder = self.local_side.folder
-        there_folder = QFileDialog.getExistingDirectory(self, NO_FOLDER_TEXT, here_folder)
+        there_folder = QFileDialog.getExistingDirectory(self, _(NO_FOLDER_TEXT), here_folder)
         if not there_folder:
             return
         why = why_not_these_two(here_folder, there_folder)
@@ -399,7 +400,7 @@ class SynchronizePart(WindowBase):
             QMessageBox.information(self, _("Synchronize"), box_text(why))  # the run never starts: it would write a folder into itself
             return
         selected = tuple(entry.name for entry in self.local_side.selected_entries())
-        dialog = CompareDialog(here_folder, there_folder, self, NO_CHECKSUM_LOCALLY_TEXT, self._start_options(), "", bool(selected), self.settings.mask_history, on_a_server=False)
+        dialog = CompareDialog(here_folder, there_folder, self, _(NO_CHECKSUM_LOCALLY_TEXT), self._start_options(), "", bool(selected), self.settings.mask_history, on_a_server=False)
         scans: list[threading.Event] = []  # each scan has its own stop: Stop ends it, and a stopped one never answers for the next
 
         def start_scan() -> None:
@@ -462,7 +463,7 @@ class SynchronizePart(WindowBase):
         screen, showing what it is doing and how far it is. The same button now reads Abort; it ends after the file it is busy with,
         and the window says plainly what was done and what was not (D-097)."""
         if not rows:
-            dialog.work_ended(NOTHING_TICKED_TEXT)
+            dialog.work_ended(_(NOTHING_TICKED_TEXT))
             return
         if not self._deletes_agreed(rows, False, bool(dialog.chosen().mask)):
             return
@@ -508,7 +509,7 @@ class SynchronizePart(WindowBase):
         session = self.current()
         here_folder, there_folder = self.local_side.folder, self.remote_side.folder
         if session is None or not session.alive or session.remote is None or not there_folder or not here_folder:
-            self.status.showMessage(MARK_WHY_NO_TAB)
+            self.status.showMessage(_(MARK_WHY_NO_TAB))
             return
         connection: RemoteConnection = session.remote
         options = replace(self.settings.synchronize, no_subfolders=True, selected_only=False, existing_only=False, direction=Direction.BOTH, mode=Mode.SYNCHRONIZE)
@@ -525,11 +526,11 @@ class SynchronizePart(WindowBase):
             names = {row.name for row in rows if row.action != Action.NOTHING or row.reason}
             view.select_names(names)
             folder = fitting(shown_name(here_folder if side_name == LOCAL else there_folder), self)
-            self.status.showMessage(MARKED_TEXT.of(len(names)).format(count=len(names), folder=folder) if names else NONE_MARKED_TEXT.format(folder=folder))
+            self.status.showMessage(MARKED_TEXT.of(len(names)).format(count=len(names), folder=folder) if names else _(NONE_MARKED_TEXT).format(folder=folder))
 
         session.worker.submit(work, ready, lambda error: self.status.showMessage(shown_name(str(error))))
 
 
-NO_TIMESTAMPS_TEXT: str = _("This connection can't set the date of a file on the server, so only dates on this computer could be set.")
-NO_CHECKSUM_LOCALLY_TEXT: str = _("Two folders on this computer are compared by date and size; looking inside the files is for a server.")
-NOTHING_FOUND_TEXT: str = _("The comparison was stopped.")
+NO_TIMESTAMPS_TEXT: str = N_("This connection can't set the date of a file on the server, so only dates on this computer could be set.")
+NO_CHECKSUM_LOCALLY_TEXT: str = N_("Two folders on this computer are compared by date and size; looking inside the files is for a server.")
+NOTHING_FOUND_TEXT: str = N_("The comparison was stopped.")

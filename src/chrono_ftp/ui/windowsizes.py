@@ -23,29 +23,30 @@ from chrono_ftp.engine.sizes import Count
 from chrono_ftp.ui.propertiesdialog import Calculator, Stop
 from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WindowBase
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowsizes.py 0.0.60"
+__version__ = "windowsizes.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: Initial: block FE: Shift+Space counts the selected folders of the side with the focus into the Size column, in the background
 #          and stoppable (FE-03); the calculations of the Size and Checksum tabs of Properties, on both sides (FE-02); review round 1:
 #          each calculation on a thread of its own, stopped with its window or the main window; a count belongs to its tab and its
 #          folder: closing that tab or showing another stops it silently; while a name is being typed, Shift+Space types a space
 
-FOLDER_SIZES_TEXT: str = _("Calculate Folder Sizes")
+FOLDER_SIZES_TEXT: str = N_("Calculate Folder Sizes")
 FOLDER_SIZES_KEY: str = "Shift+Space"
-NO_FOLDER_SELECTED_TEXT: str = _("Select one or more folders first: their sizes are counted into the Size column.")
-NOT_LIVE_TEXT: str = _("The connection is not live. Reconnect first.")
-TYPING_TEXT: str = _("A name is being typed: Shift+Space types a space into it.")
+NO_FOLDER_SELECTED_TEXT: str = N_("Select one or more folders first: their sizes are counted into the Size column.")
+NOT_LIVE_TEXT: str = N_("The connection is not live. Reconnect first.")
+TYPING_TEXT: str = N_("A name is being typed: Shift+Space types a space into it.")
 COUNTING_TEXT: Plural = Plural("Counting the size of {count} folder… Stop Counting ends it.", "Counting the size of {count} folders… Stop Counting ends it.")
 COUNTED_TEXT: Plural = Plural("The Size column shows the size of {count} folder.", "The Size column shows the size of {count} folders.")
-COUNT_STOPPED_TEXT: str = _("Counting the folder sizes was stopped.")
-COUNT_FAILED_TEXT: str = _("The folder sizes could not be counted: {reason}")
-STOP_COUNTING_TEXT: str = _("Stop Counting")
-STOP_COUNTING_TIP: str = _("Stops counting the folder sizes; what was counted stays in the Size column.")
+COUNT_STOPPED_TEXT: str = N_("Counting the folder sizes was stopped.")
+COUNT_FAILED_TEXT: str = N_("The folder sizes could not be counted: {reason}")
+STOP_COUNTING_TEXT: str = N_("Stop Counting")
+STOP_COUNTING_TIP: str = N_("Stops counting the folder sizes; what was counted stays in the Size column.")
 
 
 class SizesPart(WindowBase):
@@ -56,7 +57,7 @@ class SizesPart(WindowBase):
         self.size_workers: dict[str, Worker] = {}  # a thread per side for counting folders, made at its first use
         self.calculations: set[threading.Event] = set()  # the stops of the calculations of Properties and Compare that run now
         for side_name, side in ((LOCAL, self.local_side), (REMOTE, self.remote_side)):
-            action = QAction(FOLDER_SIZES_TEXT, self)
+            action = QAction(_(FOLDER_SIZES_TEXT), self)
             action.setShortcut(QKeySequence(FOLDER_SIZES_KEY))
             action.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)  # the list with the focus only (OR-21)
             side.file_list.addAction(action)
@@ -65,8 +66,8 @@ class SizesPart(WindowBase):
             side.file_list.sizes_refused.connect(partial(self._sizes_refused, side_name))
             side.file_list.typing_changed.connect(self._typing_changed)
         self.stop_counting = QToolButton()
-        self.stop_counting.setText(STOP_COUNTING_TEXT)
-        self.stop_counting.setToolTip(STOP_COUNTING_TIP)
+        self.stop_counting.setText(_(STOP_COUNTING_TEXT))
+        self.stop_counting.setToolTip(_(STOP_COUNTING_TIP))
         self.stop_counting.clicked.connect(self.stop_all_counting)
         self.stop_counting.hide()
         self.status.addPermanentWidget(self.stop_counting)
@@ -116,12 +117,12 @@ class SizesPart(WindowBase):
     def _size_reason(self, side_name: str) -> str:
         """Why the folder sizes of this side can't be counted now; empty when they can (OR-20)."""
         if (self.local_side if side_name == LOCAL else self.remote_side).file_list.typed:
-            return TYPING_TEXT  # the key reaches the list and types its space
+            return _(TYPING_TEXT)  # the key reaches the list and types its space
         if side_name == REMOTE:
             session = self.current()
             if session is None or not session.alive or not self.remote_side.folder:
-                return NOT_LIVE_TEXT
-        return "" if self._folders_chosen(side_name) else NO_FOLDER_SELECTED_TEXT
+                return _(NOT_LIVE_TEXT)
+        return "" if self._folders_chosen(side_name) else _(NO_FOLDER_SELECTED_TEXT)
 
     def _update_size_actions(self) -> None:
         for side_name in (LOCAL, REMOTE):
@@ -181,10 +182,10 @@ class SizesPart(WindowBase):
             self.stop_counting.setVisible(bool(self.counting))
 
         def done(finished: bool) -> None:
-            ended(COUNTED_TEXT.of(count).format(count=count) if finished else COUNT_STOPPED_TEXT)
+            ended(COUNTED_TEXT.of(count).format(count=count) if finished else _(COUNT_STOPPED_TEXT))
 
         def failed(error: Exception) -> None:
-            ended(COUNT_FAILED_TEXT.format(reason=shown_name(str(error))))
+            ended(_(COUNT_FAILED_TEXT).format(reason=shown_name(str(error))))
 
         self._thread(side_name).submit(work, done, failed)
 
@@ -220,7 +221,7 @@ class SizesPart(WindowBase):
         try:
             saved_settings.save(self.settings)
         except OSError:
-            self.status.showMessage(SETTINGS_NOT_KEPT_TEXT)
+            self.status.showMessage(_(SETTINGS_NOT_KEPT_TEXT))
 
     def _first_algorithm(self, offered: tuple[str, ...], preferred: str) -> str:
         last = self.settings.checksum_algorithm

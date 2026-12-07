@@ -7,12 +7,13 @@ from chrono_ftp.core.connection import Connection
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.transfers.queue import Job
 from chrono_ftp.ui.sidebar import FolderHistory
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "session.py 0.0.60"
+__version__ = "session.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: A tab holds every host key the person trusted for this run only, and a new password for a server that says the old one has
 #          expired (FK-06, FK-08)
@@ -30,7 +31,7 @@ __version__ = "session.py 0.0.60"
 # v0.0.11: Moved here from mainwindow.py, unchanged; the helpers lost their leading underscore (D-041)
 
 
-MAY_NOT_KEEP_TEXT: str = _("This tab was opened from an address, so it is in no connection list and nothing of it is kept on this computer.")
+MAY_NOT_KEEP_TEXT: str = N_("This tab was opened from an address, so it is in no connection list and nothing of it is kept on this computer.")
 
 
 def may_keep_connection(connection: Connection) -> bool:

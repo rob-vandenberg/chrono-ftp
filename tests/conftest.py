@@ -18,9 +18,10 @@ from chrono_ftp.core.logrules import LogRules
 from tests.fakeservers import POSIX_SHELL, end_the_servers
 
 # --- Version ------------------------------------------------------------
-__version__ = "conftest.py 0.0.57"
+__version__ = "conftest.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: The places windows kept in memory never reach the next test; program_style gives a test the program's own style (D-114)
 # v0.0.57: set_home: a test gives this computer a home folder under every name it reads it by
 # v0.0.56: A test that takes too long is stopped on Windows as well, so one test fails with where it waited and the run goes on
 # v0.0.55: The settings, data and state folders of a test stand beside the folder it works in, never inside it, so nothing the program
@@ -236,3 +237,31 @@ def fake_servers_end() -> Generator[None]:
     """Set up before the test's own fixtures, so it ends after them: a window has closed its connections by then (AGENTS.md 4.4.4)."""
     yield
     end_the_servers()
+
+
+@pytest.fixture(autouse=True)
+def window_places_forgotten() -> Generator[None]:
+    """The sizes and places windows of an earlier test kept in memory never reach this one (AGENTS.md 4.4.4)."""
+    windowkinds = sys.modules.get("chrono_ftp.ui.windowkinds")
+    if windowkinds is not None:
+        windowkinds.forget()
+    yield
+
+
+@pytest.fixture
+def program_style() -> Generator[None]:
+    """The program's own style, as Chrono FTP starts with it (theme.apply): it sorts windows and dialog boxes and gives buttons their
+    icons. The style the tests run with comes back afterwards, so no other test runs with it."""
+    from PySide6.QtWidgets import QApplication, QStyleFactory
+
+    from chrono_ftp.core import colours
+    from chrono_ftp.ui import theme
+
+    application = QApplication.instance()
+    assert isinstance(application, QApplication)
+    style_was, palette_was, look_was = application.style().name(), application.palette(), colours.in_use()
+    theme.apply(application, look_was)
+    yield
+    colours.use(look_was)
+    application.setStyle(QStyleFactory.create(style_was))
+    application.setPalette(palette_was)

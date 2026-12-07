@@ -7,12 +7,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from chrono_ftp.connections.base import OLD_SUFFIX
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "copyplan.py 0.0.60"
+__version__ = "copyplan.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: Review round 3: each step of a replacing copy says what really failed, and a copy that can't be put back says where the
 #          person's own data is, in words, never as a raw error of the system (OR-23)
@@ -22,20 +23,20 @@ __version__ = "copyplan.py 0.0.60"
 #          taken, a file onto a folder or a folder onto a file, a folder into itself, and a file that is gone (FI-03, D-099)
 
 NEW_SUFFIX: str = ".chrono-ftp-new"  # a copy that is to replace something carries this name until it is whole (FI-03, G-2)
-BUSY_NEW_TEXT: str = _("the name {path}, which Chrono FTP needs while it makes this copy, is taken")
-BUSY_OLD_TEXT: str = _("an earlier copy of {name} did not finish, so your own {name} is here under the name {path}: rename it back to {name}, or remove it, and try again; nothing of it was lost")
-NOT_MOVED_ASIDE_TEXT: str = _("it could not be moved out of the way, so nothing was copied over it: what you had is untouched")
-NOT_IN_PLACE_TEXT: str = _("the copy could not be put in its place, so nothing was copied over it: what you had is back where it was, untouched")
-BOTH_FAILED_TEXT: str = _("the copy could not be put in its place, and what you had could not be put back either; nothing of it is lost: it is here under the name {path}")
-OLD_STAYS_TEXT: str = _("The copy is in place. What was there could not be removed and stays next to it as {path}.")
+BUSY_NEW_TEXT: str = N_("the name {path}, which Chrono FTP needs while it makes this copy, is taken")
+BUSY_OLD_TEXT: str = N_("an earlier copy of {name} did not finish, so your own {name} is here under the name {path}: rename it back to {name}, or remove it, and try again; nothing of it was lost")
+NOT_MOVED_ASIDE_TEXT: str = N_("it could not be moved out of the way, so nothing was copied over it: what you had is untouched")
+NOT_IN_PLACE_TEXT: str = N_("the copy could not be put in its place, so nothing was copied over it: what you had is back where it was, untouched")
+BOTH_FAILED_TEXT: str = N_("the copy could not be put in its place, and what you had could not be put back either; nothing of it is lost: it is here under the name {path}")
+OLD_STAYS_TEXT: str = N_("The copy is in place. What was there could not be removed and stays next to it as {path}.")
 COPY_NAME: str = "{stem} (copy){suffix}"  # a copy next to the file it was made from, as a person would name it
 NUMBERED_NAME: str = "{stem} (copy {number}){suffix}"
 MOST_TRIES: int = 1000  # after this many taken names the person is told instead of the program looking forever
-INTO_ITSELF_TEXT: str = _("a folder can't be copied into itself")
-GONE_TEXT: str = _("it is no longer there")
-NO_FREE_NAME_TEXT: str = _("there are already a thousand copies of this name here")
-FOLDER_IN_THE_WAY_TEXT: str = _("a folder with this name is there, and a file can never be written into a folder")
-FILE_IN_THE_WAY_TEXT: str = _("a file with this name is there, and a folder can never take the place of a file")
+INTO_ITSELF_TEXT: str = N_("a folder can't be copied into itself")
+GONE_TEXT: str = N_("it is no longer there")
+NO_FREE_NAME_TEXT: str = N_("there are already a thousand copies of this name here")
+FOLDER_IN_THE_WAY_TEXT: str = N_("a folder with this name is there, and a file can never be written into a folder")
+FILE_IN_THE_WAY_TEXT: str = N_("a file with this name is there, and a folder can never take the place of a file")
 
 Kind = bool | None  # what is at a name in the folder it goes into: None nothing, True a folder, False a file
 
@@ -93,15 +94,15 @@ def planned(sources: list[Source], folder: str, kind_of: Callable[[str], Kind], 
     for source in sources:
         plan = Copy(source.path, join(folder, source.name), source.name, source.is_folder)
         if not source.there:
-            plans.append(replace(plan, why_not=GONE_TEXT))
+            plans.append(replace(plan, why_not=_(GONE_TEXT)))
             continue
         if source.is_folder and inside(folder, source.path, separator):
-            plans.append(replace(plan, why_not=INTO_ITSELF_TEXT))
+            plans.append(replace(plan, why_not=_(INTO_ITSELF_TEXT)))
             continue
         if source.folder.rstrip(separator) == folder.rstrip(separator):
             free = free_copy_name(source.name, is_taken)  # pasted where it already is: a copy of its own, never over itself
             if not free:
-                plans.append(replace(plan, why_not=NO_FREE_NAME_TEXT))
+                plans.append(replace(plan, why_not=_(NO_FREE_NAME_TEXT)))
                 continue
             taken.add(free)
             plans.append(replace(plan, target=join(folder, free), name=free, beside=True))
@@ -110,7 +111,7 @@ def planned(sources: list[Source], folder: str, kind_of: Callable[[str], Kind], 
         if kind is None:
             plans.append(plan)
         elif kind != source.is_folder:  # a file would be written into a folder, or a folder over a file: both destroy what is there
-            plans.append(replace(plan, why_not=FOLDER_IN_THE_WAY_TEXT if kind else FILE_IN_THE_WAY_TEXT))
+            plans.append(replace(plan, why_not=_(FOLDER_IN_THE_WAY_TEXT) if kind else _(FILE_IN_THE_WAY_TEXT)))
         else:
             plans.append(replace(plan, replaces=True))
     return plans
@@ -135,23 +136,23 @@ def put_in_place(fresh: str, target: str) -> str:
     aside = target + OLD_SUFFIX
     name = os.path.basename(target) or target
     if os.path.lexists(aside):  # an earlier copy was cut short: the person is told where their own is and what to do
-        raise OSError(BUSY_OLD_TEXT.format(name=name, path=os.path.basename(aside)))
+        raise OSError(_(BUSY_OLD_TEXT).format(name=name, path=os.path.basename(aside)))
     try:
         os.rename(target, aside)
     except OSError as error:
-        raise OSError(NOT_MOVED_ASIDE_TEXT) from error
+        raise OSError(_(NOT_MOVED_ASIDE_TEXT)) from error
     try:
         os.rename(fresh, target)
     except OSError as error:
         try:
             os.rename(aside, target)  # back exactly as it was
         except OSError:
-            raise OSError(BOTH_FAILED_TEXT.format(path=os.path.basename(aside))) from error  # never a raw error of the system (OR-23)
-        raise OSError(NOT_IN_PLACE_TEXT) from error
+            raise OSError(_(BOTH_FAILED_TEXT).format(path=os.path.basename(aside))) from error  # never a raw error of the system (OR-23)
+        raise OSError(_(NOT_IN_PLACE_TEXT)) from error
     try:
         _remove(aside)
     except OSError:
-        return OLD_STAYS_TEXT.format(path=os.path.basename(aside))
+        return _(OLD_STAYS_TEXT).format(path=os.path.basename(aside))
     return ""
 
 

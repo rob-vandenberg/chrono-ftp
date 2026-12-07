@@ -11,16 +11,17 @@ from chrono_ftp.core import platforms
 from chrono_ftp.core.errors import LocalActionFailed
 from chrono_ftp.engine import rights as rights_model
 from chrono_ftp.engine.rights import Rights
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, Later
 
 if sys.platform != "win32":
     import grp
     import pwd
 
 # --- Version ------------------------------------------------------------
-__version__ = "localfiles.py 0.0.60"
+__version__ = "localfiles.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: The file manager of this computer; whether it makes a symbolic link, where only an answer is remembered and no cause
 #          is claimed that was not found out; and what a hard link cannot point at, asked before the window offers it (FW-04,
@@ -33,27 +34,27 @@ __version__ = "localfiles.py 0.0.60"
 #          folders get Run for the classes given, apart from the boxes that change; a temporary link that can't be removed is said
 # v0.0.6: Initial: reading a local folder and the actions on this computer; os, not Qt, so a name that is not valid UTF-8 is listed too
 
-TARGET_EXISTS_TEXT: str = _("There is already something with this name here.")
-NOT_A_NAME_TEXT: str = _("A name can't hold a slash.")
-NO_SUCH_USER_TEXT: str = _("There is no user {name} on this computer.")
-NO_SUCH_GROUP_TEXT: str = _("There is no group {name} on this computer.")
-NOT_CHANGED_TEXT: str = _("{name}: {reason}")
-NOT_READ_TEXT: str = _("{name}: could not be read, so what is in it was left as it was ({reason})")
+TARGET_EXISTS_TEXT: str = N_("There is already something with this name here.")
+NOT_A_NAME_TEXT: str = N_("A name can't hold a slash.")
+NO_SUCH_USER_TEXT: str = N_("There is no user {name} on this computer.")
+NO_SUCH_GROUP_TEXT: str = N_("There is no group {name} on this computer.")
+NOT_CHANGED_TEXT: str = N_("{name}: {reason}")
+NOT_READ_TEXT: str = N_("{name}: could not be read, so what is in it was left as it was ({reason})")
 FILE_MANAGER: str = "explorer" if platforms.WINDOWS else "xdg-open"  # what opens a folder in the file manager on this computer
 # A sentence per place and per cause, and never one that claims more than was found out. The window that makes a link says what it will
 # make instead; the greyed action says why it cannot be done at all, because leading a link elsewhere is itself done by making a
 # symbolic link. Where it could not be tried at all, neither blames a right the person may well have (OR-22, OR-23).
-HOW_TO_GET_SYMBOLIC_LINKS: str = _("Windows gives that right with Developer Mode on, or when you start Chrono FTP as administrator.")
-NO_SYMBOLIC_LINKS_TEXT: str = _("This computer does not let you make a symbolic link, so this one will be a hard link.") + " " + HOW_TO_GET_SYMBOLIC_LINKS
-NO_LINK_CHANGE_TEXT: str = _("A link is led elsewhere by making a symbolic link, and this computer does not let you make one.") + " " + HOW_TO_GET_SYMBOLIC_LINKS
-NOT_TRIED_TEXT: str = _("Whether this computer lets you make a symbolic link could not be tried just now, so this one will be a hard link.")
-NOT_TRIED_CHANGE_TEXT: str = _("A link is led elsewhere by making a symbolic link, and whether this computer lets you could not be tried just now.")
-HARD_LINK_NEEDS_A_FILE: str = _("A hard link can only point at a file, and this is a folder.")
-HARD_LINK_NEEDS_IT_THERE: str = _("A hard link can only point at something that is there, and there is nothing of this name here.")
-HARD_LINK_SAME_DISK: str = _("A hard link can only point at something on the same disk.")
+HOW_TO_GET_SYMBOLIC_LINKS: str = N_("Windows gives that right with Developer Mode on, or when you start Chrono FTP as administrator.")
+NO_SYMBOLIC_LINKS_TEXT: Later = Later(lambda: _("This computer does not let you make a symbolic link, so this one will be a hard link.") + " " + _(HOW_TO_GET_SYMBOLIC_LINKS))
+NO_LINK_CHANGE_TEXT: Later = Later(lambda: _("A link is led elsewhere by making a symbolic link, and this computer does not let you make one.") + " " + _(HOW_TO_GET_SYMBOLIC_LINKS))
+NOT_TRIED_TEXT: str = N_("Whether this computer lets you make a symbolic link could not be tried just now, so this one will be a hard link.")
+NOT_TRIED_CHANGE_TEXT: str = N_("A link is led elsewhere by making a symbolic link, and whether this computer lets you could not be tried just now.")
+HARD_LINK_NEEDS_A_FILE: str = N_("A hard link can only point at a file, and this is a folder.")
+HARD_LINK_NEEDS_IT_THERE: str = N_("A hard link can only point at something that is there, and there is nothing of this name here.")
+HARD_LINK_SAME_DISK: str = N_("A hard link can only point at something on the same disk.")
 LINK_NEW_SUFFIX: str = ".chrono-ftp-link"
 FREE_NAME_TRIES: int = 20
-TEMPORARY_LINK_LEFT_TEXT: str = _("A new link made on the way remains at {path}; you can delete it.")
+TEMPORARY_LINK_LEFT_TEXT: str = N_("A new link made on the way remains at {path}; you can delete it.")
 
 
 def _entry(item: os.DirEntry[str]) -> RemoteEntry:
@@ -103,7 +104,7 @@ if sys.platform != "win32":
         try:
             return pwd.getpwnam(name).pw_uid if users else grp.getgrnam(name).gr_gid
         except KeyError as error:
-            raise LocalActionFailed((NO_SUCH_USER_TEXT if users else NO_SUCH_GROUP_TEXT).format(name=name)) from error
+            raise LocalActionFailed((_(NO_SUCH_USER_TEXT) if users else _(NO_SUCH_GROUP_TEXT)).format(name=name)) from error
 
     def _give(path: str, uid: int, gid: int) -> None:
         os.chown(path, uid, gid, follow_symlinks=False)
@@ -129,10 +130,10 @@ else:  # Windows has no owners and groups of this kind: Properties shows none an
         return ""
 
     def _id_of(name: str, users: bool) -> int:
-        raise LocalActionFailed((NO_SUCH_USER_TEXT if users else NO_SUCH_GROUP_TEXT).format(name=name))
+        raise LocalActionFailed((_(NO_SUCH_USER_TEXT) if users else _(NO_SUCH_GROUP_TEXT)).format(name=name))
 
     def _give(path: str, uid: int, gid: int) -> None:
-        raise LocalActionFailed(NO_SUCH_USER_TEXT.format(name=uid))
+        raise LocalActionFailed(_(NO_SUCH_USER_TEXT).format(name=uid))
 
 
 def details(folder: str, names: list[str]) -> list[RemoteEntry]:
@@ -163,7 +164,7 @@ def _listed(path: str, inside: bool, refused: list[str]) -> list[tuple[str, bool
     listed before anything changes, so taking Read away can never hide what is below; a folder that can't be read is reported."""
 
     def unreadable(error: OSError) -> None:
-        refused.append(NOT_READ_TEXT.format(name=error.filename or path, reason=error.strerror or error))
+        refused.append(_(NOT_READ_TEXT).format(name=error.filename or path, reason=error.strerror or error))
 
     found = [(path, os.path.isdir(path) and not os.path.islink(path))]
     if not inside or os.path.islink(path) or not os.path.isdir(path):
@@ -197,20 +198,20 @@ def change_properties(paths: list[str], owner: str, group: str, rights: Rights |
                         if mode != before:
                             os.chmod(path, mode)
             except OSError as error:
-                refused.append(NOT_CHANGED_TEXT.format(name=path, reason=error.strerror or error))
+                refused.append(_(NOT_CHANGED_TEXT).format(name=path, reason=error.strerror or error))
     return refused
 
 
 def make_file(folder: str, name: str) -> str:
     """A new empty file, only where nothing has the name; its path."""
     if not safe_name(name):
-        raise LocalActionFailed(NOT_A_NAME_TEXT)
+        raise LocalActionFailed(_(NOT_A_NAME_TEXT))
     path = os.path.join(folder, name)
     try:
         with Path(path).open("x"):
             pass
     except FileExistsError as error:
-        raise LocalActionFailed(TARGET_EXISTS_TEXT) from error
+        raise LocalActionFailed(_(TARGET_EXISTS_TEXT)) from error
     except OSError as error:
         raise LocalActionFailed(error.strerror or _("This file could not be made.")) from error
     return path
@@ -218,7 +219,7 @@ def make_file(folder: str, name: str) -> str:
 
 def make_link(folder: str, name: str, target: str, hard: bool) -> None:
     if not safe_name(name):
-        raise LocalActionFailed(NOT_A_NAME_TEXT)
+        raise LocalActionFailed(_(NOT_A_NAME_TEXT))
     path = os.path.join(folder, name)
     try:
         if hard:
@@ -226,7 +227,7 @@ def make_link(folder: str, name: str, target: str, hard: bool) -> None:
         else:
             os.symlink(target, path)
     except FileExistsError as error:
-        raise LocalActionFailed(TARGET_EXISTS_TEXT) from error
+        raise LocalActionFailed(_(TARGET_EXISTS_TEXT)) from error
     except OSError as error:
         raise LocalActionFailed(error.strerror or _("This link could not be made.")) from error
 
@@ -253,7 +254,7 @@ def change_link(folder: str, name: str, target: str) -> None:
             try:
                 os.unlink(made)
             except OSError:
-                text = f"{text} {TEMPORARY_LINK_LEFT_TEXT.format(path=made)}"
+                text = f"{text} {_(TEMPORARY_LINK_LEFT_TEXT).format(path=made)}"
         raise LocalActionFailed(text) from error
 
 
@@ -278,12 +279,12 @@ def why_no_symbolic_link() -> str:
 
 def no_new_link_text() -> str:
     """What the window that makes a link says when it will make a hard one instead."""
-    return NO_SYMBOLIC_LINKS_TEXT if why_no_symbolic_link() == REFUSED else NOT_TRIED_TEXT
+    return _(NO_SYMBOLIC_LINKS_TEXT) if why_no_symbolic_link() == REFUSED else _(NOT_TRIED_TEXT)
 
 
 def no_link_change_text() -> str:
     """What the greyed action says when a link cannot be led elsewhere at all."""
-    return NO_LINK_CHANGE_TEXT if why_no_symbolic_link() == REFUSED else NOT_TRIED_CHANGE_TEXT
+    return _(NO_LINK_CHANGE_TEXT) if why_no_symbolic_link() == REFUSED else _(NOT_TRIED_CHANGE_TEXT)
 
 
 def why_no_hard_link(folder: str, target: str) -> str:
@@ -293,13 +294,13 @@ def why_no_hard_link(folder: str, target: str) -> str:
     path = target if os.path.isabs(target) else os.path.join(folder, target)
     try:
         if not os.path.lexists(path):
-            return HARD_LINK_NEEDS_IT_THERE
+            return _(HARD_LINK_NEEDS_IT_THERE)
         if os.path.isdir(path):
-            return HARD_LINK_NEEDS_A_FILE
+            return _(HARD_LINK_NEEDS_A_FILE)
         if platforms.WINDOWS and os.path.splitdrive(os.path.abspath(path))[0].casefold() != os.path.splitdrive(os.path.abspath(folder))[0].casefold():
-            return HARD_LINK_SAME_DISK
+            return _(HARD_LINK_SAME_DISK)
     except OSError:
-        return HARD_LINK_NEEDS_IT_THERE  # a name this computer will not even look at is not something to point at (OR-15)
+        return _(HARD_LINK_NEEDS_IT_THERE)  # a name this computer will not even look at is not something to point at (OR-15)
     return ""
 
 
@@ -366,21 +367,21 @@ def read_folder(folder: str) -> list[RemoteEntry] | None:
 
 def make_folder(folder: str, name: str) -> None:
     if not safe_name(name):
-        raise LocalActionFailed(NOT_A_NAME_TEXT)
+        raise LocalActionFailed(_(NOT_A_NAME_TEXT))
     try:
         Path(folder, name).mkdir()
     except FileExistsError as error:
-        raise LocalActionFailed(TARGET_EXISTS_TEXT) from error
+        raise LocalActionFailed(_(TARGET_EXISTS_TEXT)) from error
     except OSError as error:
         raise LocalActionFailed(error.strerror or _("This folder could not be made.")) from error
 
 
 def rename(folder: str, old: str, new: str) -> None:
     if not safe_name(new):
-        raise LocalActionFailed(NOT_A_NAME_TEXT)
+        raise LocalActionFailed(_(NOT_A_NAME_TEXT))
     target = Path(folder, new)
     if os.path.lexists(target):  # os.rename would replace it without a word
-        raise LocalActionFailed(TARGET_EXISTS_TEXT)
+        raise LocalActionFailed(_(TARGET_EXISTS_TEXT))
     try:
         Path(folder, old).rename(target)
     except OSError as error:

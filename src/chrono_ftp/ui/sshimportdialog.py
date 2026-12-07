@@ -9,13 +9,14 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QPushButton, QTreeWidge
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.sshsettings import FoundServer
 from chrono_ftp.ui.plaintext import plain_label
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import scaled_size
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshimportdialog.py 0.0.61"
+__version__ = "sshimportdialog.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Review round 7: the reason Add is greyed says "added", the word a person uses, and promises no version (FJ-13)
@@ -25,18 +26,18 @@ __version__ = "sshimportdialog.py 0.0.61"
 #          the names follow the program's own style (FJ-17)
 # v0.0.47: Initial: the servers of this computer's own SSH settings, with their ticks and their refusals (FJ-08, FJ-09)
 
-WINDOW_TITLE: str = _("The SSH Settings on This Computer")
-ASK_TEXT: str = _("These servers stand in your SSH settings. Tick the ones to add to your connection list.\nYour settings themselves are only read, never changed.")
-ADD_TEXT: str = _("Add")
-NOTHING_TICKED_TEXT: str = _("Tick at least one server first.")
-ONE_CANT_TEXT: str = _("This server can't be added. Under it stands what is in the way.")
+WINDOW_TITLE: str = N_("The SSH Settings on This Computer")
+ASK_TEXT: str = N_("These servers stand in your SSH settings. Tick the ones to add to your connection list.\nYour settings themselves are only read, never changed.")
+ADD_TEXT: str = N_("Add")
+NOTHING_TICKED_TEXT: str = N_("Tick at least one server first.")
+ONE_CANT_TEXT: str = N_("This server can't be added. Under it stands what is in the way.")
 NONE_CAN_TEXTS: Plural = Plural("None of these {count} servers can be added. Under each one stands what is in the way.", "None of these {count} servers can be added. Under each one stands what is in the way.")
-TAKEN_TEXT: str = _("Your list already holds a connection of this name, so this one is added under a name of its own.")
+TAKEN_TEXT: str = N_("Your list already holds a connection of this name, so this one is added under a name of its own.")
 WINDOW_WIDTH: int = 620
 WINDOW_HEIGHT: int = 420
-COLUMNS: tuple[str, ...] = (_("Name"), _("Server"), _("User"), _("Key file"))  # the name your settings call it by, and the server it reaches
+COLUMNS: tuple[str, ...] = (N_("Name"), N_("Server"), N_("User"), N_("Key file"))  # the name your settings call it by, and the server it reaches
 FOUND_TEXT: Plural = Plural("{count} server found.", "{count} servers found.")
-PORT_TEXT: str = _("{host} port {port}")
+PORT_TEXT: str = N_("{host} port {port}")
 
 
 class SshImportDialog(QDialog):
@@ -45,23 +46,23 @@ class SshImportDialog(QDialog):
 
     def __init__(self, found: Sequence[FoundServer], taken: set[str], parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(WINDOW_TITLE)
+        self.setWindowTitle(_(WINDOW_TITLE))
         self.resize(scaled_size(WINDOW_WIDTH, WINDOW_HEIGHT))
         self.found: tuple[FoundServer, ...] = tuple(found)
         self.list = QTreeWidget()
         self.list.setColumnCount(len(COLUMNS))
-        self.list.setHeaderLabels(list(COLUMNS))
+        self.list.setHeaderLabels([_(column) for column in COLUMNS])
         self.list.setRootIsDecorated(False)
         self.items: list[QTreeWidgetItem] = []
         for server in self.found:
             connection = server.connection
-            where = PORT_TEXT.format(host=connection.host, port=connection.port)
+            where = _(PORT_TEXT).format(host=connection.host, port=connection.port)
             item = QTreeWidgetItem([connection.name, where, connection.user, connection.key_file])
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             if server.can_come_over:
                 item.setCheckState(0, Qt.CheckState.Checked)
                 if connection.name in taken:
-                    item.setToolTip(0, TAKEN_TEXT)  # it comes over under a name of its own; the list never loses what it has
+                    item.setToolTip(0, _(TAKEN_TEXT))  # it comes over under a name of its own; the list never loses what it has
             else:
                 item.setCheckState(0, Qt.CheckState.Unchecked)
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsUserCheckable & ~Qt.ItemFlag.ItemIsEnabled)
@@ -77,10 +78,10 @@ class SshImportDialog(QDialog):
             self.list.resizeColumnToContents(column)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         chosen = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
-        self.add_button: QPushButton = chosen if chosen is not None else QPushButton(ADD_TEXT, self)
-        self.add_button.setText(ADD_TEXT)
+        self.add_button: QPushButton = chosen if chosen is not None else QPushButton(_(ADD_TEXT), self)
+        self.add_button.setText(_(ADD_TEXT))
         layout = QVBoxLayout(self)
-        layout.addWidget(plain_label(ASK_TEXT))
+        layout.addWidget(plain_label(_(ASK_TEXT)))
         layout.addWidget(plain_label(FOUND_TEXT.of(len(self.found)).format(count=len(self.found))))
         layout.addWidget(self.list)
         layout.addWidget(self.buttons)
@@ -97,8 +98,8 @@ class SshImportDialog(QDialog):
         if ticked:
             self.add_button.setToolTip("")
         else:
-            none_can = ONE_CANT_TEXT if len(self.found) == 1 else NONE_CAN_TEXTS.of(len(self.found)).format(count=len(self.found))
-            self.add_button.setToolTip(NOTHING_TICKED_TEXT if any(server.can_come_over for server in self.found) else none_can)
+            none_can = _(ONE_CANT_TEXT) if len(self.found) == 1 else NONE_CAN_TEXTS.of(len(self.found)).format(count=len(self.found))
+            self.add_button.setToolTip(_(NOTHING_TICKED_TEXT) if any(server.can_come_over for server in self.found) else none_can)
 
     def chosen(self) -> list[Connection]:
         """The servers that are ticked now, in the order the window shows them."""

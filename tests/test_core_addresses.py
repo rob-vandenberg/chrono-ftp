@@ -1,12 +1,14 @@
+from chrono_ftp.core.language import _
 """Reading an address a person pasted, and making one from a connection (FJ-11, FJ-12). No screen is needed for either (AGENTS.md 4.3)."""
 
 from chrono_ftp.core.addresses import AFTER_BRACKET_PROBLEM, MORE_PORTS_PROBLEM, HOME_SAID, NO_USER_WITH_AT_SAID, PASSWORD_SAID, SCHEME_PROBLEM, UNDERSTOOD_HEADING, understood, BAD_CHARACTER, BRACKETS_NEEDED, BRACKET_PROBLEM, DASH_PROBLEM, DOT_PROBLEM, EMPTY_PART, FOLDER_PROBLEM, HOST_PROBLEM, LEADING_DASH, NO_HOST, NO_NUMBER, PROBLEMS, TOO_LONG_NAME, control_in, server_name, shortened, unprintable_in, LONG_NAME_PROBLEM, LONGEST_ADDRESS, NAME_PROBLEM, NUMBER_PROBLEM, PORT_PROBLEM, USER_CHARACTER_PROBLEM, USER_SPACE_PROBLEM, address_text, free_name, login_text, named_character, read_address
 from chrono_ftp.core.connection import FTP, SFTP, Connection
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_core_addresses.py 0.0.47"
+__version__ = "test_core_addresses.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A text put together from texts is read with _, as the program reads it (D-115)
 # v0.0.47: Review round 10: no user name read while the folder holds an @ is said as well (FJ-11)
 # v0.0.47: Review round 9: an address is read the one way addresses are built, and what it says is put in plain words (FJ-11)
 # v0.0.47: Review round 6: one reading of an address, and a port given twice (FJ-11)
@@ -95,9 +97,9 @@ def test_only_a_plain_server_name_or_a_server_number_is_a_server() -> None:
     assert read_address("sftp:///var/log").problem == HOST_PROBLEM  # no server at all is its own thing
     assert read_address("sftp://[notanumber]/x").problem == NUMBER_PROBLEM
     assert read_address("sftp://[::1%25-oProxyCommand=x]/").problem == NUMBER_PROBLEM  # the scope after % is a name, nothing else
-    assert read_address("sftp://" + "a" * 300 + "/x").problem == LONG_NAME_PROBLEM
-    assert read_address("sftp://" + "a" * 70 + ".b/x").problem == LONG_NAME_PROBLEM  # each part has its own length
-    assert read_address("sftp://h:٣/x").problem == PORT_PROBLEM  # a digit of another language is no port
+    assert read_address("sftp://" + "a" * 300 + "/x").problem == _(LONG_NAME_PROBLEM)
+    assert read_address("sftp://" + "a" * 70 + ".b/x").problem == _(LONG_NAME_PROBLEM)  # each part has its own length
+    assert read_address("sftp://h:٣/x").problem == _(PORT_PROBLEM)  # a digit of another language is no port
     assert read_address("sftp://h/a%00b").problem == FOLDER_PROBLEM.format(what="an invisible character (number 0)")
 
 
@@ -177,7 +179,7 @@ def test_every_cause_of_a_refused_server_name_says_its_own_thing() -> None:
     assert read_address("sftp://a..b/x").problem == DOT_PROBLEM
     assert read_address("sftp://a.b./x").problem == DOT_PROBLEM
     assert read_address("sftp://h me/x").problem == NAME_PROBLEM.format(what="a space")
-    assert len({DASH_PROBLEM, DOT_PROBLEM, NAME_PROBLEM, LONG_NAME_PROBLEM, NUMBER_PROBLEM, BRACKET_PROBLEM}) == 6
+    assert len({DASH_PROBLEM, DOT_PROBLEM, NAME_PROBLEM, _(LONG_NAME_PROBLEM), NUMBER_PROBLEM, BRACKET_PROBLEM}) == 6
 
 
 def test_the_sentences_about_the_brackets_say_what_they_are_about() -> None:
@@ -243,7 +245,7 @@ def test_a_network_address_without_brackets_says_to_put_it_between_brackets() ->
 
 def test_something_that_is_no_port_after_the_brackets_says_so() -> None:
     assert read_address("sftp://[::1]x/").problem == AFTER_BRACKET_PROBLEM
-    assert read_address("sftp://[::1]:nothing/").problem == PORT_PROBLEM
+    assert read_address("sftp://[::1]:nothing/").problem == _(PORT_PROBLEM)
     assert read_address("sftp://[::1]/x").address is not None  # nothing after them is right
 
 
@@ -262,7 +264,7 @@ def test_the_user_name_and_the_password_are_looked_for_before_the_first_slash_on
     read = read_address("sftp://anna@host/reports/bob@mail.txt")  # the user name ends at the last @ before the first slash
     assert read.address is not None
     assert (read.address.connection.user, read.address.connection.host, read.address.folder) == ("anna", "host", "/reports/bob@mail.txt")
-    assert read_address("sftp://user:pa/ss@server/x").problem == PORT_PROBLEM  # "pa" is where the port stands, so it is read as one
+    assert read_address("sftp://user:pa/ss@server/x").problem == _(PORT_PROBLEM)  # "pa" is where the port stands, so it is read as one
     whole = read_address("sftp://u:pa%2Fss@host/x")  # a password with a slash is written %2F, as a password in an address always is
     assert whole.address is not None and whole.address.password == "pa/ss"
 
@@ -286,7 +288,7 @@ def test_an_address_is_read_the_one_way_addresses_are_built() -> None:
         assert read.address is not None, f"{typed}: {read.problem}"
         assert (read.address.connection.host, read.address.connection.port, read.address.folder) == (host, port, folder), typed
     for typed in ("sftp://server:99999/a@b", "sftp://[::1]:abc/a@b", "sftp://h:nothing/x", "sftp://server:abc/var/a@b", "ftp://u:pw/x@y.com:21/"):
-        assert read_address(typed).problem == PORT_PROBLEM, typed  # whatever was meant, after the colon stands no port
+        assert read_address(typed).problem == _(PORT_PROBLEM), typed  # whatever was meant, after the colon stands no port
     whole = read_address("sftp://u:pa%2Fss@host/x")
     assert whole.address is not None and whole.address.password == "pa/ss"  # a password with a slash in it, written as addresses are
 
@@ -304,5 +306,5 @@ def test_what_an_address_says_is_put_in_plain_words() -> None:
     assert understood("sftp://shop.example.com").splitlines()[1:] == ["Server: shop.example.com", "Port: 22", "User name: none", HOME_SAID]
     with_password = understood("ftp://anna:very-secret@shop.example.com/pub")
     assert PASSWORD_SAID in with_password and "very-secret" not in with_password  # that one came, never what it is (OR-19)
-    assert understood("shop.example.com") == SCHEME_PROBLEM  # the refusal stands in the same place
-    assert understood("sftp://h:nothing/x") == PORT_PROBLEM
+    assert understood("shop.example.com") == _(SCHEME_PROBLEM)  # the refusal stands in the same place
+    assert understood("sftp://h:nothing/x") == _(PORT_PROBLEM)

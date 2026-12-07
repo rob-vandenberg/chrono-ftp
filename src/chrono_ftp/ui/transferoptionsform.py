@@ -11,12 +11,13 @@ from chrono_ftp.core.transferoptions import AUTOMATIC, BINARY, CASE_FIRST_UPPER,
 from chrono_ftp.transfers.options import KEEP_TIMESTAMPS, RESUME, SET_RIGHTS, SPLIT, TEXT_WHOLE_TEXT
 from chrono_ftp.transfers.split import MOST_PARTS, SPLIT_BYTES
 from chrono_ftp.ui.maskfield import MaskField
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, Later, translated
 
 # --- Version ------------------------------------------------------------
-__version__ = "transferoptionsform.py 0.0.60"
+__version__ = "transferoptionsform.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: Masks (block FD): a Files tab with the file mask, skip hidden files and skip empty folders (FD-01); a Text and names tab with
 #          binary, text or automatic by a text mask, removing the BOM (FD-02), the case of names and replacing characters (FD-03); in
@@ -27,37 +28,37 @@ __version__ = "transferoptionsform.py 0.0.60"
 # v0.0.12: Initial: resume, the overwrite question, only newer, dates, rights on upload and count first, greyed by what the connection can do;
 #          the rights texts say that a folder that is there already keeps its own
 
-SETTINGS_TITLE: str = _("Transfer settings")
-RESUME_LABELS: dict[str, str] = {RESUME_SMART: _("Smart: files of 100 KB or more"), RESUME_ON: _("Always"), RESUME_OFF: _("Never")}
-RESUME_TEXT: str = _("A stopped or broken off transfer keeps what arrived; the next transfer of the same file continues from there.")
-ASK_TEXT: str = _("Each file that is there already is shown with its size and date, and you choose what happens.")
-NEWER_TEXT: str = _("A file is left as it is when the one already there is not older.")
-DATES_TEXT: str = _("Each file and folder gets the date and time of its original, instead of the moment it arrived.")
-RIGHTS_TEXT: str = _("Uploaded files, and folders the upload makes, get these rights, written as an octal number such as 644. A folder that is there already keeps its own.")
-RIGHTS_FIRST_TEXT: str = _("Tick “Set the rights of uploaded files” first.")
-ADD_X_TEXT: str = _("A folder the upload makes also gets x wherever it has r, so it can be opened.")
-IGNORE_TEXT: str = _("When the server refuses the rights, the file still counts as sent.")
-RIGHTS_INCOMPLETE_TEXT: str = _("Rights are three or four octal digits, such as 644.")
-COUNT_TEXT: str = _("The size of everything is counted before the transfer starts, so the queue can show the percentage and the time left.")
-SPLIT_LABEL: str = _("Split large files over several connections")
-SPLIT_SUMMARY: str = _("Split large files (file by file only)")  # rsync sends each file in one piece
-MASK_TEXT: str = _("Only the files and folders that fit this mask go; empty: everything. Hover over the field for the syntax.")
-SKIP_HIDDEN_TEXT: str = _("Files and folders whose names start with a dot stay where they are.")
-SKIP_EMPTY_TEXT: str = _("A folder that holds no file that goes is not made on the other side.")
-MODE_LABELS: dict[str, str] = {BINARY: _("Binary: every file byte for byte"), TEXT: _("Text: every file is text"), AUTOMATIC: _("Automatic: the text files below are text")}
-MODE_TEXT: str = (_("A text file arrives with the line endings of the side it goes to (one LF per line, as Linux and macOS write them); "
+SETTINGS_TITLE: str = N_("Transfer settings")
+RESUME_LABELS: dict[str, str] = {RESUME_SMART: N_("Smart: files of 100 KB or more"), RESUME_ON: N_("Always"), RESUME_OFF: N_("Never")}
+RESUME_TEXT: str = N_("A stopped or broken off transfer keeps what arrived; the next transfer of the same file continues from there.")
+ASK_TEXT: str = N_("Each file that is there already is shown with its size and date, and you choose what happens.")
+NEWER_TEXT: str = N_("A file is left as it is when the one already there is not older.")
+DATES_TEXT: str = N_("Each file and folder gets the date and time of its original, instead of the moment it arrived.")
+RIGHTS_TEXT: str = N_("Uploaded files, and folders the upload makes, get these rights, written as an octal number such as 644. A folder that is there already keeps its own.")
+RIGHTS_FIRST_TEXT: str = N_("Tick “Set the rights of uploaded files” first.")
+ADD_X_TEXT: str = N_("A folder the upload makes also gets x wherever it has r, so it can be opened.")
+IGNORE_TEXT: str = N_("When the server refuses the rights, the file still counts as sent.")
+RIGHTS_INCOMPLETE_TEXT: str = N_("Rights are three or four octal digits, such as 644.")
+COUNT_TEXT: str = N_("The size of everything is counted before the transfer starts, so the queue can show the percentage and the time left.")
+SPLIT_LABEL: str = N_("Split large files over several connections")
+SPLIT_SUMMARY: str = N_("Split large files (file by file only)")  # rsync sends each file in one piece
+MASK_TEXT: str = N_("Only the files and folders that fit this mask go; empty: everything. Hover over the field for the syntax.")
+SKIP_HIDDEN_TEXT: str = N_("Files and folders whose names start with a dot stay where they are.")
+SKIP_EMPTY_TEXT: str = N_("A folder that holds no file that goes is not made on the other side.")
+MODE_LABELS: dict[str, str] = {BINARY: N_("Binary: every file byte for byte"), TEXT: N_("Text: every file is text"), AUTOMATIC: N_("Automatic: the text files below are text")}
+MODE_TEXT: str = (N_("A text file arrives with the line endings of the side it goes to (one LF per line, as Linux and macOS write them); "
                   "every other byte stays as it is. A text file always goes whole: it is never continued, split or appended. Binary changes nothing."))
-TEXT_MASK_TEXT: str = _("The files that go as text in the automatic mode.")
-TEXT_MASK_FIRST_TEXT: str = _("Choose Automatic first.")
-BOM_TEXT: str = _("A text file loses the mark some editors put at its very start (the UTF-8 BOM).")
-BOM_FIRST_TEXT: str = _("Choose Text or Automatic first.")
-CASE_LABELS: dict[str, str] = {CASE_UNCHANGED: _("Unchanged"), CASE_LOWER: _("lower case"), CASE_UPPER: _("UPPER CASE"), CASE_FIRST_UPPER: _("First letter upper case")}
-CASE_TEXT: str = _("The names files and folders get on the other side. A name that is there already is asked about, as always.")
-REPLACE_TEXT: str = _("The characters \\ : * ? \" < > | and control characters become %XX, such as %3A for a colon, so the name fits on systems that can't hold them (Windows, a memory stick).")
-MASK_INCOMPLETE_TEXT: str = _("Please correct the mask first: its fault is said under it.")
-SPLIT_TEXT: str = (_("A file of {size} MB or more goes over up to {count} connections at once, as far as “Transfers at once” "
+TEXT_MASK_TEXT: str = N_("The files that go as text in the automatic mode.")
+TEXT_MASK_FIRST_TEXT: str = N_("Choose Automatic first.")
+BOM_TEXT: str = N_("A text file loses the mark some editors put at its very start (the UTF-8 BOM).")
+BOM_FIRST_TEXT: str = N_("Choose Text or Automatic first.")
+CASE_LABELS: dict[str, str] = {CASE_UNCHANGED: N_("Unchanged"), CASE_LOWER: N_("lower case"), CASE_UPPER: N_("UPPER CASE"), CASE_FIRST_UPPER: N_("First letter upper case")}
+CASE_TEXT: str = N_("The names files and folders get on the other side. A name that is there already is asked about, as always.")
+REPLACE_TEXT: str = N_("The characters \\ : * ? \" < > | and control characters become %XX, such as %3A for a colon, so the name fits on systems that can't hold them (Windows, a memory stick).")
+MASK_INCOMPLETE_TEXT: str = N_("Please correct the mask first: its fault is said under it.")
+SPLIT_TEXT: Later = (Later(lambda: _("A file of {size} MB or more goes over up to {count} connections at once, as far as “Transfers at once” "
                    "and the server allow; it stays one item in the queue. Many servers limit their connections, so this is off unless you "
-                   "choose it. Where rsync sends the files, each file goes in one piece.").format(size=SPLIT_BYTES // (1024 * 1024), count=MOST_PARTS))
+                   "choose it. Where rsync sends the files, each file goes in one piece.").format(size=SPLIT_BYTES // (1024 * 1024), count=MOST_PARTS)))
 
 
 def summary_text(options: TransferOptions, upload: bool) -> str:
@@ -76,7 +77,7 @@ def summary_text(options: TransferOptions, upload: bool) -> str:
     if options.transfer_mode != BINARY:
         parts.append(_("Text files converted") if options.transfer_mode == TEXT else _("Text by mask"))
     if options.name_case != CASE_UNCHANGED:
-        parts.append(_("Names {case}").format(case=CASE_LABELS[options.name_case]))
+        parts.append(_("Names {case}").format(case=_(CASE_LABELS[options.name_case])))
     if options.replace_characters:
         parts.append(_("Odd characters replaced"))
     if upload and options.set_rights:
@@ -84,7 +85,7 @@ def summary_text(options: TransferOptions, upload: bool) -> str:
     if options.count_first:
         parts.append(_("Count first"))
     if options.split_large:
-        parts.append(SPLIT_SUMMARY)
+        parts.append(_(SPLIT_SUMMARY))
     return ", ".join(parts)
 
 
@@ -97,52 +98,52 @@ class TransferOptionsForm(QWidget):
         self.kept: TransferOptions = TransferOptions()  # what an option that is greyed out or not valid keeps
         self.reasons: dict[str, str] = {}
         self.resume = QComboBox()
-        for mode, label in RESUME_LABELS.items():
+        for mode, label in translated(RESUME_LABELS).items():
             self.resume.addItem(label, mode)
-        self.resume.setToolTip(RESUME_TEXT)
+        self.resume.setToolTip(_(RESUME_TEXT))
         self.ask = QCheckBox(_("Ask before replacing a file"))
-        self.ask.setToolTip(ASK_TEXT)
+        self.ask.setToolTip(_(ASK_TEXT))
         self.only_newer = QCheckBox(_("Only new and updated files"))
-        self.only_newer.setToolTip(NEWER_TEXT)
+        self.only_newer.setToolTip(_(NEWER_TEXT))
         self.keep_timestamps = QCheckBox(_("Keep the date and time of each file"))
-        self.keep_timestamps.setToolTip(DATES_TEXT)
+        self.keep_timestamps.setToolTip(_(DATES_TEXT))
         self.set_rights = QCheckBox(_("Set the rights of uploaded files"))
-        self.set_rights.setToolTip(RIGHTS_TEXT)
+        self.set_rights.setToolTip(_(RIGHTS_TEXT))
         self.rights = QLineEdit()
         self.rights.setValidator(QRegularExpressionValidator(QRegularExpression(RIGHTS_TEXT_PATTERN.replace("{3,4}", "{0,4}")), self.rights))
         self.rights.setMaxLength(4)
         self.rights.setPlaceholderText("644")
         self.add_x = QCheckBox(_("Add x to folders"))
-        self.add_x.setToolTip(ADD_X_TEXT)
+        self.add_x.setToolTip(_(ADD_X_TEXT))
         self.ignore_errors = QCheckBox(_("Ignore permission errors"))
-        self.ignore_errors.setToolTip(IGNORE_TEXT)
+        self.ignore_errors.setToolTip(_(IGNORE_TEXT))
         self.count_first = QCheckBox(_("Count the total size first"))
-        self.count_first.setToolTip(COUNT_TEXT)
-        self.split_large = QCheckBox(SPLIT_LABEL)
-        self.split_large.setToolTip(SPLIT_TEXT)
+        self.count_first.setToolTip(_(COUNT_TEXT))
+        self.split_large = QCheckBox(_(SPLIT_LABEL))
+        self.split_large.setToolTip(_(SPLIT_TEXT))
         rights_row = QHBoxLayout()
         rights_row.addWidget(self.rights)
         rights_row.addWidget(self.add_x)
         rights_row.addWidget(self.ignore_errors)
         rights_row.addStretch(1)
         self.file_mask = MaskField(history, _("*.txt | *.bak"))
-        self.file_mask.setToolTip(MASK_TEXT)
+        self.file_mask.setToolTip(_(MASK_TEXT))
         self.skip_hidden = QCheckBox(_("Skip hidden files"))
-        self.skip_hidden.setToolTip(SKIP_HIDDEN_TEXT)
+        self.skip_hidden.setToolTip(_(SKIP_HIDDEN_TEXT))
         self.skip_empty_folders = QCheckBox(_("Skip empty folders"))
-        self.skip_empty_folders.setToolTip(SKIP_EMPTY_TEXT)
+        self.skip_empty_folders.setToolTip(_(SKIP_EMPTY_TEXT))
         self.mode = QComboBox()
-        for mode, label in MODE_LABELS.items():
+        for mode, label in translated(MODE_LABELS).items():
             self.mode.addItem(label, mode)
-        self.mode.setToolTip(MODE_TEXT)
+        self.mode.setToolTip(_(MODE_TEXT))
         self.text_mask = MaskField(history)
         self.remove_bom = QCheckBox(_("Remove the BOM of text files"))
         self.name_case = QComboBox()
-        for case, label in CASE_LABELS.items():
+        for case, label in translated(CASE_LABELS).items():
             self.name_case.addItem(label, case)
-        self.name_case.setToolTip(CASE_TEXT)
+        self.name_case.setToolTip(_(CASE_TEXT))
         self.replace_characters = QCheckBox(_("Replace characters other systems can't hold"))
-        self.replace_characters.setToolTip(REPLACE_TEXT)
+        self.replace_characters.setToolTip(_(REPLACE_TEXT))
         self.resume_label = QLabel(_("Continue an unfinished transfer"))
         self.tabs = QTabWidget()
         outer = QVBoxLayout(self)
@@ -204,7 +205,7 @@ class TransferOptionsForm(QWidget):
         self.remove_bom.setChecked(options.remove_bom)
         self.name_case.setCurrentIndex(self.name_case.findData(options.name_case))
         self.replace_characters.setChecked(options.replace_characters)
-        for name, widgets, text in ((RESUME, (self.resume_label, self.resume), RESUME_TEXT), (KEEP_TIMESTAMPS, (self.keep_timestamps,), DATES_TEXT), (SET_RIGHTS, (self.set_rights,), RIGHTS_TEXT), (SPLIT, (self.split_large,), SPLIT_TEXT)):
+        for name, widgets, text in ((RESUME, (self.resume_label, self.resume), _(RESUME_TEXT)), (KEEP_TIMESTAMPS, (self.keep_timestamps,), _(DATES_TEXT)), (SET_RIGHTS, (self.set_rights,), _(RIGHTS_TEXT)), (SPLIT, (self.split_large,), _(SPLIT_TEXT))):
             for widget in widgets:
                 widget.setEnabled(name not in self.reasons)
                 widget.setToolTip(self.reasons.get(name, text))
@@ -222,20 +223,20 @@ class TransferOptionsForm(QWidget):
         rights_usable = self.set_rights.isChecked() and SET_RIGHTS not in self.reasons
         for widget in (self.rights, self.add_x, self.ignore_errors):
             widget.setEnabled(rights_usable)
-        why_not = self.reasons.get(SET_RIGHTS, RIGHTS_FIRST_TEXT)
-        self.rights.setToolTip(RIGHTS_TEXT if rights_usable else why_not)
-        self.add_x.setToolTip(ADD_X_TEXT if rights_usable else why_not)
-        self.ignore_errors.setToolTip(IGNORE_TEXT if rights_usable else why_not)
+        why_not = self.reasons.get(SET_RIGHTS, _(RIGHTS_FIRST_TEXT))
+        self.rights.setToolTip(_(RIGHTS_TEXT) if rights_usable else why_not)
+        self.add_x.setToolTip(_(ADD_X_TEXT) if rights_usable else why_not)
+        self.ignore_errors.setToolTip(_(IGNORE_TEXT) if rights_usable else why_not)
         mode = self.mode.currentData()
         whole = mode == TEXT  # every file is text: none is continued or split (FD-02)
-        for name, widgets, text in ((RESUME, (self.resume_label, self.resume), RESUME_TEXT), (SPLIT, (self.split_large,), SPLIT_TEXT)):
+        for name, widgets, text in ((RESUME, (self.resume_label, self.resume), _(RESUME_TEXT)), (SPLIT, (self.split_large,), _(SPLIT_TEXT))):
             for widget in widgets:
                 widget.setEnabled(name not in self.reasons and not whole)
-                widget.setToolTip(self.reasons.get(name, TEXT_WHOLE_TEXT if whole else text))
+                widget.setToolTip(self.reasons.get(name, _(TEXT_WHOLE_TEXT) if whole else text))
         self.text_mask.setEnabled(mode == AUTOMATIC)
-        self.text_mask.setToolTip(TEXT_MASK_TEXT if mode == AUTOMATIC else TEXT_MASK_FIRST_TEXT)
+        self.text_mask.setToolTip(_(TEXT_MASK_TEXT) if mode == AUTOMATIC else _(TEXT_MASK_FIRST_TEXT))
         self.remove_bom.setEnabled(mode in (TEXT, AUTOMATIC))
-        self.remove_bom.setToolTip(BOM_TEXT if mode in (TEXT, AUTOMATIC) else BOM_FIRST_TEXT)
+        self.remove_bom.setToolTip(_(BOM_TEXT) if mode in (TEXT, AUTOMATIC) else _(BOM_FIRST_TEXT))
         self.changed.emit()
 
     def acceptable(self) -> bool:
@@ -246,8 +247,8 @@ class TransferOptionsForm(QWidget):
     def problem_text(self) -> str:
         """Why OK is greyed; empty while it is not."""
         if self.set_rights.isChecked() and not rights_valid(self.rights.text()):
-            return RIGHTS_INCOMPLETE_TEXT
-        return MASK_INCOMPLETE_TEXT if not self.acceptable() else ""
+            return _(RIGHTS_INCOMPLETE_TEXT)
+        return _(MASK_INCOMPLETE_TEXT) if not self.acceptable() else ""
 
     def chosen(self) -> TransferOptions:
         rights = self.rights.text() if rights_valid(self.rights.text()) else self.kept.rights
@@ -281,7 +282,7 @@ class TransferOptionsDialog(QDialog):
 
     def __init__(self, options: TransferOptions, reasons: dict[str, str], parent: QWidget | None = None, history: tuple[str, ...] = ()) -> None:
         super().__init__(parent)
-        self.setWindowTitle(SETTINGS_TITLE)
+        self.setWindowTitle(_(SETTINGS_TITLE))
         self.form = TransferOptionsForm(history=history)
         self.form.set_options(options, reasons)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)

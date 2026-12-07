@@ -16,13 +16,14 @@ from chrono_ftp.engine.listing import extension_of, natural_key, plain_key, same
 from chrono_ftp.engine.listing import size_text as size_text  # given on: the sides and the tests read them here
 from chrono_ftp.engine.listing import summary_text as summary_text
 from chrono_ftp.ui.menus import open_menu
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import at_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "filelist.py 0.0.61"
+__version__ = "filelist.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: The thumbnail view's rows follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: A file rule that gives only a background gets black or white text by that background's brightness, so it stays readable
@@ -50,7 +51,7 @@ __version__ = "filelist.py 0.0.61"
 # v0.0.38: Whether a drag runs from this list or over it, so the automatic refresh waits for its end (FP-01)
 # v0.0.6: Initial: the one file list of both sides: sorting, selection kept, drag and drop, names that aren't valid UTF-8
 
-COLUMNS: tuple[str, ...] = (_("Name"), _("Size"), _("Changed"), _("Rights"), _("Owner"), _("Group"), _("Link target"))
+COLUMNS: tuple[str, ...] = (N_("Name"), N_("Size"), N_("Changed"), N_("Rights"), N_("Owner"), N_("Group"), N_("Link target"))
 LOCAL_COLUMN_COUNT: int = 4  # owner and group matter on a server
 NAME_COLUMN_WIDTH: int = 260
 SIZE_COLUMN_WIDTH: int = 80
@@ -68,16 +69,16 @@ RIGHT_DRAG: str = "application/x-chrono-ftp-right-drag"  # a drag made with the 
 TYPE_AHEAD_MILLISECONDS: int = 1500  # a pause this long in typing starts the typed name afresh (FG-01)
 STANDARD_WIDTHS: dict[int, int] = {0: NAME_COLUMN_WIDTH, 1: SIZE_COLUMN_WIDTH, 2: CHANGED_COLUMN_WIDTH}
 STANDARD_OTHER_WIDTH: int = 100
-SORT_UP_TEXT: str = _("Sort Ascending")
-SORT_DOWN_TEXT: str = _("Sort Descending")
-HIDE_COLUMN_TEXT: str = _("Hide This Column")
-NAME_STAYS_TEXT: str = _("The name column always shows.")
-FIT_TEXT: str = _("Fit Column Widths")
-STANDARD_COLUMNS_TEXT: str = _("Restore the Standard Columns")
-TYPING_TEXT: str = _("Find: {typed}")
-TYPING_NEXT_TEXT: str = _("Find: {typed}   (Tab: the next one)")
-AT_LEAST_TEXT: str = _("at least {size}")
-AT_LEAST_TIP: str = _("Some folders inside could not be read, so the folder holds at least this much.")
+SORT_UP_TEXT: str = N_("Sort Ascending")
+SORT_DOWN_TEXT: str = N_("Sort Descending")
+HIDE_COLUMN_TEXT: str = N_("Hide This Column")
+NAME_STAYS_TEXT: str = N_("The name column always shows.")
+FIT_TEXT: str = N_("Fit Column Widths")
+STANDARD_COLUMNS_TEXT: str = N_("Restore the Standard Columns")
+TYPING_TEXT: str = N_("Find: {typed}")
+TYPING_NEXT_TEXT: str = N_("Find: {typed}   (Tab: the next one)")
+AT_LEAST_TEXT: str = N_("at least {size}")
+AT_LEAST_TIP: str = N_("Some folders inside could not be read, so the folder holds at least this much.")
 ThumbnailOf = Callable[[RemoteEntry], QIcon | None]
 
 
@@ -107,7 +108,7 @@ def mask_text(mask: str) -> str:
 def status_text(view: "FileList") -> str:
     """The status line of a side: what was typed to find a name, or the selection totals with the filter (FG-01, FG-13)."""
     if view.typed:
-        return (TYPING_NEXT_TEXT if view.has_next_match() else TYPING_TEXT).format(typed=view.typed)
+        return (_(TYPING_NEXT_TEXT) if view.has_next_match() else _(TYPING_TEXT)).format(typed=view.typed)
     return summary_text(view.selected_entries(), view.visible_entries(), view.files.size_style) + mask_text(view.name_mask)
 
 
@@ -159,7 +160,7 @@ class FileModel(QAbstractTableModel):
     @override
     def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.ItemDataRole.DisplayRole) -> object:
         if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole and 0 <= section < self.column_count:
-            return COLUMNS[section]
+            return _(COLUMNS[section])
         return None
 
     @override
@@ -178,7 +179,7 @@ class FileModel(QAbstractTableModel):
                 if counted is None:
                     return ""
                 shown = size_text(counted[0], self.size_style)
-                return shown if counted[1] else AT_LEAST_TEXT.format(size=shown)
+                return shown if counted[1] else _(AT_LEAST_TEXT).format(size=shown)
             return size_text(entry.size, self.size_style)
         if column == 2:
             return date_text(entry.modified)
@@ -195,7 +196,7 @@ class FileModel(QAbstractTableModel):
             return entry
         if role == Qt.ItemDataRole.ToolTipRole and index.column() == 1 and entry is not None and entry.is_folder:
             counted = self.folder_sizes.get(entry.name)
-            return AT_LEAST_TIP if counted is not None and not counted[1] else None
+            return _(AT_LEAST_TIP) if counted is not None and not counted[1] else None
         if role == Qt.ItemDataRole.DecorationRole and index.column() == 0 and entry is not None:
             picture = self.thumbnail_of(entry) if self.thumbnail_of is not None and not entry.is_folder else None
             if picture is not None:
@@ -569,31 +570,31 @@ class FileList(QTreeView):
         menu = QMenu(self)
         menu.setToolTipsVisible(True)
         column = section if 0 <= section < self.files.column_count else 0
-        up = QAction(SORT_UP_TEXT, menu)
+        up = QAction(_(SORT_UP_TEXT), menu)
         up.triggered.connect(lambda: self._sort_column(column, Qt.SortOrder.AscendingOrder))
-        down = QAction(SORT_DOWN_TEXT, menu)
+        down = QAction(_(SORT_DOWN_TEXT), menu)
         down.triggered.connect(lambda: self._sort_column(column, Qt.SortOrder.DescendingOrder))
-        hide = QAction(HIDE_COLUMN_TEXT, menu)
+        hide = QAction(_(HIDE_COLUMN_TEXT), menu)
         hide.triggered.connect(lambda: self.setColumnHidden(column, True))
         if column == 0:
             hide.setEnabled(False)  # greyed with its reason (OR-20)
-            hide.setToolTip(NAME_STAYS_TEXT)
+            hide.setToolTip(_(NAME_STAYS_TEXT))
         for action in (up, down, hide):
             menu.addAction(action)
         menu.addSeparator()
         for number in range(self.files.column_count):
-            shown = QAction(COLUMNS[number], menu)
+            shown = QAction(_(COLUMNS[number]), menu)
             shown.setCheckable(True)
             shown.setChecked(not self.isColumnHidden(number))
             shown.toggled.connect(lambda on=False, number=number: self.setColumnHidden(number, not on))
             if number == 0:
                 shown.setEnabled(False)
-                shown.setToolTip(NAME_STAYS_TEXT)
+                shown.setToolTip(_(NAME_STAYS_TEXT))
             menu.addAction(shown)
         menu.addSeparator()
-        fit = QAction(FIT_TEXT, menu)
+        fit = QAction(_(FIT_TEXT), menu)
         fit.triggered.connect(self.fit_columns)
-        standard = QAction(STANDARD_COLUMNS_TEXT, menu)
+        standard = QAction(_(STANDARD_COLUMNS_TEXT), menu)
         standard.triggered.connect(self.standard_columns)
         menu.addAction(fit)
         menu.addAction(standard)

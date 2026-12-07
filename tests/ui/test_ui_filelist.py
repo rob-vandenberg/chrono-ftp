@@ -22,9 +22,10 @@ from chrono_ftp.ui.sidebar import FolderHistory
 from tests.test_engine import Scripted
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_filelist.py 0.0.57"
+__version__ = "test_ui_filelist.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: The connections window keeps its size and place as every window does, through the program's own style (D-114)
 # v0.0.57: The connections window is placed only where the screen can hold it; the root is that of this computer
 # v0.0.40: The count line says the selected size of all, then the count of all (FG-13)
 # v0.0.37: The menus hold the actions of block FM; a new folder is named in the New folder window (FM-08)
@@ -587,6 +588,7 @@ def connection_list_of(window: MainWindow) -> QRect:
     return window.connection_list.geometry()
 
 
+@pytest.mark.usefixtures("program_style")
 def test_the_connections_window_opens_where_it_was_with_its_size_after_a_restart(qtbot: QtBot) -> None:
     window = shown_window(qtbot)
     window.show_connection_list()
@@ -598,6 +600,7 @@ def test_the_connections_window_opens_where_it_was_with_its_size_after_a_restart
     assert connection_list_of(shown_window(qtbot)) == placed
 
 
+@pytest.mark.usefixtures("program_style")
 def test_the_connections_window_keeps_its_place_after_a_run_that_did_not_open_it(qtbot: QtBot) -> None:
     window = shown_window(qtbot)
     window.show_connection_list()

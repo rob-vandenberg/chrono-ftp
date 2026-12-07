@@ -7,29 +7,30 @@ from PySide6.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QLine
 
 from chrono_ftp.engine import rights
 from chrono_ftp.engine.rights import Rights
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "rightseditor.py 0.0.60"
+__version__ = "rightseditor.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.37: Initial: the grid of boxes with "leave as it is", the octal field and its copy button (D-060); while the field holds no
 #          complete number it says so and OK waits
 
-ROWS: tuple[str, ...] = (_("Owner"), _("Group"), _("Others"))
-COLUMNS: tuple[str, ...] = (_("Read"), _("Write"), _("Run"))
+ROWS: tuple[str, ...] = (N_("Owner"), N_("Group"), N_("Others"))
+COLUMNS: tuple[str, ...] = (N_("Read"), N_("Write"), N_("Run"))
 SPECIAL_TEXTS: tuple[tuple[str, str], ...] = (
-    (_("Set user"), _("A program runs as the owner of the file (setuid); a folder ignores it.")),
-    (_("Set group"), _("A program runs as the group of the file; new files in a folder take the folder's group (setgid).")),
-    (_("Sticky"), _("In a folder, only the owner of a file may delete or rename it (sticky).")),
+    (N_("Set user"), N_("A program runs as the owner of the file (setuid); a folder ignores it.")),
+    (N_("Set group"), N_("A program runs as the group of the file; new files in a folder take the folder's group (setgid).")),
+    (N_("Sticky"), N_("In a folder, only the owner of a file may delete or rename it (sticky).")),
 )
-LEAVE_TIP: str = _("The selected files differ here. As it is shown now, each keeps its own; a click sets it for all.")
-OCTAL_TIP: str = _("The rights as an octal number, such as 755 or 0644. Empty while a box says leave as it is.")
-NOT_OCTAL_TIP: str = _("This is not a complete octal number yet: three or four digits from 0 to 7, such as 755. OK waits for it.")
-COPY_TEXT: str = _("Copy")
-COPY_TIP: str = _("Copy the octal number")
-RUN_TIP: str = _("Run a file as a program; for a folder, open it")
+LEAVE_TIP: str = N_("The selected files differ here. As it is shown now, each keeps its own; a click sets it for all.")
+OCTAL_TIP: str = N_("The rights as an octal number, such as 755 or 0644. Empty while a box says leave as it is.")
+NOT_OCTAL_TIP: str = N_("This is not a complete octal number yet: three or four digits from 0 to 7, such as 755. OK waits for it.")
+COPY_TEXT: str = N_("Copy")
+COPY_TIP: str = N_("Copy the octal number")
+RUN_TIP: str = N_("Run a file as a program; for a folder, open it")
 
 
 class RightsEditor(QWidget):
@@ -42,30 +43,30 @@ class RightsEditor(QWidget):
         grid = QGridLayout()
         grid.setContentsMargins(0, 0, 0, 0)
         for column, text in enumerate(COLUMNS):
-            header = QLabel(text)
+            header = QLabel(_(text))
             if text == "Run":
-                header.setToolTip(RUN_TIP)
+                header.setToolTip(_(RUN_TIP))
             grid.addWidget(header, 0, column + 1, Qt.AlignmentFlag.AlignHCenter)
         for row, text in enumerate(ROWS):
-            grid.addWidget(QLabel(text), row + 1, 0)
+            grid.addWidget(QLabel(_(text)), row + 1, 0)
             for column in range(3):
                 box = QCheckBox()
-                box.setAccessibleName(f"{text} {COLUMNS[column]}")
+                box.setAccessibleName(f"{_(text)} {_(COLUMNS[column])}")
                 self.boxes.append(box)
                 grid.addWidget(box, row + 1, column + 1, Qt.AlignmentFlag.AlignHCenter)
         specials = QHBoxLayout()
         for text, tip in SPECIAL_TEXTS:
-            box = QCheckBox(text)
-            box.setToolTip(tip)
+            box = QCheckBox(_(text))
+            box.setToolTip(_(tip))
             self.boxes.append(box)
             specials.addWidget(box)
         specials.addStretch(1)
         self.octal = QLineEdit()
         self.octal.setValidator(QRegularExpressionValidator(r"[0-7]{0,4}", self.octal))
-        self.octal.setToolTip(OCTAL_TIP)
+        self.octal.setToolTip(_(OCTAL_TIP))
         self.octal.setMaximumWidth(self.octal.fontMetrics().averageCharWidth() * 8)
-        self.copy_button = QPushButton(COPY_TEXT)
-        self.copy_button.setToolTip(COPY_TIP)
+        self.copy_button = QPushButton(_(COPY_TEXT))
+        self.copy_button.setToolTip(_(COPY_TIP))
         number = QHBoxLayout()
         number.addWidget(QLabel(_("Octal")))
         number.addWidget(self.octal)
@@ -89,7 +90,7 @@ class RightsEditor(QWidget):
         for box, state, started in zip(self.boxes, value, self.start, strict=True):
             box.setTristate(started is None)
             box.setCheckState(Qt.CheckState.PartiallyChecked if state is None else Qt.CheckState.Checked if state else Qt.CheckState.Unchecked)
-            box.setToolTip(LEAVE_TIP if started is None else box.toolTip() if box.text() else "")
+            box.setToolTip(_(LEAVE_TIP) if started is None else box.toolTip() if box.text() else "")
         self._quiet = False
         self._show_octal()
 
@@ -115,16 +116,16 @@ class RightsEditor(QWidget):
         if self.octal.text() != text:
             self.octal.setText(text)
         self.copy_button.setEnabled(bool(text))
-        self.octal.setToolTip(OCTAL_TIP)
+        self.octal.setToolTip(_(OCTAL_TIP))
 
     def _octal_typed(self, text: str) -> None:
         typed = rights.from_octal(text)
         if typed is None:
             self.copy_button.setEnabled(False)
-            self.octal.setToolTip(OCTAL_TIP if self.is_valid() else NOT_OCTAL_TIP)
+            self.octal.setToolTip(_(OCTAL_TIP) if self.is_valid() else _(NOT_OCTAL_TIP))
             self.changed.emit()  # OK is greyed while the field holds no rights
             return
-        self.octal.setToolTip(OCTAL_TIP)
+        self.octal.setToolTip(_(OCTAL_TIP))
         self._quiet = True
         for box, state in zip(self.boxes, typed, strict=True):
             box.setCheckState(Qt.CheckState.Checked if state else Qt.CheckState.Unchecked)

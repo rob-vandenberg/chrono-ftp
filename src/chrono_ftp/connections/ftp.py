@@ -22,12 +22,13 @@ from chrono_ftp.core.addresses import shortened
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.logrules import DEBUG
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LoginRefused, NameTaken, NoMoreLogins, RefusedForNow, RemoteActionFailed, TransferInterrupted
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ftp.py 0.0.60"
+__version__ = "ftp.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.58: A server that greeted and then ended the login is never told as one that could not be reached (D-111)
 # v0.0.53: The kinds of identity a server can show are named from connections/base.py (FK-08)
@@ -72,47 +73,47 @@ __version__ = "ftp.py 0.0.60"
 
 SECONDS: float = 30.0
 BLOCK_SIZE: int = 64 * 1024
-NOT_REACHED_TEXT: str = _("The server could not be reached. Please check the host and the port.")
+NOT_REACHED_TEXT: str = N_("The server could not be reached. Please check the host and the port.")
 # The server greeted, so the host and the port are right; what is known is said, and nothing more (D-111, OR-23)
-CLOSED_TEXT: str = _("The server ended the connection during the login without saying why.")
-CLOSED_SAID_TEXT: str = _("The server ended the connection during the login: {said}")
-STOPPED_TEXT: str = _("The server answered, then stopped answering during the login.")
-UNEXPECTED_TEXT: str = _("The server answered the login in a way Chrono FTP did not expect: {said}")
-TLS_FAILED_TEXT: str = _("The server answered, but the encrypted connection (TLS) with it could not be set up: {said}")
-SHORT_RANGE_TEXT: str = _("The file on the server ended earlier than its size said while it was being fetched.")
-NO_MORE_LOGINS_TEXT: str = _("The server takes no more connections at the moment. Please try again a little later.")
-LOGIN_TEXT: str = _("The server did not accept this login. Please check the user and password.")
-NO_LISTING_TEXT: str = _("This server does not offer the modern folder listing (MLSD) that Chrono FTP needs.")
+CLOSED_TEXT: str = N_("The server ended the connection during the login without saying why.")
+CLOSED_SAID_TEXT: str = N_("The server ended the connection during the login: {said}")
+STOPPED_TEXT: str = N_("The server answered, then stopped answering during the login.")
+UNEXPECTED_TEXT: str = N_("The server answered the login in a way Chrono FTP did not expect: {said}")
+TLS_FAILED_TEXT: str = N_("The server answered, but the encrypted connection (TLS) with it could not be set up: {said}")
+SHORT_RANGE_TEXT: str = N_("The file on the server ended earlier than its size said while it was being fetched.")
+NO_MORE_LOGINS_TEXT: str = N_("The server takes no more connections at the moment. Please try again a little later.")
+LOGIN_TEXT: str = N_("The server did not accept this login. Please check the user and password.")
+NO_LISTING_TEXT: str = N_("This server does not offer the modern folder listing (MLSD) that Chrono FTP needs.")
 PLAIN: str = "plain"
-CHANGED_TEXT: str = _("This server's certificate has changed since you trusted it, so Chrono FTP did not connect.")
-NOT_ENCRYPTED_TEXT: str = _("This server does not offer encryption, so your password and files would travel readable over the network.")
-NO_LONGER_ENCRYPTED_TEXT: str = _("This server used to offer encryption and no longer does, so Chrono FTP did not connect.")
+CHANGED_TEXT: str = N_("This server's certificate has changed since you trusted it, so Chrono FTP did not connect.")
+NOT_ENCRYPTED_TEXT: str = N_("This server does not offer encryption, so your password and files would travel readable over the network.")
+NO_LONGER_ENCRYPTED_TEXT: str = N_("This server used to offer encryption and no longer does, so Chrono FTP did not connect.")
 NAMES_ENCODING: str = "chrono-ftp-names"
 DETAILS_COMMAND: str = "OPTS MLST type;size;modify;unix.mode;unix.owner;unix.group;"
 SIZE_PATTERN: re.Pattern[str] = re.compile(r"[0-9]{1,18}")
-LOST_TEXT: str = _("The connection to the server was lost.")
-INTERRUPTED_TEXT: str = _("The data connection for this file broke off on the way.")
-PART_NOT_AS_LEFT_TEXT: str = _("The unfinished copy on the server is not as it was left, so it starts again from the beginning.")
-BUSY_TEXT: str = _("The server can't use this file right now ({reply}). The other files go on; you can send this one again later.")
+LOST_TEXT: str = N_("The connection to the server was lost.")
+INTERRUPTED_TEXT: str = N_("The data connection for this file broke off on the way.")
+PART_NOT_AS_LEFT_TEXT: str = N_("The unfinished copy on the server is not as it was left, so it starts again from the beginning.")
+BUSY_TEXT: str = N_("The server can't use this file right now ({reply}). The other files go on; you can send this one again later.")
 SITE_COMMANDS: frozenset[str] = frozenset({"CHMOD", "CHOWN", "CHGRP", "CPFR", "CPTO", "SYMLINK", "UTIME", "MKDIR", "RMDIR", "UMASK", "IDLE", "MD5", "SHA1"})
 AVBL_REPLY: re.Pattern[str] = re.compile(r"213\s+([0-9]{1,18})\s*")
 HASH_NAMES: dict[str, str] = {"MD5": "md5", "SHA-1": "sha1", "SHA-224": "sha224", "SHA-256": "sha256", "SHA-384": "sha384", "SHA-512": "sha512"}  # HASH names (IANA) to ours
 CHECKSUM_COMMANDS: tuple[tuple[str, str], ...] = (("XSHA256", "sha256"), ("XSHA512", "sha512"), ("XSHA1", "sha1"), ("XMD5", "md5"), ("MD5", "md5"))  # older commands, one per algorithm
 HASH_SECONDS: float = 3600.0  # the server reads the whole file before it answers
 STOP_STEP_SECONDS: float = 0.2  # a checksum looks this often whether it is to stop
-OTHER_HASH_TEXT: str = _("This server computed a {used} checksum instead of {wanted}.")
-ODD_HASH_TEXT: str = _("The server's answer was not a checksum: {reply}")
+OTHER_HASH_TEXT: str = N_("This server computed a {used} checksum instead of {wanted}.")
+ODD_HASH_TEXT: str = N_("The server's answer was not a checksum: {reply}")
 FTP_ERRORS: tuple[type[BaseException], ...] = (ftplib.Error, OSError, EOFError, ValueError)
 LOST_ERRORS: tuple[type[BaseException], ...] = (EOFError, ConnectionError, TimeoutError)
 
 
-ODD_NAME_TEXT: str = _("This name holds a line break, which FTP can't carry, so this item was left as it is.")
+ODD_NAME_TEXT: str = N_("This name holds a line break, which FTP can't carry, so this item was left as it is.")
 
 
 def _refusal(error: BaseException, fallback: str) -> str:
     """The server's own words; ftplib's refusal of a line break in a name is said plainly, as only that item fails (OR-15)."""
     if isinstance(error, ValueError) and "newline" in str(error):
-        return ODD_NAME_TEXT
+        return _(ODD_NAME_TEXT)
     return str(error) or fallback
 
 
@@ -257,7 +258,7 @@ def checksum_of_reply(reply: str, algorithm: str, by_hash: bool) -> str:
     if by_hash and len(words) >= 3:
         used = HASH_NAMES.get(words[1].upper())
         if used is not None and used != algorithm:
-            raise RemoteActionFailed(OTHER_HASH_TEXT.format(used=words[1], wanted=algorithm))
+            raise RemoteActionFailed(_(OTHER_HASH_TEXT).format(used=words[1], wanted=algorithm))
         candidates = words[2:4]
     else:
         candidates = list(reversed(words[1:]))
@@ -265,7 +266,7 @@ def checksum_of_reply(reply: str, algorithm: str, by_hash: bool) -> str:
         found = checksum_from(word, algorithm)
         if found is not None:
             return found
-    raise RemoteActionFailed(ODD_HASH_TEXT.format(reply=(lines[-1] if lines else reply)[:200]))
+    raise RemoteActionFailed(_(ODD_HASH_TEXT).format(reply=(lines[-1] if lines else reply)[:200]))
 
 
 def _rights_only(mode: str) -> str:
@@ -337,7 +338,7 @@ class FtpConnection(RemoteConnection):
     def _peer_of(self, session: ftplib.FTP) -> bytes:
         certificate = session.sock.getpeercert(binary_form=True) if isinstance(session.sock, ssl.SSLSocket) else None
         if not certificate:
-            raise ConnectionFailed(NOT_REACHED_TEXT)
+            raise ConnectionFailed(_(NOT_REACHED_TEXT))
         return certificate
 
     def _with_trusted_certificate(self) -> ftplib.FTP:
@@ -353,17 +354,17 @@ class FtpConnection(RemoteConnection):
             return session
         session.close()
         if any(not known.endswith(PLAIN) for known in trust.lines_for(self._prefix())):
-            raise ConnectionFailed(CHANGED_TEXT)
+            raise ConnectionFailed(_(CHANGED_TEXT))
         raise UnknownServer(CERTIFICATE_KIND, line.split()[-1], line)
 
     def _without_tls(self) -> ftplib.FTP:
         """Never on its own: the password would travel readable, so the person decides, once per server (OR-19)."""
         known = trust.lines_for(self._prefix())
         if self.must_encrypt or any(not line.endswith(PLAIN) for line in known):
-            raise ConnectionFailed(NO_LONGER_ENCRYPTED_TEXT)
+            raise ConnectionFailed(_(NO_LONGER_ENCRYPTED_TEXT))
         line = self._prefix() + PLAIN
         if line not in known:
-            raise UnknownServer(CONNECTION_KIND, "not encrypted", line, NOT_ENCRYPTED_TEXT)
+            raise UnknownServer(CONNECTION_KIND, "not encrypted", line, _(NOT_ENCRYPTED_TEXT))
         self.encrypted = False
         return self._new_session(_LoggedFtp(timeout=SECONDS))
 
@@ -394,9 +395,9 @@ class FtpConnection(RemoteConnection):
             session.voidcmd("TYPE I")
             self._binary = True
         except ftplib.error_perm as error:
-            raise LoginRefused(LOGIN_TEXT) from error
+            raise LoginRefused(_(LOGIN_TEXT)) from error
         except ftplib.error_temp as error:
-            raise NoMoreLogins(NO_MORE_LOGINS_TEXT) from error
+            raise NoMoreLogins(_(NO_MORE_LOGINS_TEXT)) from error
         except FTP_ERRORS as error:
             raise self._login_ended(error) from error
         try:
@@ -410,23 +411,23 @@ class FtpConnection(RemoteConnection):
 
     def _login_ended(self, error: BaseException) -> ConnectionFailed:
         """A login that ended: a server that never greeted could not be reached; one that did is told as it is known (D-111, OR-23)."""
-        said = self._why_it_ended(error) if self._greeted else NOT_REACHED_TEXT
+        said = self._why_it_ended(error) if self._greeted else _(NOT_REACHED_TEXT)
         self.log.note(f"{said} ({type(error).__name__}: {error})")
         return ConnectionFailed(said)
 
     @staticmethod
     def _why_it_ended(error: BaseException) -> str:
         if isinstance(error, TimeoutError):
-            return STOPPED_TEXT
+            return _(STOPPED_TEXT)
         if isinstance(error, ssl.SSLError):
-            return TLS_FAILED_TEXT.format(said=shortened(error.reason or str(error)))
+            return _(TLS_FAILED_TEXT).format(said=shortened(error.reason or str(error)))
         if isinstance(error, (EOFError, ConnectionError)):
-            return CLOSED_TEXT
+            return _(CLOSED_TEXT)
         if isinstance(error, (ftplib.Error, ValueError)):
-            return UNEXPECTED_TEXT.format(said=shortened(str(error).strip() or type(error).__name__))
+            return _(UNEXPECTED_TEXT).format(said=shortened(str(error).strip() or type(error).__name__))
         if isinstance(error, OSError):
-            return CLOSED_SAID_TEXT.format(said=shortened(error.strerror or str(error)))
-        return CLOSED_TEXT
+            return _(CLOSED_SAID_TEXT).format(said=shortened(error.strerror or str(error)))
+        return _(CLOSED_TEXT)
 
     def _abilities(self, session: ftplib.FTP) -> Capabilities:
         """What this server offers for a transfer, as it says itself: nothing is assumed (D-016). A refusal of a question means no."""
@@ -489,7 +490,7 @@ class FtpConnection(RemoteConnection):
                 raise  # the next call tries again
             except ChronoFtpError as error:
                 self._afresh = False
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             self._afresh = False
         if self._ftp is None:
             raise RemoteActionFailed(_("The connection is closed."))
@@ -502,9 +503,9 @@ class FtpConnection(RemoteConnection):
         try:
             self._session().voidcmd("NOOP")
         except NoMoreLogins as error:
-            raise ConnectionLost(LOST_TEXT) from error  # (a check says only whether it is there)
+            raise ConnectionLost(_(LOST_TEXT)) from error  # (a check says only whether it is there)
         except FTP_ERRORS as error:
-            raise ConnectionLost(LOST_TEXT) from error
+            raise ConnectionLost(_(LOST_TEXT)) from error
         finally:
             self._lock.release()
 
@@ -514,7 +515,7 @@ class FtpConnection(RemoteConnection):
             try:
                 return self._session().pwd()
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS as error:
                 raise RemoteActionFailed(_("The server did not answer.")) from error
 
@@ -532,12 +533,12 @@ class FtpConnection(RemoteConnection):
                 found = list(session.mlsd(path))
             except ssl.SSLError as error:
                 self._drop()  # another certificate on the data connection: nothing on this connection can be trusted
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except ftplib.error_perm as error:
                 text = str(error)
-                raise RemoteActionFailed(NO_LISTING_TEXT if text.startswith("500") or text.startswith("502") else text) from error
+                raise RemoteActionFailed(_(NO_LISTING_TEXT) if text.startswith("500") or text.startswith("502") else text) from error
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS as error:
                 raise RemoteActionFailed(_("The server did not answer.")) from error
         entries = [entry for name, facts in found if (entry := entry_from(name, facts)) is not None]
@@ -552,7 +553,7 @@ class FtpConnection(RemoteConnection):
                 for method, argument in commands:
                     getattr(session, method)(argument)
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS as error:
                 raise RemoteActionFailed(_refusal(error, _("The server refused this action."))) from error
 
@@ -562,7 +563,7 @@ class FtpConnection(RemoteConnection):
             try:
                 self._session().rename(old, new)
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS as error:
                 raise RemoteActionFailed(_refusal(error, _("The server refused this action."))) from error
         moved = self._kept(old)
@@ -634,9 +635,9 @@ class FtpConnection(RemoteConnection):
         """SITE CPFR names the original and SITE CPTO the copy; the server copies it itself, nothing travels through this computer. RNFR
         asks right before whether the name is taken, as a copy never replaces anything."""
         if not self.capabilities.server_copy:
-            raise RemoteActionFailed(NO_COPY_TEXT)
+            raise RemoteActionFailed(_(NO_COPY_TEXT))
         if self._exists(target):
-            raise NameTaken(NAME_TAKEN_TEXT)
+            raise NameTaken(_(NAME_TAKEN_TEXT))
         try:
             self._do(("sendcmd", f"SITE CPFR {source}"), ("voidcmd", f"SITE CPTO {target}"))
         except RemoteActionFailed as error:
@@ -649,7 +650,7 @@ class FtpConnection(RemoteConnection):
             if self._exists(target):
                 self._do(("delete", target))
         except RemoteActionFailed as problem:
-            text = f"{error} {HALF_COPY_LEFT_TEXT.format(path=target)}"
+            text = f"{error} {_(HALF_COPY_LEFT_TEXT).format(path=target)}"
             raise (ConnectionLost(text) if isinstance(problem, ConnectionLost) or isinstance(error, ConnectionLost) else RemoteActionFailed(text)) from error
 
     @override
@@ -657,7 +658,7 @@ class FtpConnection(RemoteConnection):
         try:
             moment = time.strftime("%Y%m%d%H%M%S", time.gmtime(modified))
         except (OverflowError, OSError, ValueError) as error:
-            raise RemoteActionFailed(NO_TIME_TEXT) from error  # a date from input that no clock can hold (OR-15)
+            raise RemoteActionFailed(_(NO_TIME_TEXT)) from error  # a date from input that no clock can hold (OR-15)
         self._do(("voidcmd", f"MFMT {moment} {path}"))
 
     @override
@@ -668,11 +669,11 @@ class FtpConnection(RemoteConnection):
                 self._binary_mode()  # many servers tell a size only in binary mode, and a listing leaves ASCII on
                 size = self._session().size(path)
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except (ftplib.error_perm, ftplib.error_reply, ValueError):
                 size = None  # refused, or a reply that is no number ("213 abc"): the size is unknown here, the listing tells it
             except FTP_ERRORS as error:
-                raise RemoteActionFailed(_refusal(error, GONE_TEXT)) from error
+                raise RemoteActionFailed(_refusal(error, _(GONE_TEXT))) from error
         if not isinstance(size, int) or size < 0:
             return super().file_size(path)  # no size, or one no file can have: unknown here
         return size
@@ -701,7 +702,7 @@ class FtpConnection(RemoteConnection):
                 size = self._session().size(path)
                 reply = self._session().sendcmd(f"MDTM {path}")
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS:
                 return None
         moment = _time_of(reply[4:].strip()) if reply.startswith("213") else None
@@ -718,14 +719,14 @@ class FtpConnection(RemoteConnection):
                     reply = self._session().sendcmd(f"MLST {path}")
                     self._mlst = True
                 except LOST_ERRORS as error:
-                    raise ConnectionLost(LOST_TEXT) from error
+                    raise ConnectionLost(_(LOST_TEXT)) from error
                 except ftplib.error_perm as error:
                     if not str(error).startswith(("500", "502")):
                         self._mlst = True
                     elif self._mlst is None:
                         self._mlst = False  # the server does not know it: the listing tells it from now on
                 except FTP_ERRORS as error:
-                    raise RemoteActionFailed(_refusal(error, GONE_TEXT)) from error
+                    raise RemoteActionFailed(_refusal(error, _(GONE_TEXT))) from error
             if reply is None and self._mlst:
                 probed = self._probe(path)  # not there (no listing needed), or there but not to be read with MLST
                 if probed is None or probed.kind_known:
@@ -763,11 +764,11 @@ class FtpConnection(RemoteConnection):
             try:
                 self._session().sendcmd(f"RNFR {path}")
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except ftplib.error_perm:
                 return False
             except FTP_ERRORS as error:
-                raise RemoteActionFailed(_refusal(error, GONE_TEXT)) from error
+                raise RemoteActionFailed(_refusal(error, _(GONE_TEXT))) from error
         return True
 
     @override
@@ -783,16 +784,16 @@ class FtpConnection(RemoteConnection):
             try:
                 self._session().sendcmd(f"RNFR {path}")
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except ftplib.error_perm:
                 return None
             except FTP_ERRORS as error:
-                raise RemoteActionFailed(_refusal(error, GONE_TEXT)) from error
+                raise RemoteActionFailed(_refusal(error, _(GONE_TEXT))) from error
             try:
                 self._binary_mode()  # many servers tell a size only in binary mode
                 size = self._session().size(path)
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS:
                 size = None  # refused (a folder, or no SIZE here): nothing more can be learnt
         if isinstance(size, int) and size >= 0:
@@ -819,7 +820,7 @@ class FtpConnection(RemoteConnection):
         except ConnectionLost:
             raise
         except RemoteActionFailed as error:
-            raise RemoteActionFailed(NOT_EMPTY_TEXT) from error
+            raise RemoteActionFailed(_(NOT_EMPTY_TEXT)) from error
 
     @override
     def download(self, remote: str, local: str, progress: Progress, limit: Limit = 0, offset: int = 0, append: bool = False, exclusive: bool = False) -> None:
@@ -851,9 +852,9 @@ class FtpConnection(RemoteConnection):
         """An append can't be undone here (FTP can't cut a file back), so the overwrite question does not offer it over FTP. exclusive: FTP
         can't make a file only where nothing is, so the name is asked of the server right before (RNFR), as for a new file's name."""
         if exclusive and not offset and not append and self._exists(remote):
-            raise NameTaken(NAME_TAKEN_TEXT)
+            raise NameTaken(_(NAME_TAKEN_TEXT))
         if offset and not append and self.file_size(remote) != offset:
-            raise ContinuationRefused(PART_NOT_AS_LEFT_TEXT)  # REST would write after a gap, or into bytes that are not ours: from the start
+            raise ContinuationRefused(_(PART_NOT_AS_LEFT_TEXT))  # REST would write after a gap, or into bytes that are not ours: from the start
         def sent(block: bytes) -> None:
             progress(len(block))  # sent: the server holds what it got of it in order, so at most this
             for pause in limit_pauses(limit, len(block)):
@@ -880,18 +881,18 @@ class FtpConnection(RemoteConnection):
             transfer()
         except EOFError as error:
             self._start_afresh()
-            raise ConnectionLost(LOST_TEXT) from error  # the control connection closed
+            raise ConnectionLost(_(LOST_TEXT)) from error  # the control connection closed
         except ftplib.error_temp as error:
             reply = str(error).strip()
             if reply.startswith(("450", "452")):
-                raise RefusedForNow((NO_ROOM_TEXT if reply.startswith("452") else BUSY_TEXT).format(reply=reply)) from error
+                raise RefusedForNow((_(NO_ROOM_TEXT) if reply.startswith("452") else _(BUSY_TEXT)).format(reply=reply)) from error
             self._start_afresh()
             if reply.startswith("421"):
-                raise ConnectionLost(LOST_TEXT) from error
-            raise TransferInterrupted(INTERRUPTED_TEXT) from error  # the next call logs in again; where that fails, it says so
+                raise ConnectionLost(_(LOST_TEXT)) from error
+            raise TransferInterrupted(_(INTERRUPTED_TEXT)) from error  # the next call logs in again; where that fails, it says so
         except (ssl.SSLError, OSError) as error:  # a reset or a timeout of the data connection
             self._start_afresh()
-            raise TransferInterrupted(INTERRUPTED_TEXT) from error
+            raise TransferInterrupted(_(INTERRUPTED_TEXT)) from error
         except FTP_ERRORS as error:
             raise (ContinuationRefused if continued else RemoteActionFailed)(_refusal(error, _("The transfer did not finish."))) from error
         except BaseException:
@@ -941,7 +942,7 @@ class FtpConnection(RemoteConnection):
 
             self._data(fetch, True)
         if got != wanted:
-            raise RemoteActionFailed(SHORT_RANGE_TEXT)
+            raise RemoteActionFailed(_(SHORT_RANGE_TEXT))
 
     @override
     def read_file(self, path: str, most: int, keep_going: KeepGoing) -> bytes | None:
@@ -983,7 +984,7 @@ class FtpConnection(RemoteConnection):
                 return None
             self._data(fetch)
         if ended == "too large":
-            raise RemoteActionFailed(TOO_LARGE_TEXT.format(most=most))
+            raise RemoteActionFailed(_(TOO_LARGE_TEXT).format(most=most))
         return None if ended == "stopped" else b"".join(parts)
 
     @override
@@ -997,7 +998,7 @@ class FtpConnection(RemoteConnection):
                 except ftplib.Error:
                     system = ""  # a server may refuse to say
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS as error:
                 raise RemoteActionFailed(_refusal(error, _("The server did not answer."))) from error
             welcome = " ".join(line[4:].strip() for line in (session.welcome or "").splitlines() if line[4:].strip())
@@ -1026,7 +1027,7 @@ class FtpConnection(RemoteConnection):
         by_hash = algorithm in self._hashes
         command = "HASH" if by_hash else self._checksum_commands.get(algorithm, "")
         if not command:
-            raise RemoteActionFailed(NO_CHECKSUM_TEXT)
+            raise RemoteActionFailed(_(NO_CHECKSUM_TEXT))
         name = f'"{path}"' if " " in path else path
         with self._lock:
             session = self._session()
@@ -1065,7 +1066,7 @@ class FtpConnection(RemoteConnection):
                     self._afresh = True  # the next request logs in again
                     return None
                 if isinstance(error, LOST_ERRORS):
-                    raise ConnectionLost(LOST_TEXT) from error
+                    raise ConnectionLost(_(LOST_TEXT)) from error
                 raise RemoteActionFailed(_refusal(error, _("The server refused to compute this checksum."))) from error
             finally:
                 answered.set()
@@ -1090,7 +1091,7 @@ class FtpConnection(RemoteConnection):
             try:
                 reply = self._session().sendcmd(f"AVBL {path}")
             except LOST_ERRORS as error:
-                raise ConnectionLost(LOST_TEXT) from error
+                raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS:
                 return None  # refused for this folder
         found = AVBL_REPLY.fullmatch(reply.strip())
@@ -1110,5 +1111,5 @@ class FtpConnection(RemoteConnection):
         """FTP's rename replaces what has the name: right before it, RNFR asks whether something has it, which needs no listing. Something
         that takes it in that last moment is replaced all the same, a limit of FTP."""
         if self.name_taken(target):
-            raise NameTaken(NAME_TAKEN_TEXT)
+            raise NameTaken(_(NAME_TAKEN_TEXT))
         self.rename(temporary, target)

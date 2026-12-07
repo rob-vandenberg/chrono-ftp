@@ -19,12 +19,13 @@ from chrono_ftp.engine.rights import Rights
 from chrono_ftp.engine.sizes import Count
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.rightseditor import RightsEditor
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "propertiesdialog.py 0.0.60"
+__version__ = "propertiesdialog.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: The Size tab: total size, files and folders, calculated away from the window and stoppable; the Checksum tab: the algorithm,
 #          last chosen first, Calculate, the names with their checksums and Copy; both sides and several files (FE-02); review round 1:
@@ -37,34 +38,34 @@ __version__ = "propertiesdialog.py 0.0.60"
 #          shell and with unknown rights only a complete rights value is set, and the window says so; "give folders Run" is off at first
 #          and follows only the Read boxes switched on in this change; "inside" alone changes nothing
 
-WINDOW_TITLE: str = _("Properties")
-DIFFERS_TEXT: str = _("(differs)")
-UNKNOWN_TEXT: str = _("(unknown)")
+WINDOW_TITLE: str = N_("Properties")
+DIFFERS_TEXT: str = N_("(differs)")
+UNKNOWN_TEXT: str = N_("(unknown)")
 FILES_TEXT: Plural = Plural("{count} file", "{count} files")
 FOLDERS_TEXT: Plural = Plural("{count} folder", "{count} folders")
-INSIDE_TEXT: str = _("Also everything inside the selected folders")
-FOLDERS_X_TEXT: str = _("Give folders Run (open) where they get Read")
-FOLDERS_X_TIP: str = _("Folders inside get Run for owner, group or others where you switch Read on here, so they can still be opened; files are left without it.")
-WHOLE_RIGHTS_NOTE: str = _("The server did not tell the current rights, so they can only be set as a whole: every box, or a full octal number.")
-WHOLE_RIGHTS_TEXT: str = _("The server did not tell the rights of every selected file, and without a shell a box can't be changed alone: please set every box, or type a full octal number such as 644.")
-NOT_A_NAME_TEXT: str = _("{name} can't be a {what} name.")
-LINK_RIGHTS_TEXT: str = _("A link has no rights of its own: change those of the file it leads to.")
-GENERAL_TAB_TEXT: str = _("General")
-SIZE_TAB_TEXT: str = _("Size")
-CHECKSUM_TAB_TEXT: str = _("Checksum")
-CALCULATE_TEXT: str = _("Calculate")
-STOP_TEXT: str = _("Stop")
-COPY_TEXT: str = _("Copy")
-NOT_YET_TEXT: str = _("Not calculated yet")
-CALCULATING_TEXT: str = _("Calculating…")
-STOPPED_TEXT: str = _("Stopped: these are the numbers so far.")
-AT_LEAST_TEXT: str = _("Some folders could not be read in full, so these are the least the selection holds.")
-SIZE_NOTE_TEXT: str = _("The sizes of the files together; a link counts as a file and is never followed.")
-CHECKSUMS_DONE_TEXT: str = _("{done} of {count} files. Copy gives the lines as the *sum tools write them.")
-CHECKSUMS_SOME_FAILED_TEXT: str = _("{done} of {count} files; {failed} could not be done, each says why.")
-CHECKSUMS_STOPPED_TEXT: str = _("Stopped after {done} files.")
-CHECKSUMS_RUNNING_TEXT: str = _("Calculating… {done} files so far.")
-CHECKSUM_COLUMNS: tuple[str, str] = (_("Name"), _("Checksum"))
+INSIDE_TEXT: str = N_("Also everything inside the selected folders")
+FOLDERS_X_TEXT: str = N_("Give folders Run (open) where they get Read")
+FOLDERS_X_TIP: str = N_("Folders inside get Run for owner, group or others where you switch Read on here, so they can still be opened; files are left without it.")
+WHOLE_RIGHTS_NOTE: str = N_("The server did not tell the current rights, so they can only be set as a whole: every box, or a full octal number.")
+WHOLE_RIGHTS_TEXT: str = N_("The server did not tell the rights of every selected file, and without a shell a box can't be changed alone: please set every box, or type a full octal number such as 644.")
+NOT_A_NAME_TEXT: str = N_("{name} can't be a {what} name.")
+LINK_RIGHTS_TEXT: str = N_("A link has no rights of its own: change those of the file it leads to.")
+GENERAL_TAB_TEXT: str = N_("General")
+SIZE_TAB_TEXT: str = N_("Size")
+CHECKSUM_TAB_TEXT: str = N_("Checksum")
+CALCULATE_TEXT: str = N_("Calculate")
+STOP_TEXT: str = N_("Stop")
+COPY_TEXT: str = N_("Copy")
+NOT_YET_TEXT: str = N_("Not calculated yet")
+CALCULATING_TEXT: str = N_("Calculating…")
+STOPPED_TEXT: str = N_("Stopped: these are the numbers so far.")
+AT_LEAST_TEXT: str = N_("Some folders could not be read in full, so these are the least the selection holds.")
+SIZE_NOTE_TEXT: str = N_("The sizes of the files together; a link counts as a file and is never followed.")
+CHECKSUMS_DONE_TEXT: str = N_("{done} of {count} files. Copy gives the lines as the *sum tools write them.")
+CHECKSUMS_SOME_FAILED_TEXT: str = N_("{done} of {count} files; {failed} could not be done, each says why.")
+CHECKSUMS_STOPPED_TEXT: str = N_("Stopped after {done} files.")
+CHECKSUMS_RUNNING_TEXT: str = N_("Calculating… {done} files so far.")
+CHECKSUM_COLUMNS: tuple[str, str] = (N_("Name"), N_("Checksum"))
 Stop = Callable[[], None]  # stops a calculation that runs; harmless once it ended
 
 
@@ -111,16 +112,16 @@ class Change:
 
 def _when(moment: float | None) -> str:
     if moment is None:
-        return UNKNOWN_TEXT
+        return _(UNKNOWN_TEXT)
     try:
         return datetime.fromtimestamp(moment).strftime("%Y-%m-%d %H:%M:%S")
     except (OverflowError, OSError, ValueError):
-        return UNKNOWN_TEXT  # a date from the server is input (OR-15)
+        return _(UNKNOWN_TEXT)  # a date from the server is input (OR-15)
 
 
 def size_text(size: int | None) -> str:
     if size is None:
-        return UNKNOWN_TEXT
+        return _(UNKNOWN_TEXT)
     return f"{size:,} bytes".replace(",", " ")
 
 
@@ -142,14 +143,14 @@ class SizeTab(QWidget):
         self.calculator: Calculator = calculator
         self.total: Count = Count()
         self.stop: Stop | None = None  # the calculation that runs now
-        self.size_value = QLabel(NOT_YET_TEXT)
+        self.size_value = QLabel(_(NOT_YET_TEXT))
         self.files = QLabel("")
         self.folders = QLabel("")
         for label in (self.size_value, self.files, self.folders):
             label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.note = QLabel(SIZE_NOTE_TEXT)
+        self.note = QLabel(_(SIZE_NOTE_TEXT))
         self.note.setWordWrap(True)
-        self.calculate = QPushButton(CALCULATE_TEXT)
+        self.calculate = QPushButton(_(CALCULATE_TEXT))
         self.calculate.setAutoDefault(False)  # Enter in the window applies it, never a calculation
         form = QFormLayout()
         form.addRow(_("Size"), self.size_value)
@@ -170,11 +171,11 @@ class SizeTab(QWidget):
             self.stop()
             return
         self.total = Count()
-        self.size_value.setText(CALCULATING_TEXT)
+        self.size_value.setText(_(CALCULATING_TEXT))
         self.files.setText("")
         self.folders.setText("")
-        self.note.setText(SIZE_NOTE_TEXT)
-        self.calculate.setText(STOP_TEXT)
+        self.note.setText(_(SIZE_NOTE_TEXT))
+        self.calculate.setText(_(STOP_TEXT))
         self.stop = self.calculator.count(self._counted, self._done, self._failed)
 
     def _show(self) -> None:
@@ -188,16 +189,16 @@ class SizeTab(QWidget):
 
     def _ended(self) -> None:
         self.stop = None
-        self.calculate.setText(CALCULATE_TEXT)
+        self.calculate.setText(_(CALCULATE_TEXT))
 
     def _done(self, finished: bool) -> None:
         self._ended()
         self._show()
-        self.note.setText(STOPPED_TEXT if not finished else SIZE_NOTE_TEXT if self.total.complete else AT_LEAST_TEXT)
+        self.note.setText(_(STOPPED_TEXT) if not finished else _(SIZE_NOTE_TEXT) if self.total.complete else _(AT_LEAST_TEXT))
 
     def _failed(self, text: str) -> None:
         self._ended()
-        self.size_value.setText(UNKNOWN_TEXT)
+        self.size_value.setText(_(UNKNOWN_TEXT))
         self.note.setText(text)
 
     def end(self) -> None:
@@ -219,7 +220,7 @@ class ChecksumTab(QWidget):
         self.algorithm.addItems(list(calculator.algorithms))
         if calculator.algorithm in calculator.algorithms:
             self.algorithm.setCurrentText(calculator.algorithm)
-        self.calculate = QPushButton(CALCULATE_TEXT)
+        self.calculate = QPushButton(_(CALCULATE_TEXT))
         self.calculate.setAutoDefault(False)
         usable = bool(calculator.algorithms) and not calculator.checksum_why
         for widget in (self.algorithm, self.calculate):
@@ -228,14 +229,14 @@ class ChecksumTab(QWidget):
                 widget.setToolTip(calculator.checksum_why)
         self.rows = QTreeWidget()
         self.rows.setColumnCount(2)
-        self.rows.setHeaderLabels(list(CHECKSUM_COLUMNS))
+        self.rows.setHeaderLabels([_(column) for column in CHECKSUM_COLUMNS])
         self.rows.setRootIsDecorated(False)
         self.rows.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.rows.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
         self.rows.installEventFilter(self)
         self.status = QLabel(calculator.checksum_why)
         self.status.setWordWrap(True)
-        self.copy = QPushButton(COPY_TEXT)
+        self.copy = QPushButton(_(COPY_TEXT))
         self.copy.setAutoDefault(False)
         self.copy.setEnabled(False)
         top = QHBoxLayout()
@@ -268,8 +269,8 @@ class ChecksumTab(QWidget):
         self.done_count = self.failed_count = 0
         self.note = ""
         self.copy.setEnabled(False)
-        self.status.setText(CALCULATING_TEXT)
-        self.calculate.setText(STOP_TEXT)
+        self.status.setText(_(CALCULATING_TEXT))
+        self.calculate.setText(_(STOP_TEXT))
         self.algorithm.setEnabled(False)
         self.calculator.chosen(algorithm)
         self.stop = self.calculator.checksums(algorithm, self._arrived, self._done, self._failed, self._told)
@@ -288,11 +289,11 @@ class ChecksumTab(QWidget):
             self.done_count += 1
             self.copy.setEnabled(True)
         self.rows.addTopLevelItem(item)
-        self.status.setText((self.note + " " if self.note else "") + CHECKSUMS_RUNNING_TEXT.format(done=self.done_count + self.failed_count))
+        self.status.setText((self.note + " " if self.note else "") + _(CHECKSUMS_RUNNING_TEXT).format(done=self.done_count + self.failed_count))
 
     def _ended(self) -> None:
         self.stop = None
-        self.calculate.setText(CALCULATE_TEXT)
+        self.calculate.setText(_(CALCULATE_TEXT))
         self.algorithm.setEnabled(True)
         self.rows.resizeColumnToContents(0)
 
@@ -300,11 +301,11 @@ class ChecksumTab(QWidget):
         self._ended()
         count = self.done_count + self.failed_count
         if not finished:
-            self.status.setText(CHECKSUMS_STOPPED_TEXT.format(done=count))
+            self.status.setText(_(CHECKSUMS_STOPPED_TEXT).format(done=count))
         elif self.failed_count:
-            self.status.setText(CHECKSUMS_SOME_FAILED_TEXT.format(done=self.done_count, count=count, failed=self.failed_count))
+            self.status.setText(_(CHECKSUMS_SOME_FAILED_TEXT).format(done=self.done_count, count=count, failed=self.failed_count))
         else:
-            self.status.setText(CHECKSUMS_DONE_TEXT.format(done=self.done_count, count=count))
+            self.status.setText(_(CHECKSUMS_DONE_TEXT).format(done=self.done_count, count=count))
 
     def _failed(self, text: str) -> None:
         self._ended()
@@ -334,7 +335,7 @@ class ChecksumTab(QWidget):
 class PropertiesDialog(QDialog):
     def __init__(self, summary: Summary, location: str, abilities: Abilities, parent: QWidget | None = None, calculator: Calculator | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(WINDOW_TITLE)
+        self.setWindowTitle(_(WINDOW_TITLE))
         self.summary: Summary = summary
         self.abilities: Abilities = abilities
         form = QFormLayout()
@@ -344,9 +345,9 @@ class PropertiesDialog(QDialog):
         form.addRow(_("Kind"), plain_label(summary.kind))
         if summary.files:
             form.addRow(_("Size"), plain_label(size_text(summary.size) + (_(" (the files, without what is in the folders)") if summary.folders else "")))
-        form.addRow(_("Modified"), plain_label(DIFFERS_TEXT if summary.modified_differs else _when(summary.modified)))
+        form.addRow(_("Modified"), plain_label(_(DIFFERS_TEXT) if summary.modified_differs else _when(summary.modified)))
         if summary.links:
-            form.addRow(_("Link target"), plain_label(DIFFERS_TEXT if summary.link_target is None else shown_name(summary.link_target)))
+            form.addRow(_("Link target"), plain_label(_(DIFFERS_TEXT) if summary.link_target is None else shown_name(summary.link_target)))
         self.owner = self._names_field(summary.owner, abilities.owners, abilities.owner, abilities.owner_why)
         self.group = self._names_field(summary.group, abilities.groups, abilities.group, abilities.group_why)
         form.addRow(_("Owner"), self.owner)
@@ -356,13 +357,13 @@ class PropertiesDialog(QDialog):
         if not abilities.rights:
             self.rights.setToolTip(abilities.rights_why)
         form.addRow(_("Rights"), self.rights)
-        self.whole_note = QLabel(WHOLE_RIGHTS_NOTE)  # said before OK, not after it
+        self.whole_note = QLabel(_(WHOLE_RIGHTS_NOTE))  # said before OK, not after it
         self.whole_note.setWordWrap(True)
         self.whole_note.setVisible(abilities.whole_rights and abilities.rights)
         form.addRow("", self.whole_note)
-        self.inside = QCheckBox(INSIDE_TEXT)
-        self.folders_x = QCheckBox(FOLDERS_X_TEXT)
-        self.folders_x.setToolTip(FOLDERS_X_TIP)
+        self.inside = QCheckBox(_(INSIDE_TEXT))
+        self.folders_x = QCheckBox(_(FOLDERS_X_TEXT))
+        self.folders_x.setToolTip(_(FOLDERS_X_TIP))
         self.folders_x.setChecked(False)  # off: a private folder never gains Run for others by a tick on "inside"
         if summary.folders:
             self.inside.setEnabled(abilities.inside)
@@ -380,14 +381,14 @@ class PropertiesDialog(QDialog):
         self.tabs = QTabWidget()
         general = QWidget()
         general.setLayout(form)
-        self.tabs.addTab(general, GENERAL_TAB_TEXT)
+        self.tabs.addTab(general, _(GENERAL_TAB_TEXT))
         self.size_tab: SizeTab | None = None
         self.checksum_tab: ChecksumTab | None = None
         if calculator is not None:
             self.size_tab = SizeTab(calculator)
             self.checksum_tab = ChecksumTab(calculator)
-            self.tabs.addTab(self.size_tab, SIZE_TAB_TEXT)
-            self.tabs.addTab(self.checksum_tab, CHECKSUM_TAB_TEXT)
+            self.tabs.addTab(self.size_tab, _(SIZE_TAB_TEXT))
+            self.tabs.addTab(self.checksum_tab, _(CHECKSUM_TAB_TEXT))
         layout = QVBoxLayout(self)
         layout.addWidget(self.tabs)
         layout.addWidget(self.problem)
@@ -409,7 +410,7 @@ class PropertiesDialog(QDialog):
         field.setCurrentText("" if now is None else shown_name(now))
         line = field.lineEdit()
         if line is not None:
-            line.setPlaceholderText(DIFFERS_TEXT if now is None else "")
+            line.setPlaceholderText(_(DIFFERS_TEXT) if now is None else "")
         field.setEnabled(usable)
         if not usable:
             field.setToolTip(why)
@@ -428,7 +429,7 @@ class PropertiesDialog(QDialog):
         if not name:
             return ""
         if not properties.name_allowed(name) or "\ufffd" in name:
-            return NOT_A_NAME_TEXT.format(name=name, what=what)
+            return _(NOT_A_NAME_TEXT).format(name=name, what=what)
         return ""
 
     def _folder_readers(self) -> str:
@@ -451,7 +452,7 @@ class PropertiesDialog(QDialog):
         problem = self._name_problem(owner, self.abilities.owners, "user") or self._name_problem(group, self.abilities.groups, "group")
         touched = self._touched()
         if not problem and touched is not None and self.abilities.whole_rights and not rights.complete(self.rights.value()):
-            problem = WHOLE_RIGHTS_TEXT
+            problem = _(WHOLE_RIGHTS_TEXT)
         self.problem.setText(problem)
         self.problem.setVisible(bool(problem))
         self.folders_x.setEnabled(self.inside.isChecked() and self.rights.isEnabled())

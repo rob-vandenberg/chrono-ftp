@@ -12,12 +12,13 @@ from chrono_ftp.core.hashes import CHECKSUM_ALGORITHMS as CHECKSUM_ALGORITHMS
 from chrono_ftp.core.hashes import CHECKSUM_HEX_LENGTHS
 from chrono_ftp.core.logrules import DETAILED
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, LocalActionFailed, LocalReadFailed, LocalWriteFailed, NameTaken, RemoteActionFailed
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "base.py 0.0.60"
+__version__ = "base.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Its texts are marked for translation, and the kind of a new key is named in the person's own language (D-112)
 # v0.0.53: An unknown server carries every form of its fingerprint and the host it belongs to, and the kinds of identity a server can
 #          show stand here, so one place says what each is (FK-04, FK-08)
@@ -49,26 +50,26 @@ __version__ = "base.py 0.0.60"
 # v0.0.5: Initial: the common connection layer: panes, tabs and colours see only this (D-009)
 
 OLD_SUFFIX: str = ".chrono-ftp-old"
-NAME_TAKEN_TEXT: str = _("Something has taken this name meanwhile.")
-NO_RIGHTS_TEXT: str = _("This server can't set permissions.")
-NO_TIME_TEXT: str = _("This server can't set the date of a file.")
-GONE_TEXT: str = _("This file is no longer on the server.")
-NOT_EMPTY_TEXT: str = _("This folder is not empty, so it stays.")
-NO_CUT_TEXT: str = _("This server can't cut a file back to its earlier length.")
-SHORT_TEXT: str = _("The source ended earlier than its size said while it was being copied, so the copy was not put in place. Please transfer it once more.")
-NO_ROOM_TEXT: str = _("The server has no room for this file ({reply}). The other files go on; you can send this one again once there is room.")
-LOCAL_READ_TEXT: str = _("This computer could not read the file it was sending: {reason}.")
-LOCAL_WRITE_TEXT: str = _("This computer could not write what arrived: {reason}.")
-NO_SPLIT_TEXT: str = _("This connection sends a file in one piece.")
-NO_LINKS_TEXT: str = _("This server can't make links over this connection.")
-NO_HARD_LINKS_TEXT: str = _("This server makes symbolic links only.")
-NO_COPY_TEXT: str = _("This server can't copy a file on itself. You can download it and upload it under the new name instead.")
-HALF_COPY_LEFT_TEXT: str = _("The unfinished copy {path} could not be removed; you can delete it once the connection is back.")
-NO_ATOMIC_TEXT: str = _("This server can't replace a name in one step.")
-NO_PASSWORD_TEXT: str = _("The password can be changed only on an SFTP connection with a shell.")
-NO_READ_TEXT: str = _("This connection can't read a file into memory.")
-TOO_LARGE_TEXT: str = _("This file is larger than {most} bytes, so it was not read.")
-NO_CHECKSUM_TEXT: str = _("This server computes no checksums over this connection.")
+NAME_TAKEN_TEXT: str = N_("Something has taken this name meanwhile.")
+NO_RIGHTS_TEXT: str = N_("This server can't set permissions.")
+NO_TIME_TEXT: str = N_("This server can't set the date of a file.")
+GONE_TEXT: str = N_("This file is no longer on the server.")
+NOT_EMPTY_TEXT: str = N_("This folder is not empty, so it stays.")
+NO_CUT_TEXT: str = N_("This server can't cut a file back to its earlier length.")
+SHORT_TEXT: str = N_("The source ended earlier than its size said while it was being copied, so the copy was not put in place. Please transfer it once more.")
+NO_ROOM_TEXT: str = N_("The server has no room for this file ({reply}). The other files go on; you can send this one again once there is room.")
+LOCAL_READ_TEXT: str = N_("This computer could not read the file it was sending: {reason}.")
+LOCAL_WRITE_TEXT: str = N_("This computer could not write what arrived: {reason}.")
+NO_SPLIT_TEXT: str = N_("This connection sends a file in one piece.")
+NO_LINKS_TEXT: str = N_("This server can't make links over this connection.")
+NO_HARD_LINKS_TEXT: str = N_("This server makes symbolic links only.")
+NO_COPY_TEXT: str = N_("This server can't copy a file on itself. You can download it and upload it under the new name instead.")
+HALF_COPY_LEFT_TEXT: str = N_("The unfinished copy {path} could not be removed; you can delete it once the connection is back.")
+NO_ATOMIC_TEXT: str = N_("This server can't replace a name in one step.")
+NO_PASSWORD_TEXT: str = N_("The password can be changed only on an SFTP connection with a shell.")
+NO_READ_TEXT: str = N_("This connection can't read a file into memory.")
+TOO_LARGE_TEXT: str = N_("This file is larger than {most} bytes, so it was not read.")
+NO_CHECKSUM_TEXT: str = N_("This server computes no checksums over this connection.")
 FIND_PRINTF: str = "find-printf"  # the tool name of a find that prints the size of each file (GNU), detected with the tools (FE-02)
 KeepGoing = Callable[[], bool]  # asked before every block: False stops the work at once
 Progress = Callable[[int], None]  # bytes done since the last call; it may raise to stop the transfer
@@ -197,7 +198,7 @@ HOST_KEY_KIND: str = "host key"  # the key of the server a connection is for
 JUMP_HOST_KIND: str = "jump host key"  # the key of the server it goes through (FK-04)
 CERTIFICATE_KIND: str = "certificate"  # the certificate of an FTP server over TLS
 CONNECTION_KIND: str = "connection"  # an FTP connection that is not encrypted at all
-KIND_WORDS: dict[str, str] = {HOST_KEY_KIND: _("host key"), JUMP_HOST_KIND: _("jump host key"), CERTIFICATE_KIND: _("certificate"), CONNECTION_KIND: _("connection")}  # as the person reads them
+KIND_WORDS: dict[str, str] = {HOST_KEY_KIND: N_("host key"), JUMP_HOST_KIND: N_("jump host key"), CERTIFICATE_KIND: N_("certificate"), CONNECTION_KIND: N_("connection")}  # as the person reads them
 HOST_KEY_KINDS: frozenset[str] = frozenset({HOST_KEY_KIND, JUMP_HOST_KIND})  # the kinds that are written among the known hosts (FK-04)
 
 
@@ -205,7 +206,7 @@ class UnknownServer(ChronoFtpError):
     """The server's identity is not known yet: the person decides (OR-19). It holds what to show and what to remember."""
 
     def __init__(self, kind: str, fingerprint: str, to_remember: str, text: str = "", fingerprints: Sequence[tuple[str, str]] = (), where: str = "") -> None:
-        super().__init__(text or _("This server's {kind} is new to Chrono FTP.").format(kind=KIND_WORDS.get(kind, kind)))
+        super().__init__(text or _("This server's {kind} is new to Chrono FTP.").format(kind=_(KIND_WORDS[kind]) if kind in KIND_WORDS else kind))
         self.kind: str = kind
         self.where: str = where  # the host this key belongs to, as the person reads it: not always the server of the connection (FK-04)
         self.fingerprint: str = fingerprint
@@ -222,13 +223,13 @@ class LocalFile:
         try:
             self.file: BinaryIO = cast(BinaryIO, Path(path).open(mode))
         except FileExistsError as error:
-            raise NameTaken(NAME_TAKEN_TEXT) from error  # made only where nothing was (mode x): something has that name now
+            raise NameTaken(_(NAME_TAKEN_TEXT)) from error  # made only where nothing was (mode x): something has that name now
         except OSError as error:
             raise self._problem(error) from error
 
     def _problem(self, error: OSError) -> LocalActionFailed:
         reason = error.strerror or str(error)
-        return LocalWriteFailed(LOCAL_WRITE_TEXT.format(reason=reason)) if self.writing else LocalReadFailed(LOCAL_READ_TEXT.format(reason=reason))
+        return LocalWriteFailed(_(LOCAL_WRITE_TEXT).format(reason=reason)) if self.writing else LocalReadFailed(_(LOCAL_READ_TEXT).format(reason=reason))
 
     def read(self, size: int = -1, /) -> bytes:
         try:
@@ -396,11 +397,11 @@ class RemoteConnection(ABC):
 
     def set_rights(self, path: str, mode: str) -> None:
         """The rights the person chose (FB-06); a refusal is raised, so the person's choice to ignore it decides."""
-        raise RemoteActionFailed(NO_RIGHTS_TEXT)
+        raise RemoteActionFailed(_(NO_RIGHTS_TEXT))
 
     def set_time(self, path: str, modified: float) -> None:
         """The date of a file or folder (FB-05); a refusal is raised."""
-        raise RemoteActionFailed(NO_TIME_TEXT)
+        raise RemoteActionFailed(_(NO_TIME_TEXT))
 
     def file_size(self, path: str) -> int | None:
         """The size of a file as the server has it now; None when the server can't tell it, also when its folder can't be read."""
@@ -411,7 +412,7 @@ class RemoteConnection(ABC):
         except RemoteActionFailed:
             return None
         if found is None or found.is_folder:
-            raise RemoteActionFailed(GONE_TEXT)
+            raise RemoteActionFailed(_(GONE_TEXT))
         return found.size if found.size_known else None
 
     def name_taken(self, path: str) -> bool:
@@ -446,11 +447,11 @@ class RemoteConnection(ABC):
 
     def cut(self, path: str, length: int) -> None:
         """The file is cut back to length; only where capabilities.cut says the server can."""
-        raise RemoteActionFailed(NO_CUT_TEXT)
+        raise RemoteActionFailed(_(NO_CUT_TEXT))
 
     def remove_empty_folder(self, path: str) -> None:
         """Only an empty folder: one that still holds something is refused, never emptied (FB-08)."""
-        raise RemoteActionFailed(NOT_EMPTY_TEXT)
+        raise RemoteActionFailed(_(NOT_EMPTY_TEXT))
 
     def swap_in(self, temporary: str, target: str, old: RemoteEntry, kept: str = "") -> Swapped:
         """A finished temporary file takes the place of the target. The old file is only moved aside, to kept (a free name the caller
@@ -481,7 +482,7 @@ class RemoteConnection(ABC):
         server's rename would replace it, so the name is looked up right before; something that takes it in that last moment is
         replaced all the same, a limit only a server that refuses to rename onto a name can close."""
         if self.details(target) is not None:
-            raise NameTaken(NAME_TAKEN_TEXT)
+            raise NameTaken(_(NAME_TAKEN_TEXT))
         self.rename(temporary, target)
 
     def for_a_transfer(self) -> "RemoteConnection":
@@ -495,49 +496,49 @@ class RemoteConnection(ABC):
     def another_login(self) -> "RemoteConnection":
         """A login of its own, with what this one logged in with, for one range of a split file. Raises ConnectionFailed (NoMoreLogins
         where the server takes no more at the moment)."""
-        raise RemoteActionFailed(NO_SPLIT_TEXT)
+        raise RemoteActionFailed(_(NO_SPLIT_TEXT))
 
     def download_range(self, remote: str, local: str, start: int, end: int, progress: Progress, limit: Limit = 0) -> None:
         """The bytes [start, end) of the server's file written at the same place in the file here, which exists already; nothing else of
         it is touched. progress is called only for bytes written in order from start."""
-        raise RemoteActionFailed(NO_SPLIT_TEXT)
+        raise RemoteActionFailed(_(NO_SPLIT_TEXT))
 
     def upload_range(self, local: str, remote: str, start: int, end: int, progress: Progress, limit: Limit = 0) -> None:
         """The bytes [start, end) of the file here written at the same place in the server's file, which exists already; as download_range."""
-        raise RemoteActionFailed(NO_SPLIT_TEXT)
+        raise RemoteActionFailed(_(NO_SPLIT_TEXT))
 
     def make_empty(self, remote: str) -> None:
         """An empty file made only where nothing is (NameTaken otherwise): the part a split upload writes its ranges into, and a new
         empty file (FM-07)."""
-        raise RemoteActionFailed(NO_SPLIT_TEXT)
+        raise RemoteActionFailed(_(NO_SPLIT_TEXT))
 
     def make_link(self, target: str, path: str, hard: bool = False) -> None:
         """A link at path that leads to target, only where nothing is: symbolic, or hard where capabilities.hardlinks says so (FM-05)."""
-        raise RemoteActionFailed(NO_LINKS_TEXT)
+        raise RemoteActionFailed(_(NO_LINKS_TEXT))
 
     def replace_atomically(self, source: str, target: str) -> None:
         """source takes the name of target in one step, replacing it; only where capabilities.atomic_rename says so."""
-        raise RemoteActionFailed(NO_ATOMIC_TEXT)
+        raise RemoteActionFailed(_(NO_ATOMIC_TEXT))
 
     def copy_file(self, source: str, target: str) -> None:
         """A copy of one file made by the server itself, only where nothing is (NameTaken otherwise); nothing travels through this
         computer (FM-06, D-027). Only where capabilities.server_copy says so."""
-        raise RemoteActionFailed(NO_COPY_TEXT)
+        raise RemoteActionFailed(_(NO_COPY_TEXT))
 
     def change_password(self, old: str, new: str) -> PasswordAnswer:
         """The password of this login changed on the server, by its own passwd (FM-10). Neither password is ever written anywhere."""
-        raise RemoteActionFailed(NO_PASSWORD_TEXT)
+        raise RemoteActionFailed(_(NO_PASSWORD_TEXT))
 
     def read_file(self, path: str, most: int, keep_going: KeepGoing) -> bytes | None:
         """A small file read into memory, never onto the disk (FQ-02): its bytes, or None when keep_going said stop before the end. A file
         larger than most bytes is refused (RemoteActionFailed) once that many have come, whatever the listing said of its size."""
-        raise RemoteActionFailed(NO_READ_TEXT)
+        raise RemoteActionFailed(_(NO_READ_TEXT))
 
     def checksum(self, path: str, algorithm: str, keep_going: KeepGoing = lambda: True) -> str | None:
         """The checksum of one file, computed by the server itself through the protocol, without a shell (FE-01), as lower-case hex;
         None when keep_going said stop before the server answered, which ends the request at once. Only for an algorithm in
         capabilities.checksums; a refusal, or an answer that is no checksum, is raised (RemoteActionFailed)."""
-        raise RemoteActionFailed(NO_CHECKSUM_TEXT)
+        raise RemoteActionFailed(_(NO_CHECKSUM_TEXT))
 
     def login_of_its_own(self) -> "RemoteConnection | None":
         """A login of its own for long requests (checksums), where this connection does one thing at a time, so the tab never waits for

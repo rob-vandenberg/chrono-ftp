@@ -5,6 +5,7 @@ from typing import override
 
 from PySide6.QtWidgets import QMessageBox
 
+from chrono_ftp.core.language import _
 from chrono_ftp.connections.base import RemoteConnection, RemoteEntry, shown_name
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost
 from chrono_ftp.transfers.queue import LINE, Owned, State, spared_partials, tidy
@@ -15,9 +16,10 @@ from chrono_ftp.ui.windowbase import WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowfolders.py 0.0.47"
+__version__ = "windowfolders.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.47: Reconnect of a tab opened from an address logs in to that address again, never to a connection that happens to carry the
 #          name that tab was given (FJ-11)
 # v0.0.45: A folder that arrived tells the tab bar, so a tab names the folder it is in (FI-01)
@@ -74,7 +76,7 @@ class FoldersPart(WindowBase):
         self.status.showMessage(text)
         if not isinstance(error, ChronoFtpError):
             raise error
-        QMessageBox.information(self, WINDOW_TITLE, box_text(f"{session.connection.name}: {text}"))
+        QMessageBox.information(self, _(WINDOW_TITLE), box_text(f"{session.connection.name}: {text}"))
 
     def check_connections(self) -> None:
         for session in self.sessions:

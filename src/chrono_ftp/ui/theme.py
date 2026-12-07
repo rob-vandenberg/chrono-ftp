@@ -1,16 +1,20 @@
-from typing import cast, override
+from typing import cast, overload, override
 
 from PySide6.QtCore import QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPalette, QPen
-from PySide6.QtWidgets import QApplication, QStyle, QStyleFactory, QStyleOption, QWidget
+from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPen
+from PySide6.QtWidgets import QApplication, QStyle, QStyleFactory, QStyleHintReturn, QStyleOption, QWidget
 
-from chrono_ftp.core import colours
+from chrono_ftp.core import colours, platforms
+from chrono_ftp.ui.icons import icon
+from chrono_ftp.ui.windowkinds import dress
 from chrono_ftp.ui.scaling import ScaledStyle, scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "theme.py 0.0.61"
+__version__ = "theme.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: On Linux the buttons of every button row and message box have the program's own Breeze icons in the colour of the text,
+#          as in Chrono Mail; the marks of message boxes too. Windows shows no icons on buttons, as Windows does itself (D-114)
 # v0.0.61: The program's style is drawn at the UI scaling, the menus' room too (D-113)
 # v0.0.51: The line round a tick box and a radio button is drawn in a colour of ours, so an empty box can be seen on the dark look too
 # v0.0.49: The look in use, dark or light, and the look the desktop asks for; the menu style is built each time a menu opens, so a
@@ -19,6 +23,33 @@ __version__ = "theme.py 0.0.61"
 # v0.0.29: Menus with a border, room around them and roomy items, as in Chrono Mail
 # v0.0.3: Initial: the neutral look of the program; nothing comes from the platform (OR-9)
 
+
+# The program's own icon for each standard icon of the buttons of dialog boxes and the marks of message boxes, as Chrono Mail has them
+# (D-114): the names a desktop icon theme would be asked for. Fusion asks no icon for the six after Open; they get the nearest Breeze one.
+STANDARD_ICONS: dict[QStyle.StandardPixmap, str] = {
+    QStyle.StandardPixmap.SP_DialogOkButton: "dialog-ok-apply",
+    QStyle.StandardPixmap.SP_DialogCancelButton: "dialog-cancel",
+    QStyle.StandardPixmap.SP_DialogSaveButton: "document-save",
+    QStyle.StandardPixmap.SP_DialogCloseButton: "window-close",
+    QStyle.StandardPixmap.SP_DialogApplyButton: "dialog-ok-apply",
+    QStyle.StandardPixmap.SP_DialogYesButton: "dialog-ok-apply",
+    QStyle.StandardPixmap.SP_DialogNoButton: "dialog-cancel",
+    QStyle.StandardPixmap.SP_DialogResetButton: "edit-clear",
+    QStyle.StandardPixmap.SP_DialogDiscardButton: "edit-delete",
+    QStyle.StandardPixmap.SP_DialogHelpButton: "help-contents",
+    QStyle.StandardPixmap.SP_DialogOpenButton: "folder-open",
+    QStyle.StandardPixmap.SP_DialogYesToAllButton: "dialog-ok-apply",
+    QStyle.StandardPixmap.SP_DialogNoToAllButton: "dialog-cancel",
+    QStyle.StandardPixmap.SP_DialogSaveAllButton: "document-save-all",
+    QStyle.StandardPixmap.SP_DialogAbortButton: "process-stop",
+    QStyle.StandardPixmap.SP_DialogRetryButton: "view-refresh",
+    QStyle.StandardPixmap.SP_DialogIgnoreButton: "go-next",
+    QStyle.StandardPixmap.SP_MessageBoxInformation: "dialog-information",
+    QStyle.StandardPixmap.SP_MessageBoxWarning: "dialog-warning",
+    QStyle.StandardPixmap.SP_MessageBoxCritical: "dialog-error",
+    QStyle.StandardPixmap.SP_MessageBoxQuestion: "dialog-question",
+}
+BUTTON_ICONS: bool = not platforms.WINDOWS  # Windows shows no icons on buttons (the owner, 7 December 2026)
 
 DESKTOP_LOOKS: dict[Qt.ColorScheme, str] = {Qt.ColorScheme.Light: colours.LIGHT, Qt.ColorScheme.Dark: colours.DARK}
 
@@ -49,6 +80,31 @@ class OwnTickBoxes(ScaledStyle):
     """The line round a tick box and a radio button, in a colour of ours (OR-9). Fusion works that line out from the window colour
     alone — measured: no other colour of the palette changes it — and it darkens the window, so on a dark window the line is all but
     the window itself and an empty box cannot be seen (OR-22). The style draws the box as before; we draw its line over it."""
+
+    @overload
+    def polish(self, app: QApplication, /) -> None: ...
+    @overload
+    def polish(self, widget: QWidget, /) -> None: ...
+    @overload
+    def polish(self, arg__1: Qt.GlobalColor | QColor | QPalette, /) -> None: ...
+    @override
+    def polish(self, target: QApplication | QWidget | Qt.GlobalColor | QColor | QPalette, /) -> None:
+        """Every window is met here once, before it first shows: sorted as a window or a dialog box, and scaled with the UI scaling
+        from then on (D-113, D-114)."""
+        super().polish(target)
+        if isinstance(target, QWidget):
+            dress(target)
+
+    @override
+    def styleHint(self, hint: QStyle.StyleHint, option: QStyleOption | None = None, widget: QWidget | None = None, returnData: QStyleHintReturn | None = None) -> int:  # noqa: N802, N803 - Qt's names
+        if hint == QStyle.StyleHint.SH_DialogButtonBox_ButtonsHaveIcons:
+            return 1 if BUTTON_ICONS else 0  # decided here, never by the desktop: the same on every Linux desktop
+        return super().styleHint(hint, option, widget, returnData)
+
+    @override
+    def standardIcon(self, standardIcon: QStyle.StandardPixmap, option: QStyleOption | None = None, widget: QWidget | None = None) -> QIcon:  # noqa: N802, N803 - Qt's names
+        name = STANDARD_ICONS.get(standardIcon) if BUTTON_ICONS else None
+        return icon(name) if name is not None else super().standardIcon(standardIcon, option, widget)
 
     @override
     def drawPrimitive(self, element: QStyle.PrimitiveElement, option: QStyleOption, painter: QPainter, widget: QWidget | None = None) -> None:

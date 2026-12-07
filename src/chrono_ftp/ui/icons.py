@@ -9,9 +9,10 @@ from PySide6.QtSvg import QSvgRenderer
 from chrono_ftp.core import colours
 
 # --- Version ------------------------------------------------------------
-__version__ = "icons.py 0.0.49"
+__version__ = "icons.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: The Breeze icons of the buttons of dialog boxes and the marks of message boxes, on Linux (D-114)
 # v0.0.49: An icon draws itself in the colour of the text of the moment, so a change of look leaves no icon behind in the old look;
 #          what is drawn is kept, so a toolbar draws from memory and not from the file (FQ-04)
 # v0.0.39: Thumbnails (view-preview) (FQ-02); also drawn at the small and large sizes of the toolbars (FQ-03)
@@ -80,6 +81,18 @@ ICON_NAMES: tuple[str, ...] = (
     "edit-link",
     "folder-open",
     "database-change-key",
+    # The buttons of dialog boxes and the marks of message boxes (STANDARD_ICONS), copied from Breeze as Chrono Mail has them
+    "dialog-ok-apply",
+    "dialog-cancel",
+    "document-save",
+    "document-save-all",
+    "window-close",
+    "edit-clear",
+    "help-contents",
+    "dialog-information",
+    "dialog-warning",
+    "dialog-error",
+    "dialog-question",
 )
 SIZES: tuple[int, ...] = (14, 18, 22, 24, 27, 33, 36, 44, 48, 72)  # the sizes in use, also of small and large toolbars, and sharp on a scaled screen
 _TEXT_COLOUR: re.Pattern[str] = re.compile(r"(\.ColorScheme-Text\s*\{\s*color:\s*)#[0-9a-fA-F]{3,6}")

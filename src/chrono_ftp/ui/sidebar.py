@@ -9,13 +9,14 @@ from chrono_ftp.engine.listing import history_shown
 from chrono_ftp.ui import icons
 from chrono_ftp.ui.menus import as_drop_down
 from chrono_ftp.ui.plaintext import plain_label
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "sidebar.py 0.0.61"
+__version__ = "sidebar.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.40: Back and Forward have a drop-down with the last folders, and the history can go several steps at once (FG-10); the status
@@ -29,24 +30,24 @@ __version__ = "sidebar.py 0.0.61"
 ICON_SIZE: int = 24
 ROW_GAP: int = 12  # between the walking buttons and the action buttons
 BUTTONS: tuple[tuple[str, str, str], ...] = (
-    ("back", _("Back"), "go-previous"),
-    ("forward", _("Forward"), "go-next"),
-    ("parent", _("Parent folder"), "go-parent-folder"),
-    ("root", _("Root folder"), "folder-root"),
-    ("home", _("Home folder"), "go-home"),
-    ("bookmarks", _("Bookmarks: add this folder, open a folder, organize"), "bookmarks"),
-    ("refresh", _("Refresh"), "view-refresh"),
-    ("filter", _("Filter"), "view-filter"),
-    ("thumbnails", _("Thumbnails: small pictures of image files"), "view-preview"),
+    ("back", N_("Back"), "go-previous"),
+    ("forward", N_("Forward"), "go-next"),
+    ("parent", N_("Parent folder"), "go-parent-folder"),
+    ("root", N_("Root folder"), "folder-root"),
+    ("home", N_("Home folder"), "go-home"),
+    ("bookmarks", N_("Bookmarks: add this folder, open a folder, organize"), "bookmarks"),
+    ("refresh", N_("Refresh"), "view-refresh"),
+    ("filter", N_("Filter"), "view-filter"),
+    ("thumbnails", N_("Thumbnails: small pictures of image files"), "view-preview"),
 )
 SWITCHES: tuple[str, ...] = ("thumbnails",)  # buttons that stay pressed while their view is on
 WALKS: tuple[str, ...] = ("back", "forward")  # buttons with a drop-down of the folders they lead to (FG-10)
-HIDDEN_TEXT: str = _("{count} hidden")
-HIDDEN_SHOWN_TEXT: str = _("{count} hidden, shown")
-HIDDEN_TIP: str = _("Hidden files, whose names start with a dot, are not shown. Click, or press Ctrl+Alt+H, to show them.")
-HIDDEN_SHOWN_TIP: str = _("Files whose names start with a dot are shown. Click, or press Ctrl+Alt+H, to hide them.")
-FILTERED_TEXT: str = _("{count} filtered")
-FILTERED_TIP: str = _("Only names like {mask} are shown. Click to change the filter.")
+HIDDEN_TEXT: str = N_("{count} hidden")
+HIDDEN_SHOWN_TEXT: str = N_("{count} hidden, shown")
+HIDDEN_TIP: str = N_("Hidden files, whose names start with a dot, are not shown. Click, or press Ctrl+Alt+H, to show them.")
+HIDDEN_SHOWN_TIP: str = N_("Files whose names start with a dot are shown. Click, or press Ctrl+Alt+H, to hide them.")
+FILTERED_TEXT: str = N_("{count} filtered")
+FILTERED_TIP: str = N_("Only names like {mask} are shown. Click to change the filter.")
 
 
 def _compact(bar: QToolBar) -> None:
@@ -100,8 +101,8 @@ class NavigationBar(QToolBar):
         self.history_of: Callable[[str], list[str]] | None = None  # the folders Back or Forward lead to, the nearest last
         self.walk_menus: dict[str, QMenu] = {}
         for name, text, icon_name in BUTTONS:
-            action = QAction(icons.icon(icon_name), text, self)
-            action.setToolTip(text)
+            action = QAction(icons.icon(icon_name), _(text), self)
+            action.setToolTip(_(text))
             action.setCheckable(name in SWITCHES)
             action.triggered.connect(lambda _checked=False, name=name: self.wanted.emit(name))
             if name in WALKS:
@@ -158,14 +159,14 @@ class SideStatus(QWidget):
 
     def show_counts(self, hidden: int, dotted: int, show_hidden: bool, filtered: int, mask: str) -> None:
         if show_hidden and dotted:
-            self.hidden_button.setText(HIDDEN_SHOWN_TEXT.format(count=dotted))
-            self.hidden_button.setToolTip(HIDDEN_SHOWN_TIP)
+            self.hidden_button.setText(_(HIDDEN_SHOWN_TEXT).format(count=dotted))
+            self.hidden_button.setToolTip(_(HIDDEN_SHOWN_TIP))
         elif hidden:
-            self.hidden_button.setText(HIDDEN_TEXT.format(count=hidden))
-            self.hidden_button.setToolTip(HIDDEN_TIP)
+            self.hidden_button.setText(_(HIDDEN_TEXT).format(count=hidden))
+            self.hidden_button.setToolTip(_(HIDDEN_TIP))
         self.hidden_button.setVisible(bool(dotted))
-        self.filtered_button.setText(FILTERED_TEXT.format(count=filtered))
-        self.filtered_button.setToolTip(FILTERED_TIP.format(mask=mask))
+        self.filtered_button.setText(_(FILTERED_TEXT).format(count=filtered))
+        self.filtered_button.setToolTip(_(FILTERED_TIP).format(mask=mask))
         self.filtered_button.setVisible(bool(mask) and filtered > 0)
 
 

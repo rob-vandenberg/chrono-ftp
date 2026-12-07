@@ -13,13 +13,14 @@ from chrono_ftp.engine.browsing import typed_remote_path
 from chrono_ftp.ui.sidebar import FolderHistory, NavigationBar, SideStatus, action_bar, button_row
 from chrono_ftp.ui.filelist import COLUMNS, FROM_LOCAL, FROM_OUTSIDE, FROM_REMOTE, FileList, status_text
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "remoteside.py 0.0.61"
+__version__ = "remoteside.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.49: The right side takes the program's palette of the moment, so a change of look reaches every colour it does not set itself (FQ-04)
@@ -38,14 +39,14 @@ __version__ = "remoteside.py 0.0.61"
 # v0.0.5: The folder tree and file list of a live connection in its colour, loaded in the background (D-007, D-019)
 # v0.0.3: Initial: the right side, always a server: plain grey while there is no connection (OR-1, OR-3)
 
-NOT_CONNECTED_TEXT: str = _("Not connected")
+NOT_CONNECTED_TEXT: str = N_("Not connected")
 TREE_WIDTH: int = 180
 LIST_WIDTH: int = 420
 PATH_ROLE: int = Qt.ItemDataRole.UserRole + 1
 LOADED_ROLE: int = Qt.ItemDataRole.UserRole + 2
 ROOT_FOLDER: str = "/"
-DROPPED_TEXT: str = _("The connection was lost. Reconnect first to open a folder here.")
-PATH_HINT: str = _("Click a folder to open it; click the empty part, or press Ctrl+L, to type a path.")
+DROPPED_TEXT: str = N_("The connection was lost. Reconnect first to open a folder here.")
+PATH_HINT: str = N_("Click a folder to open it; click the empty part, or press Ctrl+L, to type a path.")
 
 
 @dataclass(frozen=True)
@@ -136,7 +137,7 @@ class RemoteSide(QWidget):
         self.path_bar.folder_chosen.connect(self._part_chosen)
         self.navigation.show_state(self.history, False, False)
         self.set_login("")
-        self.path_bar.show_path("", [], NOT_CONNECTED_TEXT, NOT_CONNECTED_TEXT)
+        self.path_bar.show_path("", [], _(NOT_CONNECTED_TEXT), _(NOT_CONNECTED_TEXT))
         self.path_bar.typing_allowed = False  # nowhere to go until a connection is live
 
     def set_tree_place(self, place: str) -> None:
@@ -202,11 +203,11 @@ class RemoteSide(QWidget):
         if not live:
             self.path_bar.stop_typing()
             if self.folder:
-                self.path_bar.setToolTip(DROPPED_TEXT)
+                self.path_bar.setToolTip(_(DROPPED_TEXT))
 
     def set_login(self, login: str) -> None:
         """user@host of the connection shown, in the hover text of the path; empty while not connected."""
-        self.path_bar.setToolTip(f"{login}\n{PATH_HINT}" if login else NOT_CONNECTED_TEXT)
+        self.path_bar.setToolTip(f"{login}\n{_(PATH_HINT)}" if login else _(NOT_CONNECTED_TEXT))
 
     def _show_count(self) -> None:
         view = self.file_list
@@ -235,7 +236,7 @@ class RemoteSide(QWidget):
         self.home_folder = ""
         self.navigation.show_state(self.history, False, False)
         self.path_bar.stop_typing()
-        self.path_bar.show_path("", [], NOT_CONNECTED_TEXT, NOT_CONNECTED_TEXT)
+        self.path_bar.show_path("", [], _(NOT_CONNECTED_TEXT), _(NOT_CONNECTED_TEXT))
         self.path_bar.typing_allowed = False
         self.tree_model.removeRows(0, self.tree_model.rowCount())
         self.file_list.show_entries([], False, False)

@@ -13,21 +13,24 @@ The row height gives every list and tree of the program the same extra room per 
 
 from collections.abc import Callable
 from types import TracebackType
-from typing import cast, overload, override
+from typing import cast, override
 
 from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette, QTransform
+from PySide6.QtGui import QColor, QFont, QFontInfo, QFontMetrics, QPainter, QPalette, QTransform
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QDialog, QLayout, QProxyStyle, QSizePolicy, QStyle, QStyleOption, QStyleOptionButton, QStyleOptionComboBox,
+    QAbstractItemView, QApplication, QLayout, QProxyStyle, QSizePolicy, QStyle, QStyleOption, QStyleOptionButton, QStyleOptionComboBox,
     QStyleOptionComplex, QStyleOptionTab, QStyleOptionToolButton, QTableView, QToolBar, QToolButton, QWidget,
 )
 
 from chrono_ftp.config.settings import COMPACT, LARGEST_SCALE, NORMAL_ROWS, ROOMY, SCALE_STEP, SMALLEST_SCALE, STANDARD_SCALE
+from chrono_ftp.ui.exactfont import exact_font, exact_pixel_size, forget_unused_exact_fonts, mono_font, plain_font, start_new_exact_fonts
 
 # --- Version ------------------------------------------------------------
-__version__ = "scaling.py 0.0.61"
+__version__ = "scaling.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Text grows exactly with every 5 % step: the program's own fonts at every size, as Chrono Rename's exact_font (D-114).
+#          windows are met in theme.OwnTickBoxes.polish, which sorts them from dialog boxes (D-114)
 # v0.0.63: Every window but the main window is scaled with the UI scaling, up and down, from the size it has at 100 %, as Chrono
 #          Rename's WindowSize does; before, an open window only grew where its contents forced it, and never shrank back
 # v0.0.61: Initial release: the UI scaling of the whole program, 50 % to 200 %, and the row height of every list and tree (D-113)
@@ -147,13 +150,32 @@ def _font_at_full_size(application: QApplication) -> QFont:
 
 
 def font_at(font: QFont, by: float) -> QFont:
-    """The font so many times as large: in points with parts of them where the font is in points, else in whole pixels."""
-    sized = QFont(font)
-    if font.pointSizeF() > 0:
-        sized.setPointSizeF(font.pointSizeF() * by)
-    elif font.pixelSize() > 0:
-        sized.setPixelSize(max(1, round(font.pixelSize() * by)))
-    return sized
+    """The font so many times as large, exactly: the program's own fonts at every size, others in whole pixels (D-114)."""
+    return exact_font(font, exact_pixel_size(font) * by)
+
+
+def scaled_font(at_full_size: QFont) -> QFont:
+    """A font at 100 %, as large as the scale in use draws it, exactly (Chrono Rename's scaledFont, D-114)."""
+    if _state.percent == STANDARD_SCALE:
+        return plain_font(at_full_size)
+    return exact_font(at_full_size, QFontInfo(plain_font(at_full_size)).pixelSize() * factor())
+
+
+CLEANING_MILLISECONDS: int = 3000  # once the person is done with the slider, the copies of the font no size uses any more are let go
+
+
+class _Cleaning:
+    timer: QTimer | None = None
+
+
+def _clean_later(application: QApplication) -> None:
+    if _Cleaning.timer is None:
+        timer = QTimer(application)
+        timer.setSingleShot(True)
+        timer.setInterval(CLEANING_MILLISECONDS)
+        timer.timeout.connect(forget_unused_exact_fonts)
+        _Cleaning.timer = timer
+    _Cleaning.timer.start()
 
 
 def _tell_every_part(application: QApplication) -> None:
@@ -171,8 +193,10 @@ def set_scale(application: QApplication, percent: int) -> None:
     if valid == _state.percent:
         return
     _state.percent = valid
-    application.setFont(font_at(full_size, factor()) if valid != STANDARD_SCALE else QFont(full_size))
+    start_new_exact_fonts()
+    application.setFont(scaled_font(full_size))
     _tell_every_part(application)
+    _clean_later(application)
 
 
 def set_row_height(application: QApplication, name: str) -> None:
@@ -212,6 +236,16 @@ def scale_margins(part: QLayout | QWidget, left: int, top: int, right: int, bott
 def scale_spacing(layout: QLayout, spacing: int) -> None:
     """The room between the parts of a layout at 100 %, following the scale."""
     when_scaled(layout, lambda: layout.setSpacing(scaled(spacing) if spacing else 0))
+
+
+def scale_mono_font(part: QWidget) -> None:
+    """Noto Sans Mono at the size of the program's text, following the scale (D-114): the log, the licence."""
+    def apply() -> None:
+        application = QApplication.instance()
+        if isinstance(application, QApplication):
+            part.setFont(scaled_font(mono_font(_font_at_full_size(application))))
+
+    when_scaled(part, apply)
 
 
 def scale_icon_size(bar: QToolBar | QAbstractItemView | QToolButton, pixels: int) -> None:
@@ -261,10 +295,15 @@ class WindowSize(QObject):
         self.fitting = False
 
 
+def own_size(window: QWidget) -> WindowSize | None:
+    """The window's own WindowSize, never one of a window inside it."""
+    return window.findChild(WindowSize, "", Qt.FindChildOption.FindDirectChildrenOnly)
+
+
 def scale_window(window: QWidget) -> None:
     """Every window but the main window scales with the UI scaling (Chrono Vault's D-070): once, before it first shows. A size the window
     was given in code is its size at the scale in use; a window given none starts at the size its contents ask for."""
-    if window.findChild(WindowSize) is not None:
+    if own_size(window) is not None:
         return
     size = window.size() if window.testAttribute(Qt.WidgetAttribute.WA_Resized) else window.sizeHint()
     WindowSize(window, QSizeF(size) / factor())
@@ -414,19 +453,6 @@ def _toolbar_button(widget: QWidget | None) -> bool:
 class ScaledStyle(QProxyStyle):
     """The style underneath, asked as at 100 % and enlarged to the scale in use (D-113). It asks the scale each time, so a change shows
     at once. The row height is added to every row of a list here too, so every list and tree of the program gets it."""
-
-    @overload
-    def polish(self, app: QApplication, /) -> None: ...
-    @overload
-    def polish(self, widget: QWidget, /) -> None: ...
-    @overload
-    def polish(self, arg__1: Qt.GlobalColor | QColor | QPalette, /) -> None: ...
-    @override
-    def polish(self, target: QApplication | QWidget | Qt.GlobalColor | QColor | QPalette, /) -> None:
-        """Every dialog window is met here once, before it first shows: it scales with the UI scaling from then on."""
-        super().polish(target)
-        if isinstance(target, QDialog) and target.isWindow():
-            scale_window(target)
 
     @override
     def pixelMetric(self, metric: QStyle.PixelMetric, option: QStyleOption | None = None, widget: QWidget | None = None) -> int:

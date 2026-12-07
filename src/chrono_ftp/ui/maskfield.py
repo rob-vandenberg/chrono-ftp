@@ -4,14 +4,16 @@ fault the moment one is typed (FD-01, OR-15, OR-23)."""
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QComboBox, QCompleter, QLabel, QVBoxLayout, QWidget
 
+from chrono_ftp.core.language import _
 from chrono_ftp.core.masks import HELP_TEXT, LONGEST_MASK, MaskError, parse
 from chrono_ftp.ui.plaintext import plain_label
 from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "maskfield.py 0.0.61"
+__version__ = "maskfield.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.41: Initial: a mask with its history, the syntax as its hover text, and the fault of a mask said and selected (D-081); typing is
 #          never completed from the history
@@ -30,7 +32,7 @@ class MaskField(QWidget):
         self.combo.setCompleter(QCompleter(list[str](), self.combo))  # completes nothing: never a mask the person did not type; the history is only in the drop-down
         self.combo.addItems(list(history))
         self.combo.setCurrentIndex(-1)
-        self.combo.setToolTip(HELP_TEXT)
+        self.combo.setToolTip(_(HELP_TEXT))
         line = self.combo.lineEdit()
         if line is not None:
             line.setMaxLength(LONGEST_MASK)

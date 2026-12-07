@@ -18,12 +18,13 @@ import re
 import time
 from dataclasses import dataclass
 from functools import lru_cache
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, Later
 
 # --- Version ------------------------------------------------------------
-__version__ = "masks.py 0.0.60"
+__version__ = "masks.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: The one mask engine (FD-01): include and exclude divided by |, folder patterns, patterns with a path, size and date conditions
 #          with absolute and relative dates; a fault gives a calm message that points at it; matches keeps the meaning it had for the
@@ -44,17 +45,17 @@ DATE_PATTERN: re.Pattern[str] = re.compile(r"([0-9]{4})-([0-9]{1,2})-([0-9]{1,2}
 RELATIVE_PATTERN: re.Pattern[str] = re.compile(r"([0-9]+)\s*([SNHDYsnhdy])([Ss]?)")
 SIZE_PATTERN: re.Pattern[str] = re.compile(r"([0-9]+)\s*([KMGTkmgt]?)")
 WORDS: dict[str, str] = {"today": "0DS", "yesterday": "1DS"}
-HELP_TEXT: str = (_("Patterns such as *.txt, separated by ; — a | divides what is included from what is left out (*.txt | old*) — a pattern "
+HELP_TEXT: str = (N_("Patterns such as *.txt, separated by ; — a | divides what is included from what is left out (*.txt | old*) — a pattern "
                   "ending in / is for folders (build/) — one with a / matches the path too (/var/log/*.log) — conditions for files: "
                   ">1M, <=100K, >2025-01-01, >7D (changed within 7 days), >=today. Case does not matter."))
-FAULT_TEXT: str = _("This mask can't be read at “{part}”: {why}")
-TOO_LONG_TEXT: str = _("This mask is longer than {count} characters.").format(count=LONGEST_MASK)
-SECOND_BAR_WHY: str = _("a mask has one | at most, between what is included and what is left out.")
-SIZE_WHY: str = _("a size is a whole number, perhaps followed by K, M, G or T, such as >1M.")
-DATE_WHY: str = _("a date is written as 2025-01-31 or 2025-01-31 14:30, or as a time ago such as 7D (S, N, H, D or Y).")
-NOTHING_WHY: str = _("a condition needs a size or a date after it, such as >1M or >2025-01-31.")
-TWICE_WHY: str = _("this condition is given twice for the same pattern.")
-FOLDER_CONDITION_WHY: str = _("sizes and dates are conditions of files, not of a folder (a pattern ending in /).")
+FAULT_TEXT: str = N_("This mask can't be read at “{part}”: {why}")
+TOO_LONG_TEXT: Later = Later(lambda: _("This mask is longer than {count} characters.").format(count=LONGEST_MASK))
+SECOND_BAR_WHY: str = N_("a mask has one | at most, between what is included and what is left out.")
+SIZE_WHY: str = N_("a size is a whole number, perhaps followed by K, M, G or T, such as >1M.")
+DATE_WHY: str = N_("a date is written as 2025-01-31 or 2025-01-31 14:30, or as a time ago such as 7D (S, N, H, D or Y).")
+NOTHING_WHY: str = N_("a condition needs a size or a date after it, such as >1M or >2025-01-31.")
+TWICE_WHY: str = N_("this condition is given twice for the same pattern.")
+FOLDER_CONDITION_WHY: str = N_("sizes and dates are conditions of files, not of a folder (a pattern ending in /).")
 
 
 class MaskError(ValueError):
@@ -140,7 +141,7 @@ def _condition(text: str) -> tuple[str, Bound]:
     inclusive = stripped.startswith("=")
     value = stripped[1:].strip() if inclusive else stripped
     if not value:
-        raise _Why(NOTHING_WHY)
+        raise _Why(_(NOTHING_WHY))
     plain = _number(value)
     if plain is not None:
         return "size", Bound(inclusive, size=plain)
@@ -152,14 +153,14 @@ def _condition(text: str) -> tuple[str, Bound]:
         number = _number(relative.group(1))
         unit = relative.group(2).upper()
         if number is None or (unit == YEAR_UNIT and number > MOST_YEARS):
-            raise _Why(DATE_WHY)
+            raise _Why(_(DATE_WHY))
         return "date", Bound(inclusive, ago=(number, unit, bool(relative.group(3))))
     sized = SIZE_PATTERN.fullmatch(value)
     if sized is not None:
         number = _number(sized.group(1))
         if number is not None and number * SIZE_UNITS.get(sized.group(2).upper(), 1) <= LARGEST_NUMBER:
             return "size", Bound(inclusive, size=number * SIZE_UNITS.get(sized.group(2).upper(), 1))
-    why = DATE_WHY if any(character in value for character in "-:") or value.casefold() in WORDS else SIZE_WHY
+    why = _(DATE_WHY) if any(character in value for character in "-:") or value.casefold() in WORDS else _(SIZE_WHY)
     raise _Why(why)
 
 
@@ -181,12 +182,12 @@ def _pattern(text: str, start: int, end: int) -> Pattern | None:
         try:
             kind, bound = _condition(value)
         except _Why as why:
-            raise MaskError(FAULT_TEXT.format(part=(mark + value).strip(), why=str(why)), place, value_end) from None
+            raise MaskError(_(FAULT_TEXT).format(part=(mark + value).strip(), why=str(why)), place, value_end) from None
         if for_folders:
-            raise MaskError(FAULT_TEXT.format(part=(mark + value).strip(), why=FOLDER_CONDITION_WHY), place, value_end)
+            raise MaskError(_(FAULT_TEXT).format(part=(mark + value).strip(), why=_(FOLDER_CONDITION_WHY)), place, value_end)
         slot = ("larger" if mark == ">" else "smaller") if kind == "size" else ("newer" if mark == ">" else "older")
         if slot in bounds:
-            raise MaskError(FAULT_TEXT.format(part=(mark + value).strip(), why=TWICE_WHY), place, value_end)
+            raise MaskError(_(FAULT_TEXT).format(part=(mark + value).strip(), why=_(TWICE_WHY)), place, value_end)
         bounds[slot] = bound
         place = value_end
     if not name and not folder and not bounds and not for_folders:
@@ -198,7 +199,7 @@ def _pattern(text: str, start: int, end: int) -> Pattern | None:
 def parse(text: str) -> Mask:
     """The mask a text stands for; raises MaskError, with a calm text and the place of the fault, where it can't be read."""
     if len(text) > LONGEST_MASK:
-        raise MaskError(TOO_LONG_TEXT, LONGEST_MASK, len(text))
+        raise MaskError(_(TOO_LONG_TEXT), LONGEST_MASK, len(text))
     include_files: list[Pattern] = []
     include_folders: list[Pattern] = []
     exclude_files: list[Pattern] = []
@@ -217,7 +218,7 @@ def parse(text: str) -> Mask:
                 (exclude_folders if pattern.for_folders else exclude_files).append(pattern)
         if character == EXCLUDE_MARK:
             if not including:
-                raise MaskError(FAULT_TEXT.format(part=EXCLUDE_MARK, why=SECOND_BAR_WHY), place, place + 1)
+                raise MaskError(_(FAULT_TEXT).format(part=EXCLUDE_MARK, why=_(SECOND_BAR_WHY)), place, place + 1)
             including = False
         start = place + 1
     return Mask(tuple(include_files), tuple(include_folders), tuple(exclude_files), tuple(exclude_folders))

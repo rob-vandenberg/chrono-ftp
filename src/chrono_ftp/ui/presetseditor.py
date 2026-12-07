@@ -11,26 +11,27 @@ from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, P
 from chrono_ftp.core.transferoptions import TransferOptions
 from chrono_ftp.ui.plaintext import box_text, plain_label
 from chrono_ftp.ui.transferoptionsform import TransferOptionsForm
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, Later
 
 # --- Version ------------------------------------------------------------
-__version__ = "presetseditor.py 0.0.60"
+__version__ = "presetseditor.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: Initial: the presets with their rules and options; New, Rename, Duplicate and Delete (D-084)
 
-INTRO_TEXT: str = _("A preset is a named set of transfer settings. The transfer window takes the first preset whose rules all fit the "
+INTRO_TEXT: Later = Later(lambda: _("A preset is a named set of transfer settings. The transfer window takes the first preset whose rules all fit the "
                    "transfer, and shows its name; you can choose another there. A preset without rules is only chosen by hand. "
-                   "Without a fitting preset, the settings of the Transfers page hold, named “{standard}”.").format(standard=STANDARD_NAME)
-RULES_TIP: str = _("A mask of the whole value, such as *.example.com or /var/www/*; several separated by ;. Empty: any.")
-NEW_TEXT: str = _("New…")
-RENAME_TEXT: str = _("Rename…")
-DUPLICATE_TEXT: str = _("Duplicate")
-DELETE_TEXT: str = _("Delete")
-NOTHING_CHOSEN_TEXT: str = _("Choose a preset in the list first.")
-FULL_TEXT: str = _("There are {count} presets already.").format(count=MOST_PRESETS)
-NAME_LABEL: str = _("Name of the preset:")
+                   "Without a fitting preset, the settings of the Transfers page hold, named “{standard}”.").format(standard=STANDARD_NAME))
+RULES_TIP: str = N_("A mask of the whole value, such as *.example.com or /var/www/*; several separated by ;. Empty: any.")
+NEW_TEXT: str = N_("New…")
+RENAME_TEXT: str = N_("Rename…")
+DUPLICATE_TEXT: str = N_("Duplicate")
+DELETE_TEXT: str = N_("Delete")
+NOTHING_CHOSEN_TEXT: str = N_("Choose a preset in the list first.")
+FULL_TEXT: Later = Later(lambda: _("There are {count} presets already.").format(count=MOST_PRESETS))
+NAME_LABEL: str = N_("Name of the preset:")
 COPY_NAME: str = "{name} (copy)"
 
 
@@ -42,14 +43,14 @@ class PresetsEditor(QWidget):
         self.presets: list[Preset] = list(presets)
         self.standard: Callable[[], TransferOptions] = standard
         self.row: int = -1  # the preset whose fields are shown
-        intro = plain_label(INTRO_TEXT)
+        intro = plain_label(_(INTRO_TEXT))
         intro.setWordWrap(True)
         self.names = QListWidget()
         self.names.addItems([preset.name for preset in self.presets])
-        self.new_button = QPushButton(NEW_TEXT)
-        self.rename_button = QPushButton(RENAME_TEXT)
-        self.duplicate_button = QPushButton(DUPLICATE_TEXT)
-        self.delete_button = QPushButton(DELETE_TEXT)
+        self.new_button = QPushButton(_(NEW_TEXT))
+        self.rename_button = QPushButton(_(RENAME_TEXT))
+        self.duplicate_button = QPushButton(_(DUPLICATE_TEXT))
+        self.delete_button = QPushButton(_(DELETE_TEXT))
         self.host = QLineEdit()
         self.user = QLineEdit()
         self.remote_folder = QLineEdit()
@@ -57,7 +58,7 @@ class PresetsEditor(QWidget):
         for field, placeholder in ((self.host, "*.example.com"), (self.user, "www-data"), (self.remote_folder, "/var/www/*"), (self.local_folder, "~/Sites/*")):
             field.setMaxLength(LONGEST_MASK)
             field.setPlaceholderText(placeholder)
-            field.setToolTip(RULES_TIP)
+            field.setToolTip(_(RULES_TIP))
         self.form = TransferOptionsForm(history=history)
         buttons = QHBoxLayout()
         for button in (self.new_button, self.rename_button, self.duplicate_button, self.delete_button):
@@ -115,18 +116,18 @@ class PresetsEditor(QWidget):
         self.details.setEnabled(chosen)
         for button in (self.rename_button, self.duplicate_button, self.delete_button):
             button.setEnabled(chosen)
-            button.setToolTip("" if chosen else NOTHING_CHOSEN_TEXT)
+            button.setToolTip("" if chosen else _(NOTHING_CHOSEN_TEXT))
         room = len(self.presets) < MOST_PRESETS
         self.new_button.setEnabled(room)
-        self.new_button.setToolTip("" if room else FULL_TEXT)
+        self.new_button.setToolTip("" if room else _(FULL_TEXT))
         if not room:
             self.duplicate_button.setEnabled(False)
-            self.duplicate_button.setToolTip(FULL_TEXT)
+            self.duplicate_button.setToolTip(_(FULL_TEXT))
 
     def _ask_name(self, start: str, taken: list[str]) -> str | None:
         """A free name typed by the person; None when they cancel. A name that can't be taken is said, and asked again."""
         while True:
-            text, given = QInputDialog.getText(self, _("Preset"), NAME_LABEL, QLineEdit.EchoMode.Normal, start)
+            text, given = QInputDialog.getText(self, _("Preset"), _(NAME_LABEL), QLineEdit.EchoMode.Normal, start)
             if not given:
                 return None
             problem = name_problem(text, taken)

@@ -16,13 +16,14 @@ from chrono_ftp.core import colours, language, platforms
 from chrono_ftp.ui import scaling, theme
 from chrono_ftp.ui.mainwindow import MainWindow
 from chrono_ftp.ui.queueview import QueueView
-from chrono_ftp.ui.settingsdialog import DEFAULT_LANGUAGE_NAME, LANGUAGE_LATER_TEXT, SettingsDialog
+from chrono_ftp.ui.settingsdialog import DEFAULT_LANGUAGE_NAME, SettingsDialog
 from tests.ui.test_ui_sessions import window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_appearance.py 0.0.63"
+__version__ = "test_ui_appearance.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A language picked shows at once, so the note about the next start is gone (D-115)
 # v0.0.63: Every setting takes effect at once and Cancel puts it back; a window scales up and down with the UI scaling
 # v0.0.61: Initial release: the General page's Language, Theme, UI scaling and Row height, and the page list's width (D-113)
 
@@ -72,13 +73,12 @@ def test_the_general_page_starts_with_language_theme_ui_scaling_and_row_height(q
     assert dialog.language.itemText(0) == DEFAULT_LANGUAGE_NAME and dialog.language.itemData(0) == language.DEFAULT_LANGUAGE
 
 
-def test_a_language_that_has_no_file_any_more_is_kept_and_a_change_says_it_comes_at_the_next_start(qtbot: QtBot) -> None:
+def test_a_language_that_has_no_file_any_more_is_kept_and_another_can_be_chosen(qtbot: QtBot) -> None:
     dialog = SettingsDialog(Settings(language="nl"))  # chosen once; its file is not in this program
     qtbot.addWidget(dialog)
     dialog.show()
-    assert dialog.language.currentData() == "nl" and not dialog.language_later.isVisible()
+    assert dialog.language.currentData() == "nl"
     dialog.language.setCurrentIndex(dialog.language.findData(language.DEFAULT_LANGUAGE))
-    assert dialog.language_later.isVisible() and dialog.language_later.text() == LANGUAGE_LATER_TEXT
     assert dialog.chosen().language == language.DEFAULT_LANGUAGE
 
 

@@ -8,12 +8,13 @@ from ipaddress import IPv6Address
 from urllib.parse import quote, unquote
 
 from chrono_ftp.core.connection import DEFAULT_PORTS, FTP, HIGHEST_PORT, LOWEST_PORT, SFTP, Connection
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, Later
 
 # --- Version ------------------------------------------------------------
-__version__ = "addresses.py 0.0.60"
+__version__ = "addresses.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Review round 10: where no user name was read and the folder holds an @, the person reads that too, so a password meant
 #          and written without %2F stands out where the eye lands (FJ-11)
@@ -48,40 +49,40 @@ LONGEST_ADDRESS: int = 4096  # what a person can paste is input (OR-15); longer 
 LONGEST_HOST: int = 253  # the longest server name the network itself allows, and the longest part of one
 LONGEST_LABEL: int = 63
 EXAMPLE: str = "sftp://user@server.example.com/var/log"
-EMPTY_PROBLEM: str = _("Paste an address first, for example {example}").format(example=EXAMPLE)
-SCHEME_PROBLEM: str = _("An address starts with sftp:// or ftp://, for example {example}").format(example=EXAMPLE)
+EMPTY_PROBLEM: Later = Later(lambda: _("Paste an address first, for example {example}").format(example=EXAMPLE))
+SCHEME_PROBLEM: Later = Later(lambda: _("An address starts with sftp:// or ftp://, for example {example}").format(example=EXAMPLE))
 NO_HOST: str = "nothing"  # the causes a server name can be no server name; each side says them in its own words
 BAD_CHARACTER: str = "character"
 LEADING_DASH: str = "dash"
 EMPTY_PART: str = "empty part"
 TOO_LONG_NAME: str = "too long"
 NO_NUMBER: str = "no number"
-HOST_PROBLEM: str = _("This address names no server, so there is nothing to open.")
-NAME_PROBLEM: str = _("The server in this address holds {what}. A name holds letters, digits, dots, hyphens and underscores.")
-DASH_PROBLEM: str = _("The server in this address starts with a hyphen, which no server name does.")
-DOT_PROBLEM: str = _("The server in this address has an empty part: a name has something between every two dots, and never ends with one.")
-LONG_NAME_PROBLEM: str = _("The server name in this address is longer than a name can be ({longest} characters, and {part} per part).").format(longest=LONGEST_HOST, part=LONGEST_LABEL)
-NUMBER_PROBLEM: str = _("What stands between the square brackets in this address is no network address, such as 2001:db8::1.")
-PORT_PROBLEM: str = _("The port in this address must be a number from {lowest} to {highest}.").format(lowest=LOWEST_PORT, highest=HIGHEST_PORT)
-BRACKET_PROBLEM: str = _("An address like this puts the server between square brackets, and this one never closes them.")
-LONG_PROBLEM: str = _("This is far longer than any address, so Chrono FTP did not try to read it.")
-USER_SPACE_PROBLEM: str = _("The user name in this address holds a space, which no user name has.")
-USER_CHARACTER_PROBLEM: str = _("The user name in this address holds {what}, which can't be in a user name.")
-BRACKETS_NEEDED: str = _("A network address goes between square brackets in an address, like sftp://[2001:db8::1]/var/log, because a colon after the server names the port.")
-AFTER_BRACKET_PROBLEM: str = _("After the square brackets in this address comes something that is no port: a colon and the port number, or nothing at all.")
-MORE_PORTS_PROBLEM: str = _("This address names a port more than once. A server has one port, after one colon.")
-FOLDER_PROBLEM: str = _("The folder in this address holds {what}, which can't be in the name of a folder.")
-UNDERSTOOD_HEADING: str = _("This address says:")  # what the program has read from it, in the window while the person types (FJ-11)
-SERVER_SAID: str = _("Server: {host}")
-PORT_SAID: str = _("Port: {port}")
-USER_SAID: str = _("User name: {user}")
-NO_USER_SAID: str = _("User name: none")
-FOLDER_SAID: str = _("Folder: {folder}")
-HOME_SAID: str = _("Folder: wherever this login starts")
-PASSWORD_SAID: str = _("A password came with it, used for this one login and written nowhere.")
-NO_USER_WITH_AT_SAID: str = _("No user name was read, although the folder holds an @. A password with a slash in it is written %2F.")
+HOST_PROBLEM: str = N_("This address names no server, so there is nothing to open.")
+NAME_PROBLEM: str = N_("The server in this address holds {what}. A name holds letters, digits, dots, hyphens and underscores.")
+DASH_PROBLEM: str = N_("The server in this address starts with a hyphen, which no server name does.")
+DOT_PROBLEM: str = N_("The server in this address has an empty part: a name has something between every two dots, and never ends with one.")
+LONG_NAME_PROBLEM: Later = Later(lambda: _("The server name in this address is longer than a name can be ({longest} characters, and {part} per part).").format(longest=LONGEST_HOST, part=LONGEST_LABEL))
+NUMBER_PROBLEM: str = N_("What stands between the square brackets in this address is no network address, such as 2001:db8::1.")
+PORT_PROBLEM: Later = Later(lambda: _("The port in this address must be a number from {lowest} to {highest}.").format(lowest=LOWEST_PORT, highest=HIGHEST_PORT))
+BRACKET_PROBLEM: str = N_("An address like this puts the server between square brackets, and this one never closes them.")
+LONG_PROBLEM: str = N_("This is far longer than any address, so Chrono FTP did not try to read it.")
+USER_SPACE_PROBLEM: str = N_("The user name in this address holds a space, which no user name has.")
+USER_CHARACTER_PROBLEM: str = N_("The user name in this address holds {what}, which can't be in a user name.")
+BRACKETS_NEEDED: str = N_("A network address goes between square brackets in an address, like sftp://[2001:db8::1]/var/log, because a colon after the server names the port.")
+AFTER_BRACKET_PROBLEM: str = N_("After the square brackets in this address comes something that is no port: a colon and the port number, or nothing at all.")
+MORE_PORTS_PROBLEM: str = N_("This address names a port more than once. A server has one port, after one colon.")
+FOLDER_PROBLEM: str = N_("The folder in this address holds {what}, which can't be in the name of a folder.")
+UNDERSTOOD_HEADING: str = N_("This address says:")  # what the program has read from it, in the window while the person types (FJ-11)
+SERVER_SAID: str = N_("Server: {host}")
+PORT_SAID: str = N_("Port: {port}")
+USER_SAID: str = N_("User name: {user}")
+NO_USER_SAID: str = N_("User name: none")
+FOLDER_SAID: str = N_("Folder: {folder}")
+HOME_SAID: str = N_("Folder: wherever this login starts")
+PASSWORD_SAID: str = N_("A password came with it, used for this one login and written nowhere.")
+NO_USER_WITH_AT_SAID: str = N_("No user name was read, although the folder holds an @. A password with a slash in it is written %2F.")
 LONGEST_SAID_FOLDER: int = 100  # a folder read back can be longer than a name, because it is the longest part of an address
-PROBLEMS: dict[str, str] = {  # the same causes, as a person pasting an address reads them
+PROBLEMS: dict[str, str | Later] = {  # the same causes, as a person pasting an address reads them
     NO_HOST: HOST_PROBLEM,
     BAD_CHARACTER: NAME_PROBLEM,
     LEADING_DASH: DASH_PROBLEM,
@@ -93,7 +94,7 @@ HOST_NAME: re.Pattern[str] = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._\-]*")  # a se
 # hyphens and underscores, never a hyphen first, so no part of an address can ever reach a command as an option of its own (FJ-11)
 SCOPE_NAME: re.Pattern[str] = re.compile(r"[A-Za-z0-9._\-]+")  # the part after % in a network address: the name of a network card
 NAME_CHARACTER: re.Pattern[str] = re.compile(r"[A-Za-z0-9._\-]")  # one character a server name may hold
-SAID_CHARACTER: str = _("the character {said}")
+SAID_CHARACTER: str = N_("the character {said}")
 MOST_COLONS_IN_A_NAME: int = 1  # more colons than this, without brackets, means a network address was typed as it stands
 
 
@@ -131,29 +132,29 @@ def _host_and_port(text: str, protocol: str) -> tuple[str, int, str]:
     if in_brackets:
         close = text.find("]")
         if close < 0:
-            return "", 0, BRACKET_PROBLEM
+            return "", 0, _(BRACKET_PROBLEM)
         typed_host, rest = text[1:close], text[close + 1 :]
         if rest and not rest.startswith(":"):
-            return "", 0, AFTER_BRACKET_PROBLEM  # "[::1]x": what follows the brackets is no port at all
+            return "", 0, _(AFTER_BRACKET_PROBLEM)  # "[::1]x": what follows the brackets is no port at all
     elif text.count(":") > MOST_COLONS_IN_A_NAME:
-        return "", 0, BRACKETS_NEEDED if _is_number(text) else MORE_PORTS_PROBLEM  # a network address, or a port given twice
+        return "", 0, _(BRACKETS_NEEDED) if _is_number(text) else _(MORE_PORTS_PROBLEM)  # a network address, or a port given twice
     else:
         typed_host, _found, rest = text.partition(":")
         rest = f":{rest}" if _found else ""
     typed = unquote(typed_host.strip())  # trimmed before it is read back, so nothing hides behind a percent sign
     host, cause = server_name(typed, in_brackets)
     if cause:
-        return "", 0, PROBLEMS[cause].format(what=named_character(typed)) if cause == BAD_CHARACTER else PROBLEMS[cause]
+        return "", 0, _(PROBLEMS[cause]).format(what=named_character(typed)) if cause == BAD_CHARACTER else _(PROBLEMS[cause])
     if not rest:
         return host, DEFAULT_PORTS[protocol], ""
     if not rest.startswith(":"):
-        return "", 0, PORT_PROBLEM
+        return "", 0, _(PORT_PROBLEM)
     typed = unquote(rest[1:]).strip()
     if not typed.isascii() or not typed.isdigit():  # a digit of another language is no port, however much it looks like one
-        return "", 0, PORT_PROBLEM
+        return "", 0, _(PORT_PROBLEM)
     port = int(typed)
     if not LOWEST_PORT <= port <= HIGHEST_PORT:
-        return "", 0, PORT_PROBLEM
+        return "", 0, _(PORT_PROBLEM)
     return host, port, ""
 
 
@@ -214,7 +215,7 @@ def named_character(text: str, only_control: bool = False) -> str:
         if character.isspace():
             return _("a space")
         if not only_control and NAME_CHARACTER.fullmatch(character) is None:
-            return SAID_CHARACTER.format(said=character)
+            return _(SAID_CHARACTER).format(said=character)
     return _("a character that can't be in it")
 
 
@@ -252,13 +253,13 @@ def read_address(text: str, name: str = "") -> AddressRead:
     the answer is one sentence a person understands, and nothing else happens (OR-15, OR-23)."""
     typed = text.strip()
     if not typed:
-        return AddressRead(problem=EMPTY_PROBLEM)
+        return AddressRead(problem=_(EMPTY_PROBLEM))
     if len(typed) > LONGEST_ADDRESS:
-        return AddressRead(problem=LONG_PROBLEM)
+        return AddressRead(problem=_(LONG_PROBLEM))
     scheme, found, rest = typed.partition(SCHEME_END)
     protocol = SCHEMES.get(scheme.casefold()) if found else None
     if protocol is None:
-        return AddressRead(problem=SCHEME_PROBLEM)
+        return AddressRead(problem=_(SCHEME_PROBLEM))
     login, server, typed_folder = _split(rest, protocol)
     user, _found_colon, password = login.partition(":")
     host, port, problem = _host_and_port(server, protocol)
@@ -266,12 +267,12 @@ def read_address(text: str, name: str = "") -> AddressRead:
         return AddressRead(problem=problem)
     typed_user = unquote(user.strip())  # as the server name: trimmed first, so nothing can hide behind a percent sign
     if " " in typed_user:
-        return AddressRead(problem=USER_SPACE_PROBLEM)
+        return AddressRead(problem=_(USER_SPACE_PROBLEM))
     if control_in(typed_user):
-        return AddressRead(problem=USER_CHARACTER_PROBLEM.format(what=named_character(typed_user)))
+        return AddressRead(problem=_(USER_CHARACTER_PROBLEM).format(what=named_character(typed_user)))
     folder = unquote(typed_folder)
     if unprintable_in(folder):
-        return AddressRead(problem=FOLDER_PROBLEM.format(what=named_character(folder, True)))  # never to the server (OR-15)
+        return AddressRead(problem=_(FOLDER_PROBLEM).format(what=named_character(folder, True)))  # never to the server (OR-15)
     connection = Connection(name=name or host, host=host, user=typed_user, port=port, protocol=protocol)
     return AddressRead(Address(connection, unquote(password), folder))
 
@@ -290,16 +291,16 @@ def understood(text: str) -> str:
         return read.problem
     connection = address.connection
     said = [
-        UNDERSTOOD_HEADING,
-        SERVER_SAID.format(host=shortened(connection.host)),
-        PORT_SAID.format(port=connection.port),
-        USER_SAID.format(user=shortened(connection.user)) if connection.user else NO_USER_SAID,
-        FOLDER_SAID.format(folder=shortened(address.folder, LONGEST_SAID_FOLDER)) if address.folder else HOME_SAID,
+        _(UNDERSTOOD_HEADING),
+        _(SERVER_SAID).format(host=shortened(connection.host)),
+        _(PORT_SAID).format(port=connection.port),
+        _(USER_SAID).format(user=shortened(connection.user)) if connection.user else _(NO_USER_SAID),
+        _(FOLDER_SAID).format(folder=shortened(address.folder, LONGEST_SAID_FOLDER)) if address.folder else _(HOME_SAID),
     ]
     if address.password:
-        said.append(PASSWORD_SAID)  # that one came is said, never what it is (OR-19)
+        said.append(_(PASSWORD_SAID))  # that one came is said, never what it is (OR-19)
     if not connection.user and "@" in address.folder:  # a reading of what was typed, not a guess at what was meant (FJ-11)
-        said.append(NO_USER_WITH_AT_SAID)
+        said.append(_(NO_USER_WITH_AT_SAID))
     return "\n".join(said)
 
 

@@ -21,13 +21,15 @@ from chrono_ftp.ui.cleanupdialog import CleanupWindow
 from chrono_ftp.ui.logwindow import LogWindow
 from chrono_ftp.ui.serverinfodialog import ServerInfoWindow
 from chrono_ftp.ui.session import Session, may_keep
+from chrono_ftp.ui import windowkinds
 from chrono_ftp.ui.windowbase import WindowBase
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowprogram.py 0.0.60"
+__version__ = "windowprogram.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Clean Up Stored Data also forgets the places of the windows (D-114); texts looked up where they are shown (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: A tab opened from an address gets its own Session Log window, on the log that stands apart (FJ-11)
 # v0.0.47: A tab opened from an address gets its own Server Information window, never the one of a connection that carries the name
@@ -38,14 +40,14 @@ __version__ = "windowprogram.py 0.0.60"
 #          and Clean Up Stored Data (FP-04) windows; review: the automatic refresh waits while a drag runs from or onto either side,
 #          and writes one summary line to the session log, its listing only at Debug
 
-NOT_CONNECTED_UPLOAD_TEXT: str = _("This tab is not connected, so nothing was uploaded. Reconnect, or switch the double-click to open in Settings, Panels.")
-NOT_CONNECTED_DOWNLOAD_TEXT: str = _("This tab is not connected, so nothing was downloaded. Reconnect, or switch the double-click to open in Settings, Panels.")
-REFRESH_LOG_TEXT: str = _("automatic refresh of {folder}: {count} entries, {changed}")
-REFRESH_LOG_FAILED_TEXT: str = _("automatic refresh of {folder} failed: {reason}")
-REFRESH_FAILED_TEXT: str = _("{name}: the folder could not be read again: {reason}")
-SETTINGS_REMOVED_TEXT: str = _("The settings were removed: Chrono FTP uses its standard settings from now on.")
-NOT_CONNECTED_TEXT: str = _("this tab is not connected")
-LOST_TEXT: str = _("the connection was lost")
+NOT_CONNECTED_UPLOAD_TEXT: str = N_("This tab is not connected, so nothing was uploaded. Reconnect, or switch the double-click to open in Settings, Panels.")
+NOT_CONNECTED_DOWNLOAD_TEXT: str = N_("This tab is not connected, so nothing was downloaded. Reconnect, or switch the double-click to open in Settings, Panels.")
+REFRESH_LOG_TEXT: str = N_("automatic refresh of {folder}: {count} entries, {changed}")
+REFRESH_LOG_FAILED_TEXT: str = N_("automatic refresh of {folder} failed: {reason}")
+REFRESH_FAILED_TEXT: str = N_("{name}: the folder could not be read again: {reason}")
+SETTINGS_REMOVED_TEXT: str = N_("The settings were removed: Chrono FTP uses its standard settings from now on.")
+NOT_CONNECTED_TEXT: str = N_("this tab is not connected")
+LOST_TEXT: str = N_("the connection was lost")
 MILLISECONDS: int = 1000
 
 
@@ -81,7 +83,7 @@ class ProgramPart(WindowBase):
             return
         session = self.current()
         if session is None or not session.alive or not session.remote_folder:
-            self.status.showMessage(NOT_CONNECTED_UPLOAD_TEXT)
+            self.status.showMessage(_(NOT_CONNECTED_UPLOAD_TEXT))
             return
         self._offer(session, [path], session.remote_folder, True)
 
@@ -96,7 +98,7 @@ class ProgramPart(WindowBase):
         if session.alive:
             self._offer(session, [joined(folder, entry.name)], self.local_side.folder, False)
         else:
-            self.status.showMessage(NOT_CONNECTED_DOWNLOAD_TEXT)
+            self.status.showMessage(_(NOT_CONNECTED_DOWNLOAD_TEXT))
 
     # --- the automatic refresh (FP-01) -------------------------------------------
 
@@ -124,7 +126,7 @@ class ProgramPart(WindowBase):
         def arrived(found: list[RemoteEntry]) -> None:
             session.auto_refreshing = False
             changed = tuple(found) != session.entries
-            remote.log.summary(REFRESH_LOG_TEXT.format(folder=folder, count=len(found), changed="changed" if changed else "unchanged"))
+            remote.log.summary(_(REFRESH_LOG_TEXT).format(folder=folder, count=len(found), changed="changed" if changed else "unchanged"))
             if session not in self.sessions or folder != session.remote_folder or session.wanted_folder not in ("", folder):
                 return  # the person moved on meanwhile: what they asked for comes as usual
             session.refresh_problem = ""
@@ -137,10 +139,10 @@ class ProgramPart(WindowBase):
 
         def failed(error: Exception) -> None:
             session.auto_refreshing = False
-            remote.log.summary(REFRESH_LOG_FAILED_TEXT.format(folder=folder, reason=error))
+            remote.log.summary(_(REFRESH_LOG_FAILED_TEXT).format(folder=folder, reason=error))
             if session not in self.sessions:
                 return
-            text = REFRESH_FAILED_TEXT.format(name=session.connection.name, reason=shown_name(str(error)))
+            text = _(REFRESH_FAILED_TEXT).format(name=session.connection.name, reason=shown_name(str(error)))
             if text != session.refresh_problem:
                 session.refresh_problem = text  # said once, not at every refresh
                 self.status.showMessage(text)
@@ -208,9 +210,9 @@ class ProgramPart(WindowBase):
                 shown_window.show_report(report)
 
         if not session.alive or session.remote is None:
-            shown_window.show_problem(NOT_CONNECTED_TEXT)
+            shown_window.show_problem(_(NOT_CONNECTED_TEXT))
             return
-        self._ask(session, read, arrived, on_failure=lambda: shown_window.show_problem(LOST_TEXT))
+        self._ask(session, read, arrived, on_failure=lambda: shown_window.show_problem(_(LOST_TEXT)))
 
     # --- clean up stored data (FP-04) ------------------------------------------------
 
@@ -238,8 +240,9 @@ class ProgramPart(WindowBase):
             self.settings = Settings()  # the standard settings, in memory only: nothing is written until the person changes one
             self._apply_settings()
             self.sizes_forgotten = True  # closing writes no window places: they were removed on purpose
+            windowkinds.forget()
             self.saved_sizes = {}
-            self.status.showMessage(SETTINGS_REMOVED_TEXT)
+            self.status.showMessage(_(SETTINGS_REMOVED_TEXT))
         if cleanup.BOOKMARKS in keys:
             loaded = saved_places.load()
             self.places = loaded.places

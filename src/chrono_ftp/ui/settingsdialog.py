@@ -17,13 +17,16 @@ from chrono_ftp.ui.queueview import AT_ONCE_TEXT, AT_ONCE_TIP
 from chrono_ftp.ui.presetseditor import PresetsEditor
 from chrono_ftp.ui.transferoptionsform import TransferOptionsForm
 from chrono_ftp.core import language
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_, translated
+from chrono_ftp.ui.languageswitch import program_words
 from chrono_ftp.ui.scaling import scaled, valid_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 0.0.63"
+__version__ = "settingsdialog.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A language picked shows at once, this window included, and Cancel puts the one before back; the note about the next start is
+#          gone (D-115)
 # v0.0.63: Every setting takes effect the moment it is changed, and anything but OK puts the settings back as the window found them
 # v0.0.61: General starts with Language, Theme, UI scaling and Row height; the theme, the scaling and the row height show at once and
 #          Cancel puts them back; the list of pages keeps its width, a wider window gives the room to the page (D-113)
@@ -47,51 +50,50 @@ __version__ = "settingsdialog.py 0.0.63"
 # v0.0.6: Hidden files shown or not
 # v0.0.5: Initial: where the folder tree is (the owner)
 
-WINDOW_TITLE: str = _("Settings")
-PAGES: tuple[str, ...] = (_("General"), _("Panels"), _("Colours"), _("Transfers"), _("Presets"), _("Queue"), _("Confirmations"), _("Log"))
-TREE_LABELS: dict[str, str] = {TREE_LEFT: _("To the left of the file list"), TREE_ABOVE: _("Above the file list"), TREE_HIDDEN: _("Hidden")}
-GO_ON_TEXT: str = _("Go on with the next item")
-PAUSE_TEXT: str = _("Pause the queue")
-START_TEXT: str = _("Start items by themselves")
-START_TIP: str = _("When this is off, a new item waits in the queue, paused, until you start it with Resume")
-KEEP_TIP: str = _("A finished item stays in the queue this long, so you can see it went well. Stopped and failed items stay until you retry, delete or clear them.")
-ERROR_TIP: str = _("What the queue does when an item can't be transferred. Paused items go on with Resume All.")
-DOUBLE_CLICK_LABELS: dict[str, str] = {OPEN: _("Opens it (on the server through Edit)"), TRANSFER: _("Copies it to the other side")}
-REFRESH_OFF_TEXT: str = _("Never by itself")
-REFRESH_TIP: str = _("The server's folder on the right is read again this often while the tab is shown. Each time asks the server a little work.")
-COLUMNS_TIP: str = _("On: each tab keeps its own sort order and column widths. The folders are kept per tab always.")
-CLOSE_TAB_TEXT: str = _("Ask before closing a tab whose transfers are not finished")
-DELETE_TEXT: str = _("Ask before deleting")
-DELETE_TIP: str = _("On this computer files go to the Trash; on a server they are gone for good.")
-DROP_TEXT: str = _("Ask before a dragged file is transferred")
-DROP_TIP: str = _("The transfer window shows first, or a short question where that window is switched off on the Transfers page.")
-LOG_LEVEL_LABELS: dict[int, str] = {OFF: _("Off"), NORMAL: _("Normal: each request and answer"), DETAILED: _("Detailed: also every line of each answer"), DEBUG: _("Debug: also the connection itself")}
-LOG_TIP: str = _("A log per connection of what Chrono FTP asks the server and what it answers. Passwords and keys are never written.")
-CLEAN_UP_TEXT: str = _("Clean Up Stored Data…")
-CLEAN_UP_TIP: str = _("See what Chrono FTP keeps on this computer, and remove what you choose")
-THUMBNAIL_SIZE_TIP: str = _("A larger file gets no thumbnail, so a picture is never a long wait. Thumbnails are kept in memory only.")
-KEY_SET_LABELS: dict[str, str] = {CLASSIC_KEYS: _("Classic two-pane keys"), FILE_MANAGER_KEYS: _("File manager keys")}
-KEY_SET_TIP: str = _("Classic two-pane keys: Alt+F7 finds files and Ctrl+F4 sorts by extension. File manager keys: Ctrl+F finds files. The other keys are the same in both.")
-TITLE_LABELS: dict[str, str] = {TITLE_SHORT: _("The last folder of the server"), TITLE_FULL: _("The whole path on the server"), TITLE_NONE: _("No path")}
-TITLE_TIP: str = _("What the title bar shows after the name and version of Chrono FTP")
-SIZE_LABELS: dict[str, str] = {SHORT: _("Short: 1.2 MB"), KILOBYTES: _("Kilobytes: 1,206 KB"), BYTES: _("Bytes: 1,234,567")}
-TWO_PANE_TEXT: str = _("Two-pane selection: a click or an arrow key moves without selecting")
-TWO_PANE_TIP: str = _("Insert or Space marks the file under the cursor, Ctrl+click marks too. An action works on the marked files, or on the file under the cursor when nothing is marked.")
-NATURAL_TEXT: str = _("Natural order of names: file2 before file10")
-NATURAL_TIP: str = _("Folders always come first, ordered by their names.")
-DRAG_MOVE_TEXT: str = _("Offer Move Here after dragging with the right mouse button")
-DRAG_MOVE_TIP: str = _("Dragging with the right mouse button ends with a small menu: Copy Here, Move Here or Cancel. Dragging with the left button is not changed.")
-THUMBNAIL_MASK_TIP: str = _("The names that get a thumbnail in the Thumbnails view; other files keep their normal icon. Empty: no thumbnails.")
-LOOK_LABELS: dict[str, str] = {DARK: _("Dark"), LIGHT: _("Light"), FOLLOW_DESKTOP: _("Follow the system")}
-LOOK_TIP: str = _("The colours of the window. Follow the system: Chrono FTP turns light or dark along with your desktop, while it is open; where your desktop says nothing about it, Chrono FTP stays dark. The colours you gave a connection, and the colours of your file rules, stay as you chose them.")
-LANGUAGE_TIP: str = _("The language of every text of Chrono FTP")
-LANGUAGE_LATER_TEXT: str = _("Chrono FTP shows the new language from its next start.")
-SCALE_TEXT: str = _("{percent} %")
-SCALE_TIP: str = _("How large Chrono FTP draws everything: text, icons, buttons and the room around them. 100 % is the size your desktop uses.")
+WINDOW_TITLE: str = N_("Settings")
+PAGES: tuple[str, ...] = (N_("General"), N_("Panels"), N_("Colours"), N_("Transfers"), N_("Presets"), N_("Queue"), N_("Confirmations"), N_("Log"))
+TREE_LABELS: dict[str, str] = {TREE_LEFT: N_("To the left of the file list"), TREE_ABOVE: N_("Above the file list"), TREE_HIDDEN: N_("Hidden")}
+GO_ON_TEXT: str = N_("Go on with the next item")
+PAUSE_TEXT: str = N_("Pause the queue")
+START_TEXT: str = N_("Start items by themselves")
+START_TIP: str = N_("When this is off, a new item waits in the queue, paused, until you start it with Resume")
+KEEP_TIP: str = N_("A finished item stays in the queue this long, so you can see it went well. Stopped and failed items stay until you retry, delete or clear them.")
+ERROR_TIP: str = N_("What the queue does when an item can't be transferred. Paused items go on with Resume All.")
+DOUBLE_CLICK_LABELS: dict[str, str] = {OPEN: N_("Opens it (on the server through Edit)"), TRANSFER: N_("Copies it to the other side")}
+REFRESH_OFF_TEXT: str = N_("Never by itself")
+REFRESH_TIP: str = N_("The server's folder on the right is read again this often while the tab is shown. Each time asks the server a little work.")
+COLUMNS_TIP: str = N_("On: each tab keeps its own sort order and column widths. The folders are kept per tab always.")
+CLOSE_TAB_TEXT: str = N_("Ask before closing a tab whose transfers are not finished")
+DELETE_TEXT: str = N_("Ask before deleting")
+DELETE_TIP: str = N_("On this computer files go to the Trash; on a server they are gone for good.")
+DROP_TEXT: str = N_("Ask before a dragged file is transferred")
+DROP_TIP: str = N_("The transfer window shows first, or a short question where that window is switched off on the Transfers page.")
+LOG_LEVEL_LABELS: dict[int, str] = {OFF: N_("Off"), NORMAL: N_("Normal: each request and answer"), DETAILED: N_("Detailed: also every line of each answer"), DEBUG: N_("Debug: also the connection itself")}
+LOG_TIP: str = N_("A log per connection of what Chrono FTP asks the server and what it answers. Passwords and keys are never written.")
+CLEAN_UP_TEXT: str = N_("Clean Up Stored Data…")
+CLEAN_UP_TIP: str = N_("See what Chrono FTP keeps on this computer, and remove what you choose")
+THUMBNAIL_SIZE_TIP: str = N_("A larger file gets no thumbnail, so a picture is never a long wait. Thumbnails are kept in memory only.")
+KEY_SET_LABELS: dict[str, str] = {CLASSIC_KEYS: N_("Classic two-pane keys"), FILE_MANAGER_KEYS: N_("File manager keys")}
+KEY_SET_TIP: str = N_("Classic two-pane keys: Alt+F7 finds files and Ctrl+F4 sorts by extension. File manager keys: Ctrl+F finds files. The other keys are the same in both.")
+TITLE_LABELS: dict[str, str] = {TITLE_SHORT: N_("The last folder of the server"), TITLE_FULL: N_("The whole path on the server"), TITLE_NONE: N_("No path")}
+TITLE_TIP: str = N_("What the title bar shows after the name and version of Chrono FTP")
+SIZE_LABELS: dict[str, str] = {SHORT: N_("Short: 1.2 MB"), KILOBYTES: N_("Kilobytes: 1,206 KB"), BYTES: N_("Bytes: 1,234,567")}
+TWO_PANE_TEXT: str = N_("Two-pane selection: a click or an arrow key moves without selecting")
+TWO_PANE_TIP: str = N_("Insert or Space marks the file under the cursor, Ctrl+click marks too. An action works on the marked files, or on the file under the cursor when nothing is marked.")
+NATURAL_TEXT: str = N_("Natural order of names: file2 before file10")
+NATURAL_TIP: str = N_("Folders always come first, ordered by their names.")
+DRAG_MOVE_TEXT: str = N_("Offer Move Here after dragging with the right mouse button")
+DRAG_MOVE_TIP: str = N_("Dragging with the right mouse button ends with a small menu: Copy Here, Move Here or Cancel. Dragging with the left button is not changed.")
+THUMBNAIL_MASK_TIP: str = N_("The names that get a thumbnail in the Thumbnails view; other files keep their normal icon. Empty: no thumbnails.")
+LOOK_LABELS: dict[str, str] = {DARK: N_("Dark"), LIGHT: N_("Light"), FOLLOW_DESKTOP: N_("Follow the system")}
+LOOK_TIP: str = N_("The colours of the window. Follow the system: Chrono FTP turns light or dark along with your desktop, while it is open; where your desktop says nothing about it, Chrono FTP stays dark. The colours you gave a connection, and the colours of your file rules, stay as you chose them.")
+LANGUAGE_TIP: str = N_("The language of every text of Chrono FTP")
+SCALE_TEXT: str = N_("{percent} %")
+SCALE_TIP: str = N_("How large Chrono FTP draws everything: text, icons, buttons and the room around them. 100 % is the size your desktop uses.")
 SCALE_MARKS_EVERY: int = 25
 SCALE_PAGE_STEP: int = 25
-ROW_HEIGHT_LABELS: dict[str, str] = {COMPACT: _("Compact"), NORMAL_ROWS: _("Normal"), ROOMY: _("Roomy")}
-ROW_HEIGHT_TIP: str = _("The room of each row in every list and tree: the files, the folders, the connections and the queue.")
+ROW_HEIGHT_LABELS: dict[str, str] = {COMPACT: N_("Compact"), NORMAL_ROWS: N_("Normal"), ROOMY: N_("Roomy")}
+ROW_HEIGHT_TIP: str = N_("The room of each row in every list and tree: the files, the folders, the connections and the queue.")
 DEFAULT_LANGUAGE_NAME: str = "US English"  # a language is named as it calls itself, so this name is never translated
 PAGE_LIST_ROOM: int = 16  # pixels at 100 % beside the longest page name in the list of pages
 
@@ -121,12 +123,13 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.try_out_callback: Callable[[SettingsDialog], None] | None = try_out
         self.settings_removed: bool = False  # Clean Up removed the settings: the standard ones are in use, nothing is put back
-        self.setWindowTitle(WINDOW_TITLE)
+        self.setWindowTitle(_(WINDOW_TITLE))
         self.given: Settings = settings  # the settings as they were: chosen() changes only what this window shows, so nothing else is lost
         self.clean_up_callback: Callable[[], bool] | None = clean_up
         self.pages = QStackedWidget()
         self.page_list = QListWidget()
-        self.page_list.addItems(list(PAGES))
+        program_words(self.page_list)  # its rows are the names of the pages: they change language with the rest (D-115)
+        self.page_list.addItems([_(page) for page in PAGES])
         when_scaled(self.page_list, self._fit_page_list)  # its width stays: a wider window gives the room to the page
         self.page_list.currentRowChanged.connect(self.pages.setCurrentIndex)
 
@@ -137,17 +140,15 @@ class SettingsDialog(QDialog):
         if self.language.findData(settings.language) < 0:
             self.language.addItem(language_name(settings.language), settings.language)  # chosen, though its file is gone: kept as it is
         self.language.setCurrentIndex(self.language.findData(settings.language))
-        self.language.setToolTip(LANGUAGE_TIP)
-        self.language_later = QLabel(LANGUAGE_LATER_TEXT)
-        self.language_later.setVisible(False)
+        self.language.setToolTip(_(LANGUAGE_TIP))
         self.language.currentIndexChanged.connect(self._language_chosen)
         self.looks = QButtonGroup(self)
         look_column = QVBoxLayout()
         look_column.setContentsMargins(0, 0, 0, 0)
         self.look_buttons: dict[str, QRadioButton] = {}
-        for look, label in LOOK_LABELS.items():
+        for look, label in translated(LOOK_LABELS).items():
             button = QRadioButton(label)
-            button.setToolTip(LOOK_TIP)
+            button.setToolTip(_(LOOK_TIP))
             self.looks.addButton(button)
             self.look_buttons[look] = button
             look_column.addWidget(button)
@@ -158,43 +159,42 @@ class SettingsDialog(QDialog):
         self.scale.setPageStep(SCALE_PAGE_STEP)
         self.scale.setTickInterval(SCALE_MARKS_EVERY)
         self.scale.setTickPosition(QSlider.TickPosition.TicksAbove)
-        self.scale.setToolTip(SCALE_TIP)
+        self.scale.setToolTip(_(SCALE_TIP))
         self.scale.setValue(valid_scale(settings.ui_scale))
         self.scale_text = QLabel()
-        self.scale_text.setMinimumWidth(self.scale_text.fontMetrics().horizontalAdvance(SCALE_TEXT.format(percent=LARGEST_SCALE)))
+        self.scale_text.setMinimumWidth(self.scale_text.fontMetrics().horizontalAdvance(_(SCALE_TEXT).format(percent=LARGEST_SCALE)))
         self.scale.valueChanged.connect(self._scale_moved)
         self.scale.sliderReleased.connect(self._try_out)  # while it is dragged nothing grows: the slider would move from under the pointer
         scale_row = QHBoxLayout()
         scale_row.setContentsMargins(0, 0, 0, 0)
         scale_row.addWidget(self.scale, 1)
         scale_row.addWidget(self.scale_text)
-        self.scale_text.setText(SCALE_TEXT.format(percent=self.scale.value()))
+        self.scale_text.setText(_(SCALE_TEXT).format(percent=self.scale.value()))
         self.row_height = QComboBox()
-        for rows, label in ROW_HEIGHT_LABELS.items():
+        for rows, label in translated(ROW_HEIGHT_LABELS).items():
             self.row_height.addItem(label, rows)
         self.row_height.setCurrentIndex(max(0, self.row_height.findData(settings.row_height)))
-        self.row_height.setToolTip(ROW_HEIGHT_TIP)
+        self.row_height.setToolTip(_(ROW_HEIGHT_TIP))
         self.tree_place = QComboBox()
-        for place, label in TREE_LABELS.items():
+        for place, label in translated(TREE_LABELS).items():
             self.tree_place.addItem(label, place)
         self.tree_place.setCurrentIndex(self.tree_place.findData(settings.tree_place))
-        self.clean_up_button = QPushButton(CLEAN_UP_TEXT)
-        self.clean_up_button.setToolTip(CLEAN_UP_TIP)
+        self.clean_up_button = QPushButton(_(CLEAN_UP_TEXT))
+        self.clean_up_button.setToolTip(_(CLEAN_UP_TIP))
         self.clean_up_button.setEnabled(clean_up is not None)
         self.clean_up_button.clicked.connect(self._clean_up)
         self.key_set = QComboBox()
-        for key_set, label in KEY_SET_LABELS.items():
+        for key_set, label in translated(KEY_SET_LABELS).items():
             self.key_set.addItem(label, key_set)
         self.key_set.setCurrentIndex(self.key_set.findData(settings.key_set))
-        self.key_set.setToolTip(KEY_SET_TIP)
+        self.key_set.setToolTip(_(KEY_SET_TIP))
         self.title_path = QComboBox()
-        for place, label in TITLE_LABELS.items():
+        for place, label in translated(TITLE_LABELS).items():
             self.title_path.addItem(label, place)
         self.title_path.setCurrentIndex(self.title_path.findData(settings.title_path))
-        self.title_path.setToolTip(TITLE_TIP)
+        self.title_path.setToolTip(_(TITLE_TIP))
         general = QFormLayout()
         general.addRow(_("Language"), self.language)
-        general.addRow("", self.language_later)
         general.addRow(_("Theme"), look_column)
         general.addRow(_("UI scaling"), scale_row)
         general.addRow(_("Row height"), self.row_height)
@@ -208,38 +208,38 @@ class SettingsDialog(QDialog):
         self.show_hidden.setChecked(settings.show_hidden)
         self.double_click = QComboBox()
         for choice in DOUBLE_CLICKS:
-            self.double_click.addItem(DOUBLE_CLICK_LABELS[choice], choice)
+            self.double_click.addItem(_(DOUBLE_CLICK_LABELS[choice]), choice)
         self.double_click.setCurrentIndex(self.double_click.findData(settings.double_click))
         self.refresh = QSpinBox()
         self.refresh.setRange(FEWEST_REFRESH_SECONDS - 1, MOST_REFRESH_SECONDS)  # the lowest step is "never"
-        self.refresh.setSpecialValueText(REFRESH_OFF_TEXT)
+        self.refresh.setSpecialValueText(_(REFRESH_OFF_TEXT))
         self.refresh.setSuffix(" s")
         self.refresh.setValue(settings.refresh_seconds or FEWEST_REFRESH_SECONDS - 1)
-        self.refresh.setToolTip(REFRESH_TIP)
+        self.refresh.setToolTip(_(REFRESH_TIP))
         self.columns_per_tab = QCheckBox(_("Each tab keeps its own sort order and columns"))
         self.columns_per_tab.setChecked(settings.columns_per_tab)
-        self.columns_per_tab.setToolTip(COLUMNS_TIP)
+        self.columns_per_tab.setToolTip(_(COLUMNS_TIP))
         self.thumbnail_size = QSpinBox()
         self.thumbnail_size.setRange(FEWEST_THUMBNAIL_MEGABYTES, MOST_THUMBNAIL_MEGABYTES)
         self.thumbnail_size.setSuffix(" MB")
         self.thumbnail_size.setValue(settings.thumbnail_megabytes)
-        self.thumbnail_size.setToolTip(THUMBNAIL_SIZE_TIP)
+        self.thumbnail_size.setToolTip(_(THUMBNAIL_SIZE_TIP))
         self.thumbnail_mask = QLineEdit(settings.thumbnail_mask)
         self.thumbnail_mask.setMaxLength(LONGEST_MASK)
-        self.thumbnail_mask.setToolTip(THUMBNAIL_MASK_TIP)
-        self.two_pane = QCheckBox(TWO_PANE_TEXT)
+        self.thumbnail_mask.setToolTip(_(THUMBNAIL_MASK_TIP))
+        self.two_pane = QCheckBox(_(TWO_PANE_TEXT))
         self.two_pane.setChecked(settings.two_pane_selection)
-        self.two_pane.setToolTip(TWO_PANE_TIP)
+        self.two_pane.setToolTip(_(TWO_PANE_TIP))
         self.size_format = QComboBox()
-        for style, label in SIZE_LABELS.items():
+        for style, label in translated(SIZE_LABELS).items():
             self.size_format.addItem(label, style)
         self.size_format.setCurrentIndex(self.size_format.findData(settings.size_format))
-        self.natural_sort = QCheckBox(NATURAL_TEXT)
+        self.natural_sort = QCheckBox(_(NATURAL_TEXT))
         self.natural_sort.setChecked(settings.natural_sort)
-        self.natural_sort.setToolTip(NATURAL_TIP)
-        self.drag_move = QCheckBox(DRAG_MOVE_TEXT)
+        self.natural_sort.setToolTip(_(NATURAL_TIP))
+        self.drag_move = QCheckBox(_(DRAG_MOVE_TEXT))
         self.drag_move.setChecked(settings.drag_move)
-        self.drag_move.setToolTip(DRAG_MOVE_TIP)
+        self.drag_move.setToolTip(_(DRAG_MOVE_TIP))
         panels = QFormLayout()
         panels.addRow("", self.show_hidden)
         panels.addRow("", self.two_pane)
@@ -277,44 +277,44 @@ class SettingsDialog(QDialog):
         self.keep_done.setRange(0, MOST_KEEP_DONE_SECONDS)
         self.keep_done.setSuffix(" s")
         self.keep_done.setValue(settings.keep_done_seconds)
-        self.keep_done.setToolTip(KEEP_TIP)
+        self.keep_done.setToolTip(_(KEEP_TIP))
         self.on_error = QComboBox()
-        self.on_error.addItem(GO_ON_TEXT, False)
-        self.on_error.addItem(PAUSE_TEXT, True)
+        self.on_error.addItem(_(GO_ON_TEXT), False)
+        self.on_error.addItem(_(PAUSE_TEXT), True)
         self.on_error.setCurrentIndex(1 if settings.pause_on_error else 0)
-        self.on_error.setToolTip(ERROR_TIP)
-        self.start_by_themselves = QCheckBox(START_TEXT)
+        self.on_error.setToolTip(_(ERROR_TIP))
+        self.start_by_themselves = QCheckBox(_(START_TEXT))
         self.start_by_themselves.setChecked(settings.start_by_themselves)
-        self.start_by_themselves.setToolTip(START_TIP)
+        self.start_by_themselves.setToolTip(_(START_TIP))
         self.at_once = QSpinBox()
         self.at_once.setRange(FEWEST_AT_ONCE, MOST_AT_ONCE)
         self.at_once.setValue(settings.transfers_at_once)
-        self.at_once.setToolTip(AT_ONCE_TIP)
+        self.at_once.setToolTip(_(AT_ONCE_TIP))
         queue = QFormLayout()
-        queue.addRow(AT_ONCE_TEXT, self.at_once)
+        queue.addRow(_(AT_ONCE_TEXT), self.at_once)
         queue.addRow(_("Keep finished items for"), self.keep_done)
         queue.addRow(_("When an item fails"), self.on_error)
         queue.addRow("", self.start_by_themselves)
 
         # Confirmations
-        self.confirm_close_running = QCheckBox(CLOSE_TAB_TEXT)
+        self.confirm_close_running = QCheckBox(_(CLOSE_TAB_TEXT))
         self.confirm_close_running.setChecked(settings.confirm_close_running)
-        self.confirm_delete = QCheckBox(DELETE_TEXT)
+        self.confirm_delete = QCheckBox(_(DELETE_TEXT))
         self.confirm_delete.setChecked(settings.confirm_delete)
-        self.confirm_delete.setToolTip(DELETE_TIP)
-        self.confirm_drop = QCheckBox(DROP_TEXT)
+        self.confirm_delete.setToolTip(_(DELETE_TIP))
+        self.confirm_drop = QCheckBox(_(DROP_TEXT))
         self.confirm_drop.setChecked(settings.confirm_drop)
-        self.confirm_drop.setToolTip(DROP_TIP)
+        self.confirm_drop.setToolTip(_(DROP_TIP))
         confirmations = QVBoxLayout()
         for box in (self.confirm_close_running, self.confirm_delete, self.confirm_drop):
             confirmations.addWidget(box)
 
         # Log
         self.log_level = QComboBox()
-        for level, label in LOG_LEVEL_LABELS.items():
+        for level, label in translated(LOG_LEVEL_LABELS).items():
             self.log_level.addItem(label, level)
         self.log_level.setCurrentIndex(self.log_level.findData(settings.log_level))
-        self.log_level.setToolTip(LOG_TIP)
+        self.log_level.setToolTip(_(LOG_TIP))
         self.log_size = QSpinBox()
         self.log_size.setRange(LEAST_SIZE_MEGABYTES, MOST_SIZE_MEGABYTES)
         self.log_size.setSuffix(" MB")
@@ -335,7 +335,7 @@ class SettingsDialog(QDialog):
         for layout in (general, panels, colour_page, transfers, presets, queue, confirmations, log):
             page = QWidget()
             holder = QVBoxLayout(page)
-            box = QGroupBox(PAGES[self.pages.count()])
+            box = QGroupBox(_(PAGES[self.pages.count()]))
             box.setLayout(layout)
             holder.addWidget(box)
             holder.addStretch(1)
@@ -387,12 +387,13 @@ class SettingsDialog(QDialog):
         if valid != self.scale.value():
             self.scale.setValue(valid)  # a drag stops on a step of 5 %: this comes back here with that step
             return
-        self.scale_text.setText(SCALE_TEXT.format(percent=valid))
+        self.scale_text.setText(_(SCALE_TEXT).format(percent=valid))
         if not self.scale.isSliderDown():
             self._try_out()
 
     def _language_chosen(self, _index: int) -> None:
-        self.language_later.setVisible(self.language.currentData() != self.given.language)
+        """The language shows at once, in every window, this one too; Cancel puts the one before back (D-115)."""
+        self._try_out()
 
     def _try_out(self) -> None:
         """What this window shows is put in use at once; a value that is not complete yet (a rights value half typed) waits."""

@@ -12,13 +12,14 @@ from chrono_ftp.core.presets import STANDARD_NAME, Preset
 from chrono_ftp.core.transferoptions import TransferOptions
 from chrono_ftp.ui.transferoptionsform import TransferOptionsDialog, summary_text
 from chrono_ftp.ui.plaintext import box_text, fitting, plain_label
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "transferdialog.py 0.0.61"
+__version__ = "transferdialog.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: The preset whose rules fit the transfer is chosen and named; another can be chosen, and its settings show at once (FD-04);
@@ -36,25 +37,25 @@ __version__ = "transferdialog.py 0.0.61"
 #          that can't be written is said so up front
 
 WIDTH: int = 560
-UPLOAD_TITLE: str = _("Upload")
-UPLOAD_ONE_TEXT: str = _("Upload {name} to this folder on the server:")
+UPLOAD_TITLE: str = N_("Upload")
+UPLOAD_ONE_TEXT: str = N_("Upload {name} to this folder on the server:")
 UPLOAD_SEVERAL_TEXT: Plural = Plural("Upload {count} item to this folder on the server:", "Upload {count} items to this folder on the server:")
-DOWNLOAD_TITLE: str = _("Download")
-DOWNLOAD_ONE_TEXT: str = _("Download {name} to this folder on this computer:")
+DOWNLOAD_TITLE: str = N_("Download")
+DOWNLOAD_ONE_TEXT: str = N_("Download {name} to this folder on this computer:")
 DOWNLOAD_SEVERAL_TEXT: Plural = Plural("Download {count} item to this folder on this computer:", "Download {count} items to this folder on this computer:")
-MOVE_UP_TEXT: str = _("Each file is removed from this computer once it arrived safely on the server. Folders that end up empty go too.")
-MOVE_UP_UNFLUSHED_TEXT: str = _("Each file is removed from this computer once it arrived on the server at its size and it did not change here meanwhile; this server can't confirm it is on its disk. Folders that end up empty go too.")
-MOVE_DOWN_TEXT: str = _("Each file is removed from the server once it arrived safely on this computer. Folders that end up empty go too.")
-NEVER_AGAIN_TEXT: str = _("Uploads and downloads then start at once, with the settings of Settings, where you can bring this window back.")
-NO_LOCAL_FOLDER_TEXT: str = _("This folder is not on this computer. Please choose one that is.")
-NO_LOCAL_FOLDER_YET_TEXT: str = _("This folder isn't on this computer yet:\n{folder}\n\nMake it?")
-NOT_MADE_HERE_TEXT: str = _("The folder {folder} could not be made on this computer ({reason}), so nothing was fetched.")
-NO_REMOTE_FOLDER_TEXT: str = _("A folder on the server starts with a slash, such as /home.")
-LOCAL_FILE_TEXT: str = _("This is a file on this computer, not a folder. Please choose a folder.")
-NOT_WRITABLE_HERE_TEXT: str = _("Files can't be saved in this folder on this computer. Please choose another folder.")
-EMPTY_TEXT: str = _("Please give the folder to transfer to.")
-NOT_WHOLE_PATH_TEXT: str = _("Please give the whole path of the folder, starting with / (or ~ for your home folder).")
-PRESET_TIP: str = _("The named set of transfer settings this transfer starts with: the first preset whose rules fit, else the settings of Settings, Transfers. Presets are made in Settings, Presets.")
+MOVE_UP_TEXT: str = N_("Each file is removed from this computer once it arrived safely on the server. Folders that end up empty go too.")
+MOVE_UP_UNFLUSHED_TEXT: str = N_("Each file is removed from this computer once it arrived on the server at its size and it did not change here meanwhile; this server can't confirm it is on its disk. Folders that end up empty go too.")
+MOVE_DOWN_TEXT: str = N_("Each file is removed from the server once it arrived safely on this computer. Folders that end up empty go too.")
+NEVER_AGAIN_TEXT: str = N_("Uploads and downloads then start at once, with the settings of Settings, where you can bring this window back.")
+NO_LOCAL_FOLDER_TEXT: str = N_("This folder is not on this computer. Please choose one that is.")
+NO_LOCAL_FOLDER_YET_TEXT: str = N_("This folder isn't on this computer yet:\n{folder}\n\nMake it?")
+NOT_MADE_HERE_TEXT: str = N_("The folder {folder} could not be made on this computer ({reason}), so nothing was fetched.")
+NO_REMOTE_FOLDER_TEXT: str = N_("A folder on the server starts with a slash, such as /home.")
+LOCAL_FILE_TEXT: str = N_("This is a file on this computer, not a folder. Please choose a folder.")
+NOT_WRITABLE_HERE_TEXT: str = N_("Files can't be saved in this folder on this computer. Please choose another folder.")
+EMPTY_TEXT: str = N_("Please give the folder to transfer to.")
+NOT_WHOLE_PATH_TEXT: str = N_("Please give the whole path of the folder, starting with / (or ~ for your home folder).")
+PRESET_TIP: str = N_("The named set of transfer settings this transfer starts with: the first preset whose rules fit, else the settings of Settings, Transfers. Presets are made in Settings, Presets.")
 OptionsOf = Callable[[TransferOptions], tuple[TransferOptions, dict[str, str]]]  # what this connection can do of the options, and why not the rest
 
 
@@ -74,12 +75,12 @@ class TransferDialog(QDialog):
         self.options: TransferOptions = options
         self.reasons: dict[str, str] = reasons
         self.browse: Callable[[str], str | None] = browse
-        title = UPLOAD_TITLE if upload else DOWNLOAD_TITLE
+        title = _(UPLOAD_TITLE) if upload else _(DOWNLOAD_TITLE)
         self.setWindowTitle(title)
         self.setMinimumWidth(scaled(WIDTH))
         self.what = plain_label()
         if len(names) == 1:
-            self.what.setText((UPLOAD_ONE_TEXT if upload else DOWNLOAD_ONE_TEXT).format(name=fitting(shown_name(names[0]), self.what)))
+            self.what.setText((_(UPLOAD_ONE_TEXT) if upload else _(DOWNLOAD_ONE_TEXT)).format(name=fitting(shown_name(names[0]), self.what)))
         else:
             self.what.setText((UPLOAD_SEVERAL_TEXT if upload else DOWNLOAD_SEVERAL_TEXT).of(len(names)).format(count=len(names)))  # a long name never pushes the window off the screen
         self.what.setToolTip(box_text(shown_name(names[0]) if len(names) == 1 else self.what.text()))
@@ -94,17 +95,17 @@ class TransferDialog(QDialog):
         for item in presets:
             self.preset.addItem(item.name, item.name)
         self.preset.setCurrentIndex(max(0, self.preset.findData(preset)))
-        self.preset.setToolTip(PRESET_TIP)
+        self.preset.setToolTip(_(PRESET_TIP))
         self.preset.setVisible(bool(presets))
         self.preset_label = QLabel(_("Preset"))
         self.preset_label.setVisible(bool(presets))
         self.settings_button = QPushButton(_("Transfer settings…"))
         self.settings_button.setToolTip(_("The settings for this transfer only; Settings keeps the ones every transfer starts with"))
         self.move_tick = QCheckBox(_("Delete the source once it arrived"))
-        self.move_tick.setToolTip((MOVE_UP_TEXT if durable else MOVE_UP_UNFLUSHED_TEXT) if upload else MOVE_DOWN_TEXT)  # only what is checked
+        self.move_tick.setToolTip((_(MOVE_UP_TEXT) if durable else _(MOVE_UP_UNFLUSHED_TEXT)) if upload else _(MOVE_DOWN_TEXT))  # only what is checked
         self.move_tick.setChecked(move)  # F6, or Move Here of a right-button drag (FG-04, FG-14)
         self.never_again = QCheckBox(_("Don't show this window again"))
-        self.never_again.setToolTip(NEVER_AGAIN_TEXT)
+        self.never_again.setToolTip(_(NEVER_AGAIN_TEXT))
         self.to_make: str = ""  # a download folder here the person agreed to have made: made only when the transfer really starts
         self.problem = plain_label()
         self.problem.setWordWrap(True)
@@ -163,22 +164,22 @@ class TransferDialog(QDialog):
 
     def _problem_with(self, folder: str) -> str:
         if not folder:
-            return EMPTY_TEXT
+            return _(EMPTY_TEXT)
         if self.upload:
-            return "" if folder.startswith("/") else NO_REMOTE_FOLDER_TEXT
+            return "" if folder.startswith("/") else _(NO_REMOTE_FOLDER_TEXT)
         if not os.path.isabs(folder):
-            return NOT_WHOLE_PATH_TEXT
+            return _(NOT_WHOLE_PATH_TEXT)
         if os.path.exists(folder) and not os.path.isdir(folder):
-            return LOCAL_FILE_TEXT
+            return _(LOCAL_FILE_TEXT)
         if not os.path.isdir(folder):
-            return NO_LOCAL_FOLDER_TEXT
-        return "" if os.access(folder, os.W_OK | os.X_OK) else NOT_WRITABLE_HERE_TEXT  # said here, before anything starts
+            return _(NO_LOCAL_FOLDER_TEXT)
+        return "" if os.access(folder, os.W_OK | os.X_OK) else _(NOT_WRITABLE_HERE_TEXT)  # said here, before anything starts
 
     def _accept(self) -> None:
         folder = self.folder()
         problem = self._problem_with(folder)
         self.to_make = ""
-        if problem == NO_LOCAL_FOLDER_TEXT and agreed_to_make(self, folder):  # offered right here, as a folder that isn't on the server yet
+        if problem == _(NO_LOCAL_FOLDER_TEXT) and agreed_to_make(self, folder):  # offered right here, as a folder that isn't on the server yet
             problem, self.to_make = "", folder
         if problem:
             self.problem.setText(problem)
@@ -204,7 +205,7 @@ def agreed_to_make(parent: QWidget, folder: str, title: str = "") -> bool:
     """A folder on this computer that isn't there yet is offered to be made. It is made only when the transfer really starts (made_now),
     so a transfer that never starts leaves no empty folder behind."""
     shown = fitting(shown_name(folder), parent)
-    return QMessageBox.question(parent, title or parent.windowTitle(), box_text(NO_LOCAL_FOLDER_YET_TEXT.format(folder=shown))) == QMessageBox.StandardButton.Yes
+    return QMessageBox.question(parent, title or parent.windowTitle(), box_text(_(NO_LOCAL_FOLDER_YET_TEXT).format(folder=shown))) == QMessageBox.StandardButton.Yes
 
 
 def made_now(parent: QWidget, folder: str) -> str:
@@ -213,5 +214,5 @@ def made_now(parent: QWidget, folder: str) -> str:
     try:
         os.makedirs(folder, exist_ok=True)
     except OSError as error:
-        return NOT_MADE_HERE_TEXT.format(folder=fitting(shown_name(folder), parent), reason=error.strerror or str(error))
+        return _(NOT_MADE_HERE_TEXT).format(folder=fitting(shown_name(folder), parent), reason=error.strerror or str(error))
     return ""

@@ -7,12 +7,13 @@ from PySide6.QtWidgets import QButtonGroup, QCheckBox, QComboBox, QGridLayout, Q
 
 from chrono_ftp.engine.synchronize import THERE_FOLDER, THERE_SERVER, Criterion, Direction, Mode, Options
 from chrono_ftp.ui.maskfield import MaskField
-from chrono_ftp.core.language import _
+from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "synchronizeoptions.py 0.0.60"
+__version__ = "synchronizeoptions.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.44: No word on the window is one only a programmer uses: no source, no target, no checksum
 # v0.0.44: No hover text names a button that is not on the window any more
@@ -21,45 +22,45 @@ __version__ = "synchronizeoptions.py 0.0.60"
 # v0.0.43: Initial: the direction and the mode, the criterion with its case choice, the deletes and the scope, and the masks with
 #          "Skip empty folders" (FF-01, FF-02, FF-08, FF-09, D-091, D-092)
 
-DIRECTION_TITLE: str = _("Which way")
-MODE_TITLE: str = _("What it does")
-CRITERION_TITLE: str = _("When two files count as the same")
-SCOPE_TITLE: str = _("What it looks at")
-MASK_TITLE: str = _("Which files")
-TO_THERE_TEXT: str = _("To {there}")
-TO_HERE_TEXT: str = _("To this computer")
-BOTH_WAYS_TEXT: str = _("Both ways")
-TO_THERE_TIP: str = _("Files go from this computer to {there}; only {there} is changed.")
-TO_HERE_TIP: str = _("Files go from {there} to this computer; only this computer is changed.")
-BOTH_TIP: str = _("Whichever side has the newer file sends it to the other; both sides are changed.")
-CASE_TEXT: str = _("Upper and lower case are different names")
-CASE_TIP: str = _("Off: README on this computer and readme on the other side are the same file.")
-DELETE_TEXT: str = _("Delete on the other side")
-DELETE_TIP: str = _("On: the rows that delete start ticked. They are always shown either way, and Start asks before anything is deleted.")
-DELETE_BOTH_WHY: str = _("Both ways has no other side to delete on: each side sends files to the other.")
-DELETE_TIMESTAMPS_WHY: str = _("That choice only gives files the same date; it never copies and never deletes.")
-EXISTING_TEXT: str = _("Only files that are already on both sides")
-EXISTING_TIP: str = _("Nothing new is copied; only files that both sides already have are brought up to date.")
-NO_SUBFOLDERS_TEXT: str = _("Don't look inside subfolders")
-SELECTED_TEXT: str = _("Only what is selected on this computer")
-SELECTED_WHY: str = _("Nothing is selected in the list of this computer.")
-SKIP_EMPTY_TEXT: str = _("Leave out empty folders")
+DIRECTION_TITLE: str = N_("Which way")
+MODE_TITLE: str = N_("What it does")
+CRITERION_TITLE: str = N_("When two files count as the same")
+SCOPE_TITLE: str = N_("What it looks at")
+MASK_TITLE: str = N_("Which files")
+TO_THERE_TEXT: str = N_("To {there}")
+TO_HERE_TEXT: str = N_("To this computer")
+BOTH_WAYS_TEXT: str = N_("Both ways")
+TO_THERE_TIP: str = N_("Files go from this computer to {there}; only {there} is changed.")
+TO_HERE_TIP: str = N_("Files go from {there} to this computer; only this computer is changed.")
+BOTH_TIP: str = N_("Whichever side has the newer file sends it to the other; both sides are changed.")
+CASE_TEXT: str = N_("Upper and lower case are different names")
+CASE_TIP: str = N_("Off: README on this computer and readme on the other side are the same file.")
+DELETE_TEXT: str = N_("Delete on the other side")
+DELETE_TIP: str = N_("On: the rows that delete start ticked. They are always shown either way, and Start asks before anything is deleted.")
+DELETE_BOTH_WHY: str = N_("Both ways has no other side to delete on: each side sends files to the other.")
+DELETE_TIMESTAMPS_WHY: str = N_("That choice only gives files the same date; it never copies and never deletes.")
+EXISTING_TEXT: str = N_("Only files that are already on both sides")
+EXISTING_TIP: str = N_("Nothing new is copied; only files that both sides already have are brought up to date.")
+NO_SUBFOLDERS_TEXT: str = N_("Don't look inside subfolders")
+SELECTED_TEXT: str = N_("Only what is selected on this computer")
+SELECTED_WHY: str = N_("Nothing is selected in the list of this computer.")
+SKIP_EMPTY_TEXT: str = N_("Leave out empty folders")
 MASK_PLACEHOLDER: str = "*.txt; docs/ | *.bak"
 MODE_TEXTS: dict[Mode, str] = {
-    Mode.SYNCHRONIZE: _("Copy what is new or newer"),
-    Mode.MIRROR: _("Make the side it copies to exactly like the other one"),
-    Mode.TIMESTAMPS: _("Only give the same date, copy nothing"),
+    Mode.SYNCHRONIZE: N_("Copy what is new or newer"),
+    Mode.MIRROR: N_("Make the side it copies to exactly like the other one"),
+    Mode.TIMESTAMPS: N_("Only give the same date, copy nothing"),
 }
 CRITERION_TEXTS: dict[Criterion, str] = {
-    Criterion.DATE: _("They have the same date and the same size"),
-    Criterion.SIZE: _("They have the same size"),
-    Criterion.CHECKSUM: _("They hold exactly the same thing (both files are looked inside)"),
-    Criterion.NAME: _("They have the same name (nothing else is looked at)"),
+    Criterion.DATE: N_("They have the same date and the same size"),
+    Criterion.SIZE: N_("They have the same size"),
+    Criterion.CHECKSUM: N_("They hold exactly the same thing (both files are looked inside)"),
+    Criterion.NAME: N_("They have the same name (nothing else is looked at)"),
 }
 MODE_TIPS: dict[Mode, str] = {
-    Mode.SYNCHRONIZE: _("A newer file on the side it copies to is never written over."),
-    Mode.MIRROR: _("The side it copies to ends up exactly like the other one: newer files on it are written over, and files the other side no longer has can be deleted."),
-    Mode.TIMESTAMPS: _("No file is copied and no file is deleted; only dates are set."),
+    Mode.SYNCHRONIZE: N_("A newer file on the side it copies to is never written over."),
+    Mode.MIRROR: N_("The side it copies to ends up exactly like the other one: newer files on it are written over, and files the other side no longer has can be deleted."),
+    Mode.TIMESTAMPS: N_("No file is copied and no file is deleted; only dates are set."),
 }
 
 
@@ -82,39 +83,39 @@ class SynchronizeOptions(QWidget):
         super().__init__(parent)
         self.why_no_checksum: str = why_no_checksum
         self.why_no_timestamps: str = why_no_timestamps
-        there = THERE_SERVER if on_a_server else THERE_FOLDER  # never "the server" for two folders on this computer (OR-1, FF-14)
-        self.to_there = QRadioButton(TO_THERE_TEXT.format(there=there))
-        self.to_there.setToolTip(TO_THERE_TIP.format(there=there))
-        self.to_here = QRadioButton(TO_HERE_TEXT)
-        self.to_here.setToolTip(TO_HERE_TIP.format(there=there))
-        self.both = QRadioButton(BOTH_WAYS_TEXT)
-        self.both.setToolTip(BOTH_TIP)
+        there = _(THERE_SERVER) if on_a_server else _(THERE_FOLDER)  # never "the server" for two folders on this computer (OR-1, FF-14)
+        self.to_there = QRadioButton(_(TO_THERE_TEXT).format(there=there))
+        self.to_there.setToolTip(_(TO_THERE_TIP).format(there=there))
+        self.to_here = QRadioButton(_(TO_HERE_TEXT))
+        self.to_here.setToolTip(_(TO_HERE_TIP).format(there=there))
+        self.both = QRadioButton(_(BOTH_WAYS_TEXT))
+        self.both.setToolTip(_(BOTH_TIP))
         self.directions: QButtonGroup = QButtonGroup(self)
         for number, button in enumerate((self.to_there, self.to_here, self.both)):
             self.directions.addButton(button, number)
         self.mode = QComboBox()
         for number, mode in enumerate(Mode):
-            self.mode.addItem(MODE_TEXTS[mode], mode.name)
-            self.mode.setItemData(number, MODE_TIPS[mode], Qt.ItemDataRole.ToolTipRole)
+            self.mode.addItem(_(MODE_TEXTS[mode]), mode.name)
+            self.mode.setItemData(number, _(MODE_TIPS[mode]), Qt.ItemDataRole.ToolTipRole)
         if why_no_timestamps:
             _greyed(self.mode, list(Mode).index(Mode.TIMESTAMPS), why_no_timestamps)
         self.criterion = QComboBox()
         for criterion in Criterion:
-            self.criterion.addItem(CRITERION_TEXTS[criterion], criterion.name)
+            self.criterion.addItem(_(CRITERION_TEXTS[criterion]), criterion.name)
         if why_no_checksum:
             _greyed(self.criterion, list(Criterion).index(Criterion.CHECKSUM), why_no_checksum)
-        self.case = QCheckBox(CASE_TEXT)
-        self.case.setToolTip(CASE_TIP)
-        self.delete_other = QCheckBox(DELETE_TEXT)
-        self.delete_other.setToolTip(DELETE_TIP)
-        self.existing = QCheckBox(EXISTING_TEXT)
-        self.existing.setToolTip(EXISTING_TIP)
-        self.no_subfolders = QCheckBox(NO_SUBFOLDERS_TEXT)
-        self.selected_only = QCheckBox(SELECTED_TEXT)
+        self.case = QCheckBox(_(CASE_TEXT))
+        self.case.setToolTip(_(CASE_TIP))
+        self.delete_other = QCheckBox(_(DELETE_TEXT))
+        self.delete_other.setToolTip(_(DELETE_TIP))
+        self.existing = QCheckBox(_(EXISTING_TEXT))
+        self.existing.setToolTip(_(EXISTING_TIP))
+        self.no_subfolders = QCheckBox(_(NO_SUBFOLDERS_TEXT))
+        self.selected_only = QCheckBox(_(SELECTED_TEXT))
         self.selected_only.setEnabled(anything_selected)
         if not anything_selected:
-            self.selected_only.setToolTip(SELECTED_WHY)  # greyed with its reason (OR-20)
-        self.skip_empty = QCheckBox(SKIP_EMPTY_TEXT)
+            self.selected_only.setToolTip(_(SELECTED_WHY))  # greyed with its reason (OR-20)
+        self.skip_empty = QCheckBox(_(SKIP_EMPTY_TEXT))
         self.mask_field: MaskField = MaskField(history, MASK_PLACEHOLDER)
         self._build()
         self.show_options(options)
@@ -129,25 +130,25 @@ class SynchronizeOptions(QWidget):
     def _build(self) -> None:
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
-        direction = QGroupBox(DIRECTION_TITLE)
+        direction = QGroupBox(_(DIRECTION_TITLE))
         row = QVBoxLayout(direction)
         for button in (self.to_there, self.to_here, self.both):
             row.addWidget(button)
-        what = QGroupBox(MODE_TITLE)
+        what = QGroupBox(_(MODE_TITLE))
         column = QVBoxLayout(what)
         column.addWidget(self.mode)
         column.addWidget(self.delete_other)
         column.addStretch(1)
-        compare = QGroupBox(CRITERION_TITLE)
+        compare = QGroupBox(_(CRITERION_TITLE))
         column = QVBoxLayout(compare)
         column.addWidget(self.criterion)
         column.addWidget(self.case)
         column.addStretch(1)
-        scope = QGroupBox(SCOPE_TITLE)
+        scope = QGroupBox(_(SCOPE_TITLE))
         column = QVBoxLayout(scope)
         for box in (self.existing, self.no_subfolders, self.selected_only):
             column.addWidget(box)
-        files = QGroupBox(MASK_TITLE)
+        files = QGroupBox(_(MASK_TITLE))
         line = QHBoxLayout(files)
         line.addWidget(QLabel(_("Mask")))
         line.addWidget(self.mask_field, 1)
@@ -167,7 +168,7 @@ class SynchronizeOptions(QWidget):
         both = self.both.isChecked()
         timestamps = self.chosen_mode() == Mode.TIMESTAMPS
         self.delete_other.setEnabled(not both and not timestamps)
-        self.delete_other.setToolTip(DELETE_BOTH_WHY if both else DELETE_TIMESTAMPS_WHY if timestamps else DELETE_TIP)
+        self.delete_other.setToolTip(_(DELETE_BOTH_WHY) if both else _(DELETE_TIMESTAMPS_WHY) if timestamps else _(DELETE_TIP))
 
     def chosen_mode(self) -> Mode:
         name = self.mode.currentData()

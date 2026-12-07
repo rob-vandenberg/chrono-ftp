@@ -26,12 +26,13 @@ from chrono_ftp.ui.copydialog import CopyDialog, problem_lines
 from chrono_ftp.ui.overwritedialog import OverwriteDialog
 from chrono_ftp.ui.session import CopiedFiles, Relay, Session, same_server
 from chrono_ftp.ui.windowbase import WindowBase
-from chrono_ftp.core.language import _, Plural
+from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowpaste.py 0.0.60"
+__version__ = "windowpaste.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: What was copied and what was not are a sentence each, with the form for their number in each language (D-112)
 # v0.0.45: Review round 4: every sentence with a number in the copy window reads as a person writes it, for one and for none (OR-23)
 # v0.0.45: Review round 3: the words of a copy that replaces something come from engine/copyplan.py, one sentence per step
@@ -43,37 +44,37 @@ __version__ = "windowpaste.py 0.0.60"
 #          otherwise they go through this computer; files of this computer pasted here are copied in a window with the one Start/Abort
 #          button, asking before anything is written over; a pasted path opens that folder (FI-03, D-097, D-099)
 
-COPY_TEXT: str = _("Copy These Files")
-PASTE_TEXT: str = _("Paste the Files Here")
+COPY_TEXT: str = N_("Copy These Files")
+PASTE_TEXT: str = N_("Paste the Files Here")
 COPY_KEY: str = "Ctrl+C"
 PASTE_KEY: str = "Ctrl+V"
-NOTHING_SELECTED_TEXT: str = _("Nothing is selected.")
-NOT_LIVE_TEXT: str = _("The connection is not live. Reconnect first.")
-NO_FOLDER_TEXT: str = _("No folder is shown on this side.")
-SOURCE_GONE_TEXT: str = _("The tab these files came from is closed, so they can't be pasted.")
-SOURCE_LOST_TEXT: str = _("{name} is not connected, so its files can't be pasted. Reconnect and try again.")
+NOTHING_SELECTED_TEXT: str = N_("Nothing is selected.")
+NOT_LIVE_TEXT: str = N_("The connection is not live. Reconnect first.")
+NO_FOLDER_TEXT: str = N_("No folder is shown on this side.")
+SOURCE_GONE_TEXT: str = N_("The tab these files came from is closed, so they can't be pasted.")
+SOURCE_LOST_TEXT: str = N_("{name} is not connected, so its files can't be pasted. Reconnect and try again.")
 COPIED_TEXTS: Plural = Plural("Copied {count} item. Go to another tab and press Ctrl+V to paste it there.", "Copied {count} items. Go to another tab and press Ctrl+V to paste them there.")
-STOPPED_TEXT: str = _("Stopped: nothing was copied.")
-NOTHING_AGREED_TEXT: str = _("Nothing was copied: everything that is there was left as it is.")
-APPEARED_TEXT: str = _("something with this name appeared there meanwhile, so it was left as it is")
-DONE_ONE_TEXT: str = _("Finished: {name} was copied.")
+STOPPED_TEXT: str = N_("Stopped: nothing was copied.")
+NOTHING_AGREED_TEXT: str = N_("Nothing was copied: everything that is there was left as it is.")
+APPEARED_TEXT: str = N_("something with this name appeared there meanwhile, so it was left as it is")
+DONE_ONE_TEXT: str = N_("Finished: {name} was copied.")
 DONE_TEXTS: Plural = Plural("Finished: all {count} was copied.", "Finished: all {count} were copied.")
 SOME_TEXT: Plural = Plural("Finished: {done} of {count} was copied.{problems}", "Finished: {done} of {count} were copied.{problems}")
-NONE_TEXT: str = _("Finished: nothing was copied.{problems}")
+NONE_TEXT: str = N_("Finished: nothing was copied.{problems}")
 ABORTED_TEXT: Plural = Plural("Aborted: {done} of {count} was copied.", "Aborted: {done} of {count} were copied.")  # for done
 ABORTED_LEFT_TEXT: Plural = Plural(" {left} was not; what was done stays done.", " {left} were not; what was done stays done.")  # for left
-NOTHING_COPIED_YET_TEXT: str = _("Aborted: nothing was copied; what was to come was not touched.")
+NOTHING_COPIED_YET_TEXT: str = N_("Aborted: nothing was copied; what was to come was not touched.")
 PROBLEM_TEXTS: Plural = Plural(" This could not be: {problems}.", " These could not be: {problems}.")
-NO_PATH_HERE_TEXT: str = _("The clipboard holds no files of Chrono FTP and no folder of this computer.")
-NO_PATH_THERE_TEXT: str = _("The clipboard holds no files of Chrono FTP and no path on the server, which starts with a slash.")
-CANT_REPLACE_TEXT: str = _("this server can't put a copy over a name that is taken")
-LOST_TEXT: str = _("the connection was lost, or the server refused; what was copied before that stays")
-NO_FOLDER_HERE_TEXT: str = _("{path} is not a folder on this computer.")
+NO_PATH_HERE_TEXT: str = N_("The clipboard holds no files of Chrono FTP and no folder of this computer.")
+NO_PATH_THERE_TEXT: str = N_("The clipboard holds no files of Chrono FTP and no path on the server, which starts with a slash.")
+CANT_REPLACE_TEXT: str = N_("this server can't put a copy over a name that is taken")
+LOST_TEXT: str = N_("the connection was lost, or the server refused; what was copied before that stays")
+NO_FOLDER_HERE_TEXT: str = N_("{path} is not a folder on this computer.")
 RELAY_FOLDER_PREFIX: str = "chrono-ftp-copy-"  # the temporary folder of a copy that goes from one server to another through this computer
-RELAY_ONE_TEXT: str = _("{name} goes to {connection} through this computer: it is fetched first and sent after.")
+RELAY_ONE_TEXT: str = N_("{name} goes to {connection} through this computer: it is fetched first and sent after.")
 RELAY_TEXTS: Plural = Plural("{count} item goes to {connection} through this computer: it is fetched first and sent after.", "{count} items go to {connection} through this computer: they are fetched first and sent after.")
-RELAY_FAILED_TEXT: str = _("{name} was not fetched, so nothing of it was sent to {connection}.")
-RELAY_TAB_GONE_TEXT: str = _("{name} was fetched, but its tab is no longer connected, so it was not sent.")
+RELAY_FAILED_TEXT: str = N_("{name} was not fetched, so nothing of it was sent to {connection}.")
+RELAY_TAB_GONE_TEXT: str = N_("{name} was fetched, but its tab is no longer connected, so it was not sent.")
 LONGEST_PASTED_PATH: int = 4096  # the clipboard is input (OR-15)
 
 
@@ -96,8 +97,8 @@ class PastePart(WindowBase):
         self.relayed = {}
         for side_name in (LOCAL, REMOTE):
             view = self._side(side_name).file_list
-            self._list_action(f"{side_name}_copy_files", COPY_TEXT, COPY_KEY, view, self._copy_handler(side_name))
-            self._list_action(f"{side_name}_paste_files", PASTE_TEXT, PASTE_KEY, view, self._paste_handler(side_name))
+            self._list_action(f"{side_name}_copy_files", _(COPY_TEXT), COPY_KEY, view, self._copy_handler(side_name))
+            self._list_action(f"{side_name}_paste_files", _(PASTE_TEXT), PASTE_KEY, view, self._paste_handler(side_name))
             view.paste_refused.connect(partial(self._paste_key_refused, side_name))
 
     def _paste_key_refused(self, side_name: str) -> None:
@@ -153,16 +154,16 @@ class PastePart(WindowBase):
         side = self._side(side_name)
         session = self.current()
         if side_name == REMOTE and (session is None or not session.alive or not side.folder):
-            return NOT_LIVE_TEXT if session is None or not session.alive else NO_FOLDER_TEXT
+            return _(NOT_LIVE_TEXT) if session is None or not session.alive else _(NO_FOLDER_TEXT)
         copied = self._ours()
         if copied is None:
-            return "" if self._pasted_path(side_name) else (NO_PATH_HERE_TEXT if side_name == LOCAL else NO_PATH_THERE_TEXT)
+            return "" if self._pasted_path(side_name) else (_(NO_PATH_HERE_TEXT) if side_name == LOCAL else _(NO_PATH_THERE_TEXT))
         if copied.session is None:
             return ""  # files of this computer: an upload on the right, a copy on the left (FI-03)
         if copied.session not in self.sessions:
-            return SOURCE_GONE_TEXT
+            return _(SOURCE_GONE_TEXT)
         if not copied.session.alive:
-            return SOURCE_LOST_TEXT.format(name=shown_name(copied.session.connection.name))
+            return _(SOURCE_LOST_TEXT).format(name=shown_name(copied.session.connection.name))
         return ""
 
     def paste_files(self, side_name: str) -> None:
@@ -184,7 +185,7 @@ class PastePart(WindowBase):
         session = self.current()
         if side_name == LOCAL:
             if not self.local_side.go_to(path):
-                self.status.showMessage(NO_FOLDER_HERE_TEXT.format(path=shown_name(path)))
+                self.status.showMessage(_(NO_FOLDER_HERE_TEXT).format(path=shown_name(path)))
             return
         if session is not None and session.alive and path.startswith("/"):
             self._go_remote(session, path)
@@ -276,7 +277,7 @@ class PastePart(WindowBase):
             return ""
         fresh = fresh_name(plan.target)
         if os.path.lexists(fresh):
-            raise OSError(BUSY_NEW_TEXT.format(path=os.path.basename(fresh)))
+            raise OSError(_(BUSY_NEW_TEXT).format(path=os.path.basename(fresh)))
         try:
             on_this_computer(SideWork.COPY, Step(path=plan.source, target=fresh, is_folder=plan.is_folder))
         except (OSError, ValueError, shutil.Error):
@@ -305,13 +306,13 @@ class PastePart(WindowBase):
         said = PROBLEM_TEXTS.of(len(problems)).format(problems=problem_lines(problems)) if problems else ""
         if stopped and left > 0:  # an Abort after the last step stopped nothing: it finished (G-2)
             gone = left + len(problems)
-            text = (NOTHING_COPIED_YET_TEXT if not done else ABORTED_TEXT.of(done).format(done=done, count=count) + ABORTED_LEFT_TEXT.of(gone).format(left=gone)) + said
+            text = (_(NOTHING_COPIED_YET_TEXT) if not done else ABORTED_TEXT.of(done).format(done=done, count=count) + ABORTED_LEFT_TEXT.of(gone).format(left=gone)) + said
         elif problems and not done:
-            text = NONE_TEXT.format(problems=said)
+            text = _(NONE_TEXT).format(problems=said)
         elif problems:
             text = SOME_TEXT.of(done).format(done=done, count=count, problems=said)
         else:
-            text = DONE_ONE_TEXT.format(name=shown_name(one)) if count == 1 else DONE_TEXTS.of(count).format(count=count)
+            text = _(DONE_ONE_TEXT).format(name=shown_name(one)) if count == 1 else DONE_TEXTS.of(count).format(count=count)
         for note in notes or []:
             text += " " + note
         dialog.work_ended(text)
@@ -320,10 +321,10 @@ class PastePart(WindowBase):
     def _start_copy_here(self, dialog: CopyDialog, folder: str, plans: list[Copy], stop: threading.Event) -> None:
         agreed = self._agreed(plans, folder, here_kind(folder), os.path.join, self._details_of, False, "")
         if agreed is None:
-            dialog.work_ended(STOPPED_TEXT)
+            dialog.work_ended(_(STOPPED_TEXT))
             return
         if not agreed:
-            dialog.work_ended(NOTHING_AGREED_TEXT)
+            dialog.work_ended(_(NOTHING_AGREED_TEXT))
             return
         count = len(agreed)
         done: list[int] = [0]
@@ -338,7 +339,7 @@ class PastePart(WindowBase):
                 self.bridge.deliver(lambda shown=number, what=plan.name: dialog.work_doing(shown, count, what))  # named while it is copied
                 try:
                     if not plan.replaces and os.path.lexists(plan.target):
-                        raise OSError(APPEARED_TEXT)  # it appeared since the question: never written over in silence (G-2)
+                        raise OSError(_(APPEARED_TEXT))  # it appeared since the question: never written over in silence (G-2)
                     note = self._copy_one_here(plan)
                     done[0] += 1
                     if note:
@@ -381,14 +382,14 @@ class PastePart(WindowBase):
         there = {entry.name: entry for entry in session.entries}
         agreed = self._agreed(plans, folder, lambda name: there.get(name), joined, details, True, session.connection.name)
         if agreed is None:
-            dialog.work_ended(STOPPED_TEXT)
+            dialog.work_ended(_(STOPPED_TEXT))
             return
         if not agreed:
-            dialog.work_ended(NOTHING_AGREED_TEXT)
+            dialog.work_ended(_(NOTHING_AGREED_TEXT))
             return
         if session not in self.sessions or not session.alive:
             self._lost_meanwhile(session)
-            dialog.work_ended(STOPPED_TEXT)
+            dialog.work_ended(_(STOPPED_TEXT))
             return
         count = len(agreed)
         done: list[int] = [0]
@@ -404,7 +405,7 @@ class PastePart(WindowBase):
                 self.bridge.deliver(lambda shown=number, what=plan.name: dialog.work_doing(shown, count, what))
                 try:
                     if plan.replaces and not shell:
-                        raise RemoteActionFailed(CANT_REPLACE_TEXT)  # the protocol can't be told to put one over another (OR-7)
+                        raise RemoteActionFailed(_(CANT_REPLACE_TEXT))  # the protocol can't be told to put one over another (OR-7)
                     note = commands.copy_on_server(remote, plan.source, plan.target, plan.replaces)  # every path quoted (OR-19)
                     done[0] += 1
                     if note:
@@ -422,7 +423,7 @@ class PastePart(WindowBase):
         def failed() -> None:
             """The connection dropped, or the server refused the whole run: the window says what was copied before that and stops
             waiting, so no Abort button is left that does nothing (D-097)."""
-            self._ending(dialog, count, done[0], [*problems, (agreed[min(done[0], count - 1)].name, LOST_TEXT)], True, agreed[0].name, notes)
+            self._ending(dialog, count, done[0], [*problems, (agreed[min(done[0], count - 1)].name, _(LOST_TEXT))], True, agreed[0].name, notes)
 
         self._ask(session, work, ended, refresh_after_failure=True, on_failure=failed)
 
@@ -444,7 +445,7 @@ class PastePart(WindowBase):
             self.relayed[id(job)] = Relay(target, folder, name, os.path.join(temporary, name), temporary)
             started += 1
         if started:
-            text = RELAY_ONE_TEXT.format(name=shown_name(copied.names[0]), connection=shown_name(target.connection.name)) if started == 1 else RELAY_TEXTS.of(started).format(count=started, connection=shown_name(target.connection.name))
+            text = _(RELAY_ONE_TEXT).format(name=shown_name(copied.names[0]), connection=shown_name(target.connection.name)) if started == 1 else RELAY_TEXTS.of(started).format(count=started, connection=shown_name(target.connection.name))
             self.status.showMessage(text)
             self._show_queue()
 
@@ -460,11 +461,11 @@ class PastePart(WindowBase):
             return
         if job.state != State.DONE:
             shutil.rmtree(relay.temporary, ignore_errors=True)
-            self.status.showMessage(RELAY_FAILED_TEXT.format(name=shown_name(relay.name), connection=shown_name(relay.target.connection.name)))
+            self.status.showMessage(_(RELAY_FAILED_TEXT).format(name=shown_name(relay.name), connection=shown_name(relay.target.connection.name)))
             return
         if relay.target not in self.sessions or not relay.target.alive:
             shutil.rmtree(relay.temporary, ignore_errors=True)
-            self.status.showMessage(RELAY_TAB_GONE_TEXT.format(name=shown_name(relay.name)))
+            self.status.showMessage(_(RELAY_TAB_GONE_TEXT).format(name=shown_name(relay.name)))
             return
         upload = self._add_job(relay.target, relay.copy, relay.folder, True, relay.name, by_itself=True)
         if upload is None:
@@ -490,7 +491,7 @@ class PastePart(WindowBase):
             can_copy = live and bool(side.selected_entries())
             copy = self.list_actions[f"{side_name}_copy_files"]
             copy.setEnabled(can_copy)
-            copy.setToolTip("" if can_copy else NOT_LIVE_TEXT if not live else NOTHING_SELECTED_TEXT)
+            copy.setToolTip("" if can_copy else _(NOT_LIVE_TEXT) if not live else _(NOTHING_SELECTED_TEXT))
             why = self.why_no_paste(side_name)
             paste = self.list_actions[f"{side_name}_paste_files"]
             paste.setEnabled(not why)

@@ -12,14 +12,16 @@ import pytest
 
 from chrono_ftp.core import platforms
 from chrono_ftp.core.connection import Connection
+from chrono_ftp.core.language import _
 from chrono_ftp.engine import hold, localfiles, terminal
 from chrono_ftp.transfers.filebyfile import durable
 from tests import conftest
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_windows_side.py 0.0.57"
+__version__ = "test_windows_side.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: A text put together from texts is read with _, as the program reads it (D-115)
 # v0.0.57: ssh runs under the hold, so a Windows window starts with the program itself (D-109)
 # v0.0.56: The terminal of this computer, which on Windows is ssh in a console window of its own, with no shell of this computer in
 #          between (D-108); a file is put on the disk the way this computer flushes one, a file nobody may write included (FW-11);
@@ -35,13 +37,13 @@ def test_the_reason_the_file_manager_can_not_be_opened_names_what_is_missing() -
     """The person reads which program this computer has not, so the greyed button says something they can act on (OR-22)."""
     from chrono_ftp.ui.windowproperties import NO_FILE_MANAGER_TEXT
 
-    assert localfiles.FILE_MANAGER in NO_FILE_MANAGER_TEXT
+    assert localfiles.FILE_MANAGER in _(NO_FILE_MANAGER_TEXT)
 
 
 def test_the_reason_the_terminal_can_not_be_opened_names_the_program_that_is_missing() -> None:
     """Either computer can open a terminal, so what the person reads is which program this one has not: the one thing they can do
     something about (OR-22, OR-23)."""
-    assert terminal.TERMINAL_PROGRAM in terminal.NO_TERMINAL_TEXT
+    assert terminal.TERMINAL_PROGRAM in _(terminal.NO_TERMINAL_TEXT)
     assert terminal.TERMINAL_PROGRAM == ("ssh" if platforms.WINDOWS else "konsole")
 
 
@@ -84,7 +86,7 @@ def test_whether_a_symbolic_link_can_be_made_is_asked_of_this_computer_once(monk
 
 def test_the_reason_no_symbolic_link_can_be_made_tells_the_person_what_still_works() -> None:
     """It reassures instead of alarming: a hard link this computer does make (OR-23)."""
-    assert "hard link" in localfiles.NO_SYMBOLIC_LINKS_TEXT
+    assert "hard link" in _(localfiles.NO_SYMBOLIC_LINKS_TEXT)
 
 
 def test_a_computer_that_could_not_be_tried_is_never_told_it_lacks_the_right(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -109,8 +111,8 @@ def test_a_computer_that_really_refuses_the_link_is_told_how_to_get_the_right(mo
     monkeypatch.setattr(platforms, "WINDOWS", True)
     monkeypatch.setattr(localfiles.platforms, "WINDOWS", True)
     assert localfiles.why_no_symbolic_link() == localfiles.REFUSED
-    assert localfiles.no_new_link_text() == localfiles.NO_SYMBOLIC_LINKS_TEXT
-    assert localfiles.no_link_change_text() == localfiles.NO_LINK_CHANGE_TEXT
+    assert localfiles.no_new_link_text() == _(localfiles.NO_SYMBOLIC_LINKS_TEXT)
+    assert localfiles.no_link_change_text() == _(localfiles.NO_LINK_CHANGE_TEXT)
 
 
 def test_a_computer_that_makes_symbolic_links_has_no_reason_to_give(monkeypatch: pytest.MonkeyPatch) -> None:

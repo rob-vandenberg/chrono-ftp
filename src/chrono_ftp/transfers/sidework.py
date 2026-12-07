@@ -15,17 +15,18 @@ from chrono_ftp.transfers.job import Job, Stopped
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "sidework.py 0.0.60"
+__version__ = "sidework.py 0.0.65"
 
 # --- Version history ----------------------------------------------------
+# v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.43: Initial: the deletes, moves, dates and local copies of Apply, each as one item of the queue (FF-10, D-095)
 
-TARGET_EXISTS_TEXT: str = _("There is already something with this name there, so nothing was moved.")
-TARGET_IS_A_LINK_TEXT: str = _("There is a link with this name there, so nothing was copied: a copy would write into whatever it leads to.")
-PART_DONE_TEXT: str = _("{done} of {count} were done; {failed} could not be: {why}")
-NONE_DONE_TEXT: str = _("None of these {count} could be done: {why}")
-NOT_A_FOLDER_TEXT: str = _("a folder is in the way of this name")
+TARGET_EXISTS_TEXT: str = N_("There is already something with this name there, so nothing was moved.")
+TARGET_IS_A_LINK_TEXT: str = N_("There is a link with this name there, so nothing was copied: a copy would write into whatever it leads to.")
+PART_DONE_TEXT: str = N_("{done} of {count} were done; {failed} could not be: {why}")
+NONE_DONE_TEXT: str = N_("None of these {count} could be done: {why}")
+NOT_A_FOLDER_TEXT: str = N_("a folder is in the way of this name")
 
 
 class SideWork(Enum):
@@ -95,7 +96,7 @@ def _on_the_server(connection: RemoteConnection, work: SideWork, step: Step) -> 
         return
     if work == SideWork.MOVE:
         if connection.name_taken(step.target):
-            raise RemoteActionFailed(TARGET_EXISTS_TEXT)
+            raise RemoteActionFailed(_(TARGET_EXISTS_TEXT))
         _make_remote_folders(connection, step.target)
         connection.rename(step.path, step.target)
         return
@@ -115,12 +116,12 @@ def on_this_computer(work: SideWork, step: Step) -> None:
         return
     if work == SideWork.MOVE:
         if os.path.lexists(step.target):  # a move never replaces what is there: the person never asked for that
-            raise OSError(TARGET_EXISTS_TEXT)
+            raise OSError(_(TARGET_EXISTS_TEXT))
         _make_local_folders(step.target)
         os.rename(step.path, step.target)
         return
     if os.path.islink(step.target):
-        raise OSError(TARGET_IS_A_LINK_TEXT)  # writing through it would land in another tree, which the scan never showed
+        raise OSError(_(TARGET_IS_A_LINK_TEXT))  # writing through it would land in another tree, which the scan never showed
     _make_local_folders(step.target)
     if step.is_folder:
         shutil.copytree(step.path, step.target, symlinks=True, dirs_exist_ok=True)
@@ -145,8 +146,8 @@ def run_side_job(job: Job, side: SideJob, told: Told = lambda _done: None) -> No
         except ConnectionLost:
             raise
         except (ChronoFtpError, OSError, shutil.Error) as error:
-            problems.append(str(getattr(error, "strerror", None) or error) or NOT_A_FOLDER_TEXT)
+            problems.append(str(getattr(error, "strerror", None) or error) or _(NOT_A_FOLDER_TEXT))
         told(done)
     if problems:
         why = problems[0]
-        raise RemoteActionFailed(NONE_DONE_TEXT.format(count=side.count, why=why) if done == 0 else PART_DONE_TEXT.format(done=done, count=side.count, failed=len(problems), why=why))
+        raise RemoteActionFailed(_(NONE_DONE_TEXT).format(count=side.count, why=why) if done == 0 else _(PART_DONE_TEXT).format(done=done, count=side.count, failed=len(problems), why=why))

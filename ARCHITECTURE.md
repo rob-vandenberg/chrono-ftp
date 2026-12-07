@@ -271,10 +271,10 @@ The modules of block FJ, one line each:
 
 Every text the person sees can come in another language (D-112). The pieces, one line each:
 
-1. `core/language.py`: the one module that knows the language. `_()` gives a text in it, `Plural(one, many).of(count)` the form of a sentence for a number (ngettext), `N_()` marks a value that is also kept or compared (the state of a transfer) and is translated with `_()` where it is shown. The chosen language is read from `settings.json` and its translation loaded the first time any text is asked for, so the named text constants of every module, made when the module loads, come out in it too. No file, a broken one or a bad code gives US English.
+1. `core/language.py`: the one module that knows the language. `_()` gives a text in it, `Plural(one, many).of(count)` the form of a sentence for a number (ngettext), `N_()` marks a value that is also kept or compared (the state of a transfer) and is translated with `_()` where it is shown. The chosen language is read from `settings.json`. A text constant is kept in US English (`N_`) and translated where it is used (`_`), a text put together from texts is a `Later`, and no text is fixed when its module loads, so a change of language reaches every text (D-115). No file, a broken one or a bad code gives US English.
 2. `src/chrono_ftp/translations/`: `chrono-ftp.pot`, every text in US English (the base of every translation); `<code>.po` per language, edited in PoEdit, with the `<code>.mo` PoEdit compiles beside it, which is the only one the program reads. US English needs no file. The folder is package data, found from source and shipped in both builds.
 3. `packaging/update_translations.sh`: makes the template from the code with xgettext (keywords `_`, `N_`, `ngettext:1,2`, `Plural:1,2`), merges new texts into every `.po` and compiles each.
-4. `ui/__init__.py`: Qt's own words (Yes, No, Cancel) from Qt's own translations, `qtbase_<code>.qm`, the language of a country falling back to its language; the builds put those files in the program folder.
+4. `ui/languageswitch.py`: Qt's own words (Yes, No, Cancel) from Qt's own translations, `qtbase_<code>.qm`, the language of a country falling back to its language; the builds put those files in the program folder.
 5. `config/settings.py`: the setting `language`, checked on load; the field to choose it is on Settings, General (version 0.0.61).
 
 What is never translated: addresses, commands for a server or this computer, key names, stored values, file names the program makes, colours, and the session log, which a technician reads.
@@ -288,3 +288,10 @@ The whole program can be drawn larger or smaller, and every list can have more r
 3. `ui/windowlooks.py`: `show_appearance` puts theme, scale and row height in use together, at the start and after OK; `preview_appearance` and `end_preview` show them while the settings window stands open and put the kept ones back after it.
 4. `ui/settingsdialog.py`: the General page with Language, Theme, UI scaling and Row height first; the list of pages has a fixed width, fitted to its names at every scale.
 5. `config/settings.py`: `ui_scale` and `row_height`, checked on load.
+
+## 21. Windows, dialog boxes, Noto Sans and the language at once (version 0.0.65)
+
+1. `ui/windowkinds.py`: `DIALOG_BOXES` says which windows are true dialog boxes (D-114). Every window is met in `theme.OwnTickBoxes.polish` before it first shows: a window gets only a close button and keeps its size at 100 % and its place under `place:<class name>` in `window.json` (written with the main window's sizes); a dialog box gets only a close button, a layout of fixed size and the middle of the main window.
+2. `ui/theme.py`: on Linux the buttons of button rows and message boxes carry the program's own Breeze icons (`STANDARD_ICONS`); Windows shows none.
+3. `ui/exactfont.py`: Chrono Rename's `exact_font.cpp` in Python. The program's font is Noto Sans (`resources/fonts`), and `scaling.set_scale` makes it exactly as large as every 5 % step asks through copies of the font in memory.
+4. `ui/languageswitch.py`: `switch()` puts a language in use while the program runs: it loads it, swaps Qt's own translation and puts every text the windows already show into it, matching each against the texts the program asked for (`language.asked()`); `keep_words` and `program_words` mark the parts that need it. Settings tries a language at once, as every setting (D-115).
