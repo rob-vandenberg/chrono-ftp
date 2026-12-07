@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 1.0.70 (8 December 2026): the same program as 1.0.69, released so that the owner can update from 1.0.69 and see Restart start the new version.
+
 Version 1.0.69: Restart after an update on Linux starts the new version (7 December 2026). It tried to start a Python that the packaged program does not have; it now starts the installed Chrono FTP (D-117).
 
 Version 1.0.68: windows open where they were left (7 December 2026). Every window but the main window keeps its place as every other Chrono program does, with Qt's own saved geometry; before, the About window and the other windows opened higher by the height of their title bar each time (D-114).

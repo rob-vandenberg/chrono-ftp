@@ -781,3 +781,8 @@ climbing itself needs a window manager, so the owner checks it on the desktop.
 The owner: Restart, the last step of an update, did not restart. Cause: `sys.executable` in a Nuitka standalone program names a
 Python beside the program that is not there. `engine/updates.restart()` now starts `/usr/bin/chrono-ftp`. Test in
 `tests/test_updates.py`, proven to fail on 1.0.68. Still open: `engine/hold.py` starts the program the same way.
+
+## 1.0.70 (2026-12-08): a release to test Restart
+
+The owner's word: "BUMP VERSION TO 1.0.70 AND RELEASE". No change to the program: a version newer than 1.0.69, to try the update
+from 1.0.69, whose Restart starts the installed program.
