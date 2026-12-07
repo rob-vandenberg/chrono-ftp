@@ -4,6 +4,7 @@ from dataclasses import fields, replace
 from PySide6.QtCore import QLocale, Qt, QTimer
 from PySide6.QtWidgets import QAbstractButton, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QRadioButton, QSlider, QSpinBox, QStackedWidget, QVBoxLayout, QWidget
 
+from chrono_ftp.config.settings import DAILY, MONTHLY, NEVER, WEEKLY
 from chrono_ftp.config.settings import COMPACT, LARGEST_SCALE, NORMAL_ROWS, ROOMY, SCALE_STEP, SMALLEST_SCALE, STANDARD_SCALE
 from chrono_ftp.config.settings import BYTES, CLASSIC_KEYS, FILE_MANAGER_KEYS, KILOBYTES, SHORT, TITLE_FULL, TITLE_NONE, TITLE_SHORT
 from chrono_ftp.config.settings import DOUBLE_CLICKS, FEWEST_AT_ONCE, FEWEST_REFRESH_SECONDS, FEWEST_THUMBNAIL_MEGABYTES, MOST_AT_ONCE, MOST_KEEP_DONE_SECONDS, MOST_REFRESH_SECONDS, MOST_THUMBNAIL_MEGABYTES, OPEN, TRANSFER, TREE_ABOVE, TREE_HIDDEN, TREE_LEFT, Settings
@@ -21,9 +22,10 @@ from chrono_ftp.core.language import _, N_, translated
 from chrono_ftp.ui.scaling import scaled, valid_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 0.0.66"
+__version__ = "settingsdialog.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: General: Check for updates, daily, weekly, monthly or never (D-117)
 # v0.0.66: The pages need no mark for the language switch any more: they note their texts from _ themselves (D-115)
 # v0.0.65: A language picked shows at once, this window included, and Cancel puts the one before back; the note about the next start is
 #          gone (D-115)
@@ -93,6 +95,8 @@ SCALE_TIP: str = N_("How large Chrono FTP draws everything: text, icons, buttons
 SCALE_MARKS_EVERY: int = 25
 SCALE_PAGE_STEP: int = 25
 ROW_HEIGHT_LABELS: dict[str, str] = {COMPACT: N_("Compact"), NORMAL_ROWS: N_("Normal"), ROOMY: N_("Roomy")}
+UPDATE_CHECK_LABELS: dict[str, str] = {DAILY: N_("Daily"), WEEKLY: N_("Weekly"), MONTHLY: N_("Monthly"), NEVER: N_("Never")}
+UPDATE_CHECK_TIP: str = N_("How often Chrono FTP looks on GitHub for a newer version by itself. Check for update in the About window always looks.")
 ROW_HEIGHT_TIP: str = N_("The room of each row in every list and tree: the files, the folders, the connections and the queue.")
 DEFAULT_LANGUAGE_NAME: str = "US English"  # a language is named as it calls itself, so this name is never translated
 PAGE_LIST_ROOM: int = 16  # pixels at 100 % beside the longest page name in the list of pages
@@ -174,6 +178,11 @@ class SettingsDialog(QDialog):
             self.row_height.addItem(label, rows)
         self.row_height.setCurrentIndex(max(0, self.row_height.findData(settings.row_height)))
         self.row_height.setToolTip(_(ROW_HEIGHT_TIP))
+        self.update_check = QComboBox()
+        for how_often, label in translated(UPDATE_CHECK_LABELS).items():
+            self.update_check.addItem(label, how_often)
+        self.update_check.setCurrentIndex(max(0, self.update_check.findData(settings.update_check)))
+        self.update_check.setToolTip(_(UPDATE_CHECK_TIP))
         self.tree_place = QComboBox()
         for place, label in translated(TREE_LABELS).items():
             self.tree_place.addItem(label, place)
@@ -197,6 +206,7 @@ class SettingsDialog(QDialog):
         general.addRow(_("Theme"), look_column)
         general.addRow(_("UI scaling"), scale_row)
         general.addRow(_("Row height"), self.row_height)
+        general.addRow(_("Check for updates"), self.update_check)
         general.addRow(_("Folder tree"), self.tree_place)
         general.addRow(_("Keys"), self.key_set)
         general.addRow(_("Title bar"), self.title_path)
@@ -461,5 +471,6 @@ class SettingsDialog(QDialog):
             look=self.chosen_look(),
             ui_scale=valid_scale(self.scale.value()),
             row_height=self.chosen_rows(),
+            update_check=how_often if isinstance(how_often := self.update_check.currentData(), str) else DAILY,
             language=code if isinstance(code := self.language.currentData(), str) else language.DEFAULT_LANGUAGE,
         )

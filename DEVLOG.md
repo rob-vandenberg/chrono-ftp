@@ -753,3 +753,18 @@ at a change of language; the sides' counts and the main window's actions are wri
 lookup of texts on screen (`asked()`, `keep_words`, `program_words`) is gone. Tests: `tests/ui/test_ui_language.py`
 rewritten (names, typed text and list data never change, proven to fail on 0.0.65); the offline tests pass on Linux
 (2,788), the related ones on Windows; Pyrefly 0 errors on Linux and win32. One reviewer round, nothing real.
+
+## 1.0.67 (2026-12-07): the About window and updates
+
+Changelist 1.0.67, the owner's "Proceed Release" of 7 December (Q133 to Q138), version 1.0.67 at the owner's word. The About
+window of section 6 of the application requirements, with Chrono Mail as the example: `ui/aboutdialog.py`, its colours in
+`core/colours.py`, the installed licence unwrapped (`core/appinfo.py`). Section 7: `connections/releases.py`,
+`engine/updates.py`, `ui/updatewindows.py`; Check for updates on Settings > General; jeepney named as a Linux dependency;
+the Windows setup installs `LICENSE` and opens Chrono FTP again after a silent update; `package-check.sh` checks the licence
+and jeepney. `engine/updatecheck.py` is replaced. Tests: `tests/test_updates.py` against a fake GitHub on this computer, one
+live test; `tests/ui/test_ui_about.py` rewritten. Two faults found by the tests and fixed: the half file in a folder that is
+not one, and the Restart window that did not open after the install; two found by the reviewers and fixed: a late
+progress on a closed Update available window, and a half file left behind when Chrono FTP closed during a download.
+`LICENSE` is kept as the owner left it, without hard line breaks (Q139). Still open: a real update from one release to the next
+can be tried only once a release newer than 1.0.67 exists.
+

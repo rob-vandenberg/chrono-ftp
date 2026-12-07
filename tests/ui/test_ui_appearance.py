@@ -20,9 +20,10 @@ from chrono_ftp.ui.settingsdialog import DEFAULT_LANGUAGE_NAME, SettingsDialog
 from tests.ui.test_ui_sessions import window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_appearance.py 0.0.65"
+__version__ = "test_ui_appearance.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: General also offers Check for updates (D-117)
 # v0.0.65: A language picked shows at once, so the note about the next start is gone (D-115)
 # v0.0.63: Every setting takes effect at once and Cancel puts it back; a window scales up and down with the UI scaling
 # v0.0.61: Initial release: the General page's Language, Theme, UI scaling and Row height, and the page list's width (D-113)
@@ -66,7 +67,7 @@ def test_the_general_page_starts_with_language_theme_ui_scaling_and_row_height(q
         label = item.widget() if item is not None else None
         if isinstance(label, QLabel) and label.text():
             labels.append(label.text())
-    assert labels == ["Language", "Theme", "UI scaling", "Row height", "Folder tree", "Keys", "Title bar", "Stored data"]
+    assert labels == ["Language", "Theme", "UI scaling", "Row height", "Check for updates", "Folder tree", "Keys", "Title bar", "Stored data"]
     assert [button.text() for button in dialog.look_buttons.values()] == ["Dark", "Light", "Follow the system"]
     assert dialog.look_buttons[colours.DARK].isChecked()  # a look kept by an earlier version is the same theme now
     assert (dialog.scale.value(), dialog.scale_text.text(), dialog.chosen_rows()) == (125, "125 %", NORMAL_ROWS)

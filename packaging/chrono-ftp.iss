@@ -1,6 +1,8 @@
 ; --- Version ------------------------------------------------------------
-; chrono-ftp.iss 0.0.64
+; chrono-ftp.iss 1.0.67
 ; --- Version history ----------------------------------------------------
+; v1.0.67: The licence file stands next to the program, for the About window; an update started by Chrono FTP itself runs silently and
+;          opens the program again (D-116, D-117)
 ; v0.0.64: The file names use hyphens: chrono-ftp-<version>-amd64.deb, -x86_64.rpm and -x64-setup.exe (the master scripts)
 ; v0.0.54: Initial: the Windows setup (Inno Setup 6), made by packaging\build_windows.ps1 (FW-06)
 ;
@@ -44,6 +46,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#Source}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+; The licence next to the program: the About window shows this very file (D-116).
+Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Chrono FTP"; Filename: "{app}\chrono-ftp.exe"
@@ -51,3 +55,5 @@ Name: "{autodesktop}\Chrono FTP"; Filename: "{app}\chrono-ftp.exe"; Tasks: deskt
 
 [Run]
 Filename: "{app}\chrono-ftp.exe"; Description: "{cm:LaunchProgram,Chrono FTP}"; Flags: nowait postinstall skipifsilent
+; An update started by Chrono FTP itself (Check for update, D-117) runs silently and opens the program again; never elevated.
+Filename: "{app}\chrono-ftp.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent

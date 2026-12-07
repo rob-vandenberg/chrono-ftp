@@ -18,9 +18,10 @@ from chrono_ftp.ui.mainwindow import MainWindow
 from chrono_ftp.ui.overwritedialog import OverwriteDialog
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_windowkinds.py 0.0.65"
+__version__ = "test_ui_windowkinds.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: The three update windows are dialog boxes (D-117)
 # v0.0.65: Initial release: windows and dialog boxes, button icons on Linux, exact text sizes (D-114)
 
 STEPS: range = range(50, 205, 5)  # every UI scaling the settings offer
@@ -75,8 +76,8 @@ def shown(qtbot: QtBot, window: QDialog) -> QDialog:
     return window
 
 
-def test_the_true_dialog_boxes_are_the_message_boxes_and_the_four_named() -> None:
-    assert windowkinds.DIALOG_BOXES == {"QMessageBox", "OverwriteDialog", "HostKeyDialog", "Countdown"}
+def test_the_true_dialog_boxes_are_the_message_boxes_and_the_seven_named() -> None:
+    assert windowkinds.DIALOG_BOXES == {"QMessageBox", "OverwriteDialog", "HostKeyDialog", "Countdown", "UpdateAvailableWindow", "UpdateDownloadedWindow", "UpdateInstalledWindow"}
     assert OverwriteDialog.__name__ in windowkinds.DIALOG_BOXES
 
 

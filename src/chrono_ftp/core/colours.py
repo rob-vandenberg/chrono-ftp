@@ -7,9 +7,10 @@ rest of the program reads one colour and never learns that looks exist. Whether 
 from dataclasses import dataclass
 
 # --- Version ------------------------------------------------------------
-__version__ = "colours.py 0.0.51"
+__version__ = "colours.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: The colours of the About window, both looks, as every Chrono program has them (D-116)
 # v0.0.51: The line round a tick box and a radio button is a colour of ours: the style draws it as the window darkened, which cannot be
 #          seen on a dark window (OR-9, OR-22)
 # v0.0.49: Two looks, dark and light, and use() to put one in use (FQ-04)
@@ -226,3 +227,34 @@ def dimmed(colour: str) -> str:
         window = _channels(WINDOW)
         return f"#{''.join(f'{int(part * DIM_FACTOR + towards * (1 - DIM_FACTOR)):02x}' for part, towards in zip((red, green, blue), window))}"
     return f"#{int(red * DIM_FACTOR):02x}{int(green * DIM_FACTOR):02x}{int(blue * DIM_FACTOR):02x}"
+
+
+@dataclass(frozen=True)
+class AboutColours:
+    """The About window's own colours, the same in every Chrono program (the application requirements, section 6.1; D-116)."""
+
+    window: str
+    text: str
+    field: str  # the background of the license field
+    border: str  # round the license field and its scroll bar
+    handle: str  # the scroll bar's handle and arrows
+    button_top: str  # a button is a gradient from top to bottom
+    button_bottom: str
+    link: str
+    button_text: str
+    button_outline: str
+    selection: str
+    on_selection: str
+
+
+ABOUT_DARK: AboutColours = AboutColours(
+    "#2b2d30", "#e8e8e8", "#1f2124", "#222427", "#707173", "#4b4e52", "#404347", "#5a88b5", "#e8e8e8", "#212224", "#3d81c9", "#ffffff",
+)
+ABOUT_LIGHT: AboutColours = AboutColours(
+    "#efefef", "#1c1c1c", "#ffffff", "#b8b8b8", "#a4a4a4", "#fefefe", "#e4e4e4", "#5e8abe", "#1c1c1c", "#afafaf", "#2d6fb8", "#ffffff",
+)
+
+
+def about_colours() -> AboutColours:
+    """The About window's colours for the look in use."""
+    return ABOUT_LIGHT if _in_use == LIGHT else ABOUT_DARK

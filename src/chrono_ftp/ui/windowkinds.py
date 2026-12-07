@@ -18,9 +18,10 @@ from PySide6.QtWidgets import QApplication, QDialog, QLayout, QMainWindow, QMess
 from chrono_ftp.ui.scaling import WindowSize, factor, own_size, scale_window
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowkinds.py 0.0.65"
+__version__ = "windowkinds.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: The three update windows are dialog boxes (D-117)
 # v0.0.65: Initial release: windows and dialog boxes sorted; windows remember their size and place, dialog boxes are fixed and centred,
 #          only a close button on every title bar (D-114)
 
@@ -30,6 +31,9 @@ DIALOG_BOXES: frozenset[str] = frozenset({
     "OverwriteDialog",  # the question what to do with a file that is already there
     "HostKeyDialog",  # a server's new host key
     "Countdown",  # the countdown after the queue
+    "UpdateAvailableWindow",  # a newer version, Download, Skip this update or Cancel (D-117)
+    "UpdateDownloadedWindow",  # the update is downloaded: Install or Close
+    "UpdateInstalledWindow",  # Linux, after the install: Restart or Close
 })
 PLACE_PREFIX: str = "place:"  # a window's size at 100 % and its place in window.json: "place:LogWindow" = "x,y,width,height"
 PLACE_PARTS: int = 4

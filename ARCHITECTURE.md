@@ -295,3 +295,11 @@ The whole program can be drawn larger or smaller, and every list can have more r
 2. `ui/theme.py`: on Linux the buttons of button rows and message boxes carry the program's own Breeze icons (`STANDARD_ICONS`); Windows shows none.
 3. `ui/exactfont.py`: Chrono Rename's `exact_font.cpp` in Python. The program's font is Noto Sans (`resources/fonts`), and `scaling.set_scale` makes it exactly as large as every 5 % step asks through copies of the font in memory.
 4. `ui/languageswitch.py`: `install()` notes every `Text` from `_()` that a part of a window is given; `switch()` loads a language, swaps Qt's own translation, sets exactly those texts again from `_()` and tells the windows (`notifier().changed`), so the parts that put texts together write them again. The text on screen is never read. Settings tries a language at once, as every setting (D-115, version 0.0.66).
+
+## 22. The About window and updates (version 1.0.67)
+
+1. `ui/aboutdialog.py`: the About window of every Chrono program (D-116): icon, three lines, the installed licence (`appinfo.licence_file()`, `appinfo.unwrapped()`) with its own scroll bar outside its border, Check for update with its answer, Close; every size at 100 % times the UI scaling; its colours in `core/colours.py` (`about_colours()`).
+2. `connections/releases.py`: GitHub's list of releases and the download of one installer, only from GitHub, every answer capped and checked, stoppable at once (D-117).
+3. `engine/updates.py`: how this copy was installed, the check, the skip, the download with its SHA-256 check, the install (PackageKit through `jeepney` on Linux, the setup on Windows once Chrono FTP has closed), the restart, and when the automatic check is due; what it keeps is `updates.json` in the settings folder.
+4. `ui/updatewindows.py`: `Updates`, made by the main window: the automatic check after the start and every hour (Settings > General, Check for updates), About and Check for update, and the dialog boxes Update available, Update downloaded and Restart.
+

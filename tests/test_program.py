@@ -1,5 +1,5 @@
 """Block FP without a screen: the preferences as kept (FP-01), the session log (FP-02), the server information and free space (FP-03),
-the clean-up of stored data (FP-04), the licence (FP-05) and the update check against a fake answer, never the real GitHub (FP-06)."""
+the clean-up of stored data (FP-04), the licence (FP-05); the update check is in tests/test_updates.py."""
 
 import json
 import os
@@ -20,15 +20,16 @@ from chrono_ftp.core import appinfo
 from chrono_ftp.core.connection import FTP, Connection
 from chrono_ftp.core.errors import CredentialError
 from chrono_ftp.core.logrules import DEBUG, DETAILED, NORMAL, OFF, LogRules
-from chrono_ftp.engine import cleanup, serverinfo, updatecheck
+from chrono_ftp.engine import cleanup, serverinfo
 from tests.conftest import MemoryStore
 from tests.fakeservers import PASSWORD, USER, Passwd, ftp_server, self_signed_certificate, ssh_server
 from tests.test_server_actions import connected_ssh
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_program.py 0.0.57"
+__version__ = "test_program.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: The tests of the old update check went with it; the new ones are in tests/test_updates.py (D-117)
 # v0.0.57: What needs a POSIX shell or POSIX rights on this computer skips on Windows with that reason
 # v0.0.38: Initial: block FP: review round 1: a key over several lines, a password store that can't be reached; preferences kept and checked, the session log never holds a password or key (also not FTP's PASS line)
 #          and is rotated, server information and free space, clean-up of exactly what was ticked, the licence, the version comparison
@@ -372,63 +373,4 @@ def test_the_licence_is_the_agpl_text_shipped_with_the_program() -> None:
     text = appinfo.licence_text()
     assert text is not None
     assert "GNU AFFERO GENERAL PUBLIC LICENSE" in text and "Version 3, 19 November 2007" in text
-
-
-# --- the update check (FP-06) ----------------------------------------------------------
-
-
-def test_versions_compare_as_numbers() -> None:
-    assert updatecheck.version_numbers("0.0.10") == (0, 0, 10)
-    assert updatecheck.version_numbers("v1.2.3") == (1, 2, 3)
-    assert updatecheck.version_numbers("1.2") is None and updatecheck.version_numbers("release") is None
-    assert updatecheck.newest_tag(["0.0.9", "0.0.10", "nightly", "0.0.2"]) == "0.0.10"  # 10 after 9, never as text
-
-
-def answers(pages: dict[str, tuple[bytes, str]], asked: list[str]) -> updatecheck.Fetch:
-    def fetch(address: str) -> tuple[bytes, str]:
-        asked.append(address)
-        return pages[address]
-
-    return fetch
-
-
-REPOSITORY: str = "https://github.com/someone/chrono-ftp"
-FIRST: str = "https://api.github.com/repos/someone/chrono-ftp/tags?per_page=100"
-
-
-def test_a_newer_version_on_another_page_is_found_with_its_page() -> None:
-    second = "https://api.github.com/repositories/1/tags?per_page=100&page=2"
-    asked: list[str] = []
-    pages = {FIRST: (json.dumps([{"name": "0.0.37"}, {"name": "0.0.9"}]).encode(), f'<{second}>; rel="next"'), second: (json.dumps([{"name": "0.0.40"}]).encode(), "")}
-    answer = updatecheck.check(REPOSITORY, "0.0.38", answers(pages, asked))
-    assert answer == updatecheck.UpdateAnswer(True, "0.0.40", "https://github.com/someone/chrono-ftp/releases/tag/0.0.40")
-    assert asked == [FIRST, second]
-
-
-def test_the_same_or_an_older_version_is_no_update() -> None:
-    pages = {FIRST: (json.dumps([{"name": "0.0.38"}, {"name": "0.0.37"}]).encode(), "")}
-    assert not updatecheck.check(REPOSITORY, "0.0.38", answers(pages, [])).newer
-
-
-@pytest.mark.parametrize("body", [b"not json", b'{"message": "rate limited"}', b"[]", json.dumps([{"name": "nightly"}]).encode()])
-def test_an_answer_that_is_no_list_of_versions_fails_calmly(body: bytes) -> None:
-    with pytest.raises(updatecheck.UpdateCheckFailed):
-        updatecheck.check(REPOSITORY, "0.0.38", answers({FIRST: (body, "")}, []))
-
-
-def test_a_repository_that_is_not_known_is_said_calmly() -> None:
-    with pytest.raises(updatecheck.UpdateCheckFailed, match="does not know where its repository is"):
-        updatecheck.check("", "0.0.38", answers({}, []))
-
-
-def test_the_request_holds_nothing_about_the_person() -> None:
-    assert updatecheck.HEADERS == {"User-Agent": "chrono-ftp-update-check", "Accept": "application/vnd.github+json"}
-    assert appinfo.repository_url() == "https://github.com/rob-vandenberg/chrono-ftp"
-
-
-def test_a_page_link_elsewhere_than_the_api_is_never_followed() -> None:
-    asked: list[str] = []
-    pages = {FIRST: (json.dumps([{"name": "0.0.1"}]).encode(), '<https://example.com/x>; rel="next"')}
-    updatecheck.check(REPOSITORY, "0.0.38", answers(pages, asked))
-    assert asked == [FIRST]
 

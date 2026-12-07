@@ -17,9 +17,10 @@ from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, P
 from chrono_ftp.core.transferoptions import NAME_CASES, RESUME_MODES, TRANSFER_MODES, TransferOptions, rights_valid
 
 # --- Version ------------------------------------------------------------
-__version__ = "settings.py 0.0.61"
+__version__ = "settings.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: Check for updates: daily, weekly, monthly or never, daily at first (D-117)
 # v0.0.61: The UI scaling, 50 % to 200 % in steps of 5 %, and the row height of every list, Compact, Normal or Roomy, checked on load (D-113)
 # v0.0.60: The language the program is shown in, checked on load: an unknown code gives US English (D-112)
 # v0.0.52: Only a new installation follows the desktop; one that already existed, which has a settings file or window places,
@@ -97,6 +98,11 @@ SIZE_FORMATS: tuple[str, ...] = (BYTES, KILOBYTES, SHORT)
 MOST_TAB_NAMES: int = 200  # the remembered order of the tabs; a list from a file is input (OR-15)
 MOST_OPEN_FOLDERS: int = 200  # the folders of the connection list that stand open; a list from a file is input (OR-15, FJ-03)
 LONGEST_CONNECTION_NAME: int = 200
+DAILY: str = "daily"  # the setting Check for updates (the application requirements, section 3.2; D-117)
+WEEKLY: str = "weekly"
+MONTHLY: str = "monthly"
+NEVER: str = "never"
+UPDATE_CHECKS: tuple[str, ...] = (DAILY, WEEKLY, MONTHLY, NEVER)
 MOST_MASKS_KEPT: int = 20  # the masks typed last, offered again in every mask field (FD-05, FD-06)
 
 
@@ -151,6 +157,7 @@ class Settings:
     language: str = DEFAULT_LANGUAGE  # the code of the language the program is shown in, from the next start on (D-112)
     ui_scale: int = STANDARD_SCALE  # how large the whole program is drawn, in percent (D-113)
     row_height: str = COMPACT  # the room of each row in every list and tree (D-113)
+    update_check: str = DAILY  # how often Chrono FTP looks on GitHub for a newer version by itself (D-117)
 
 
 def remember_mask(history: tuple[str, ...], mask: str) -> tuple[str, ...]:
@@ -431,6 +438,7 @@ def load() -> Settings:
         language=code if isinstance(code := data.get("language"), str) and valid_code(code) else DEFAULT_LANGUAGE,
         ui_scale=number("ui_scale", scale_valid, STANDARD_SCALE),
         row_height=choice("row_height", ROW_HEIGHTS, COMPACT),
+        update_check=choice("update_check", UPDATE_CHECKS, DAILY),
     )
 
 

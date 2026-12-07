@@ -30,7 +30,7 @@
 28. [[D-063]] New file, the file manager and the terminal's folder
 29. [[D-064]] Preferences
 30. [[D-067]] Clean up stored data
-31. [[D-068]] The licence and the update check
+31. [[D-068]] The licence and the update check → [[D-116]], [[D-117]]
 32. [[D-069]] File colours by mask
 33. [[D-070]] Thumbnails
 34. [[D-071]] Toolbars
@@ -65,3 +65,5 @@
 63. [[D-113]] Settings, General: language, theme, UI scaling and row height
 64. [[D-114]] Windows and dialog boxes, button icons, Noto Sans
 65. [[D-115]] The language changes at once
+66. [[D-116]] The About window of every Chrono program
+67. [[D-117]] Updates are found, downloaded and installed

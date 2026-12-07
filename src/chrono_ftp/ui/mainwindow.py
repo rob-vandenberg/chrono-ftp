@@ -17,7 +17,7 @@ from chrono_ftp.core import sshoptions
 from chrono_ftp.engine.terminal import NO_TERMINAL_TEXT, terminal_available
 from chrono_ftp.transfers.queue import LINE, State, TransferQueue
 from chrono_ftp.ui import icons
-from chrono_ftp.ui.aboutdialog import AboutWindow
+from chrono_ftp.ui.updatewindows import Updates
 from chrono_ftp.ui.afterqueue import Power
 from chrono_ftp.ui.bridge import Bridge
 from chrono_ftp.ui.localside import LocalSide
@@ -49,9 +49,11 @@ from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import scale_margins, scale_spacing, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 0.0.65"
+__version__ = "mainwindow.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: F1 opens the About window of every Chrono program; the updates are looked for by themselves and from About, and a download stops
+#          when Chrono FTP closes (D-116, D-117)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -256,6 +258,8 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self._apply_settings()
         self._restore_sizes()
         self.update_actions()
+        self.updates: Updates = Updates(self, lambda: self.settings)  # About, Check for update and the automatic check (D-117)
+        self.updates.start()
 
     def _build_tab_keys(self) -> None:
         """Ctrl+Tab, Ctrl+Shift+Tab and Alt+1 to Alt+9: they act on the window, so they work wherever the keyboard is (FI-01)."""
@@ -273,7 +277,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             self.addAction(action)
 
     def show_about(self) -> None:
-        AboutWindow(self).open()
+        self.updates.about()
 
     def _button(self, bar: QToolBar, name: str, text: str, icon_name: str, key: str, handler: Callable[[], None], view: QWidget | None) -> None:
         action = QAction(icons.icon(icon_name), text, self)
@@ -378,6 +382,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             event.ignore()
             return
         self.bridge.close()  # from here on nothing happens in this window: what its threads still answer goes nowhere
+        self.updates.close()  # a download under way stops at once
         if self.local_worker is not None:
             self.local_worker.stop()
         if self.thumbnail_worker is not None:

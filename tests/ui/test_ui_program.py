@@ -1,7 +1,6 @@
 """Block FP in the window: the Settings window with its pages (FP-01) and what its choices do, the Session Log window (FP-02), the Server
-Information window (FP-03), the Clean Up window (FP-04), the licence (FP-05) and the update check against a fake answer (FP-06)."""
+Information window (FP-03), the Clean Up window (FP-04); the About window and the update check are in tests/ui/test_ui_about.py."""
 
-import json
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -19,9 +18,8 @@ from chrono_ftp.connections import sessionlog
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.logrules import DEBUG, DETAILED, NORMAL, OFF, LogRules
 from chrono_ftp.core.synchronizing import Options as SyncOptions
-from chrono_ftp.engine import cleanup, updatecheck
+from chrono_ftp.engine import cleanup
 from chrono_ftp.transfers.queue import ENDED, Job, State
-from chrono_ftp.ui.aboutdialog import CURRENT_TEXT, AboutWindow
 from chrono_ftp.ui.cleanupdialog import CleanupWindow
 from chrono_ftp.ui.logwindow import OFF_TEXT, LogWindow
 from chrono_ftp.ui.mainwindow import MainWindow
@@ -33,9 +31,10 @@ from tests.fakeservers import PASSWORD, Passwd, USER, ssh_server
 from tests.ui.test_ui_sessions import connected, names_on_the_right, select, ssh_settings, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_program.py 0.0.41"
+__version__ = "test_ui_program.py 1.0.67"
 
 # --- Version history ----------------------------------------------------
+# v1.0.67: The tests of the old About window went with it; the new ones are in tests/ui/test_ui_about.py (D-116, D-117)
 # v0.0.41: The Presets page follows Transfers (FD-04)
 # v0.0.39: The Colours page follows Panels (FQ-01); a test that transfers waits until its job has ended, not only until the file is
 #          there, so closing its window never finds a transfer still finishing (AGENTS.md 4.4.4)
@@ -469,51 +468,3 @@ def test_cleaning_up_the_settings_closes_the_settings_window_and_writes_nothing_
     assert window.settings.show_hidden  # the standard settings, in memory
     window._save_sizes()
     assert not (config_folder() / saved_settings.WINDOW_FILE_NAME).exists()  # closing writes no window places back
-
-
-# --- About: the licence and the update check (FP-05, FP-06) -----------------------------
-
-
-def test_licence_shows_the_full_agpl_text(qtbot: QtBot) -> None:
-    about = AboutWindow()
-    qtbot.addWidget(about)
-    about.licence_button.click()
-    assert about.licence is not None and about.licence.isVisible()
-    text = about.licence.text.toPlainText()
-    assert "GNU AFFERO GENERAL PUBLIC LICENSE" in text and "Version 3, 19 November 2007" in text
-    about.licence.close()
-
-
-def test_check_for_updates_says_calmly_whether_a_newer_version_is_there(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
-    asked: list[str] = []
-
-    def newer(address: str) -> tuple[bytes, str]:
-        asked.append(address)
-        return json.dumps([{"name": "99.0.1"}, {"name": "0.0.1"}]).encode(), ""
-
-    monkeypatch.setattr(updatecheck, "fetch", newer)  # never the real GitHub
-    about = AboutWindow()
-    qtbot.addWidget(about)
-    about.update_button.click()
-    qtbot.waitUntil(lambda: "99.0.1" in about.update_state.text())
-    assert "releases/tag/99.0.1" in about.update_state.text() and about.update_button.isEnabled()
-    assert asked == ["https://api.github.com/repos/rob-vandenberg/chrono-ftp/tags?per_page=100"]
-
-    def same(address: str) -> tuple[bytes, str]:
-        return json.dumps([{"name": "0.0.1"}]).encode(), ""
-
-    monkeypatch.setattr(updatecheck, "fetch", same)
-    about.update_button.click()
-    qtbot.waitUntil(lambda: "newest version" in about.update_state.text())
-    assert about.update_state.text().startswith(CURRENT_TEXT.split("{")[0])
-
-
-def test_a_failed_update_check_says_so_calmly(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
-    def unreachable(address: str) -> tuple[bytes, str]:
-        raise updatecheck.UpdateCheckFailed(updatecheck.NOT_REACHED_TEXT)
-
-    monkeypatch.setattr(updatecheck, "fetch", unreachable)
-    about = AboutWindow()
-    qtbot.addWidget(about)
-    about.update_button.click()
-    qtbot.waitUntil(lambda: about.update_button.isEnabled() and "could not be reached" in about.update_state.text())
