@@ -18,9 +18,11 @@ from pathlib import Path
 from chrono_ftp.core import platforms
 
 # --- Version ------------------------------------------------------------
-__version__ = "language.py 0.0.65"
+__version__ = "language.py 0.0.66"
 
 # --- Version history ----------------------------------------------------
+# v0.0.66: A text from _ or ngettext is a Text that knows where it came from and is made from _ again after a change of language; the list
+#          of texts asked for is gone (D-115)
 # v0.0.65: Every text constant is kept in US English and translated where it is used (_ takes a Later too, translated() a table), and every
 #          text asked for is noted, so the language can change while the program runs (D-115)
 # v0.0.60: Initial: the chosen language read from the settings at the first text, its translation loaded, US English when there is
@@ -34,8 +36,6 @@ TRANSLATIONS_FOLDER: Path = Path(__file__).resolve().parent.parent / "translatio
 LANGUAGE_CODE: re.Pattern[str] = re.compile(r"[a-z]{2,3}(_[A-Za-z0-9]{2,8})?")  # nl, de, pt_BR: a code can never name a path
 
 _catalogue: gettext.NullTranslations | None = None
-_asked: set[str] = set()  # every text asked for in this run: what can be on screen, put in another language when it changes (D-115)
-_asked_plurals: set[tuple[str, str]] = set()
 _in_use: str = DEFAULT_LANGUAGE
 
 
@@ -51,13 +51,41 @@ class Later:
         return self.make()
 
 
-def _(text: str | Later) -> str:
+class Text(str):
+    """A text that came from _ or ngettext, as it reads in the language in use, that knows where it came from: again() makes it from
+    _ once more, in the language in use then. A window sets a text it got from _ again this way after a change of language, and
+    never touches any other text (D-115). A text filled in with format() keeps that too, with its fields: a field that is a Text
+    is made again, any other field (a name, a number) stays exactly as it was. A sum or an f-string of texts is a plain str."""
+
+    make: Callable[[], str]
+
+    def __new__(cls, shown: str, make: Callable[[], str]) -> "Text":
+        text = super().__new__(cls, shown)
+        text.make = make
+        return text
+
+    def again(self) -> "Text":
+        """Made from _ once more, in the language in use now; it knows where it came from as well."""
+        return Text(self.make(), self.make)
+
+    @override
+    def format(self, *args: object, **kwargs: object) -> "Text":
+        source = self.make
+        return Text(str.format(self, *args, **kwargs),
+                    lambda: str.format(source(), *(_again(value) for value in args), **{name: _again(value) for name, value in kwargs.items()}))
+
+
+def _again(value: object) -> object:
+    return value.again() if isinstance(value, Text) else value
+
+
+def _(text: str | Later) -> Text:
     """The text in the language in use. A text constant is kept in US English (N_) and goes through here where it is used, so it
     always comes in the language in use, also after the language changed (D-115)."""
     if isinstance(text, Later):
-        return text.make()
-    _asked.add(text)
-    return _loaded().gettext(text)
+        return Text(text.make(), text.make)  # made whole again in the new language
+    msgid = str(text)
+    return Text(_loaded().gettext(msgid), lambda: _(msgid))
 
 
 def translated[K](texts: Mapping[K, str]) -> dict[K, str]:
@@ -71,11 +99,10 @@ def N_(text: str) -> str:
     return text
 
 
-def ngettext(one: str, many: str, count: int) -> str:
+def ngettext(one: str, many: str, count: int) -> Text:
     """The sentence that goes with count, in the chosen language: a language decides itself how many forms it has and which count takes
     which, so a sentence with a number is never "1 files"."""
-    _asked_plurals.add((one, many))
-    return _loaded().ngettext(one, many, count)
+    return Text(_loaded().ngettext(one, many, count), lambda: ngettext(one, many, count))
 
 
 @dataclass(frozen=True)
@@ -86,18 +113,8 @@ class Plural:
     one: str
     many: str
 
-    def of(self, count: int) -> str:
+    def of(self, count: int) -> Text:
         return ngettext(self.one, self.many, count)
-
-
-def asked() -> tuple[frozenset[str], frozenset[tuple[str, str]]]:
-    """Every text, and every sentence with a number, asked for in this run, in US English."""
-    return frozenset(_asked), frozenset(_asked_plurals)
-
-
-def catalogue() -> gettext.NullTranslations:
-    """The translation in use: US English is one that gives every text back as it is."""
-    return _loaded()
 
 
 def in_use() -> str:

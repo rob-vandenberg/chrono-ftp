@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 0.0.66: the language switch redone (7 December 2026). A change of language now sets every text that came from the program's translation function again in the new language, exactly where it was set; the program never reads or matches the text on screen, so names, typed text, file lists, server replies and logs never change (D-115).
+
 Version 0.0.65: windows and dialog boxes, button icons, Noto Sans and the language at once (7 December 2026). A true dialog box (a message box, the overwrite question, a new host key, the countdown after the queue) has a fixed size that follows the UI scaling and opens in the middle of the main window; every other window can be resized, remembers its size and place, and has only a close button (D-114). On Linux the buttons of button rows and message boxes carry the program's own icons. All text is in Noto Sans, shipped with the program, and grows exactly with every 5 % step of the UI scaling. A language picked in Settings shows at once in every window, Qt's own words included, and Cancel puts the one before back (D-115). No translation ships yet, so US English is still the only language to pick.
 
 Version 0.0.64: the new delivery workflow (7 December 2026). Every job is delivered with `commit.sh`, `push.sh`, `build.sh` and `release.sh`, as far as the delivery level goes (Build); `push.sh` also sends the project to the Windows computer and `build.sh` builds the Windows setup there. The package files are named with hyphens: `chrono-ftp-<version>-amd64.deb`, `-x86_64.rpm` and `-x64-setup.exe`. The program itself is unchanged.
@@ -154,7 +156,6 @@ None chosen yet: the owner decides the next step.
 
 ## Open questions
 
-0. After a change of language, a text in a plain label that reads exactly like a text of the program changes language too, even when it is a name the person gave (a folder called "Close Tab"); tabs, fields, file lists and logs are never touched (0.0.65).
 1. Is `rsync` over SSH fast enough against FTP? Waits for the test on a real FTP server.
 2. [Not tested] An FTP connection may need a second login to browse during a transfer.
 3. Right after a folder is made, `setRootPath` once gave an invalid index in a probe. The tree of the left side still uses that call.

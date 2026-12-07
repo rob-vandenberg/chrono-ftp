@@ -744,3 +744,12 @@ sentence was filled with. Tests: `tests/ui/test_ui_windowkinds.py`, four new in 
 `tests/test_language.py`; the offline tests pass on Linux (2,787), the related ones on Windows. One reviewer round, nothing
 real. Still open: a name in a plain label that reads exactly like a text of the program changes language too.
 
+## 0.0.66 (2026-12-07): the language switch redone
+
+Changelist 0.0.66, the owner's "proceed release" of 7 December, after the owner's verdict on 0.0.65: built wrong, the
+switch must set the texts again from `_()`, never translate what the window shows. `_()`, `ngettext` and `Plural.of` give
+a `Text` that can make itself again; `ui/languageswitch.py` notes every `Text` a part is given and sets exactly those again
+at a change of language; the sides' counts and the main window's actions are written again on `notifier().changed`. The
+lookup of texts on screen (`asked()`, `keep_words`, `program_words`) is gone. Tests: `tests/ui/test_ui_language.py`
+rewritten (names, typed text and list data never change, proven to fail on 0.0.65); the offline tests pass on Linux
+(2,788), the related ones on Windows; Pyrefly 0 errors on Linux and win32. One reviewer round, nothing real.

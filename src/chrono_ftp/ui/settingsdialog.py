@@ -18,13 +18,13 @@ from chrono_ftp.ui.presetseditor import PresetsEditor
 from chrono_ftp.ui.transferoptionsform import TransferOptionsForm
 from chrono_ftp.core import language
 from chrono_ftp.core.language import _, N_, translated
-from chrono_ftp.ui.languageswitch import program_words
 from chrono_ftp.ui.scaling import scaled, valid_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 0.0.65"
+__version__ = "settingsdialog.py 0.0.66"
 
 # --- Version history ----------------------------------------------------
+# v0.0.66: The pages need no mark for the language switch any more: they note their texts from _ themselves (D-115)
 # v0.0.65: A language picked shows at once, this window included, and Cancel puts the one before back; the note about the next start is
 #          gone (D-115)
 # v0.0.63: Every setting takes effect the moment it is changed, and anything but OK puts the settings back as the window found them
@@ -128,7 +128,6 @@ class SettingsDialog(QDialog):
         self.clean_up_callback: Callable[[], bool] | None = clean_up
         self.pages = QStackedWidget()
         self.page_list = QListWidget()
-        program_words(self.page_list)  # its rows are the names of the pages: they change language with the rest (D-115)
         self.page_list.addItems([_(page) for page in PAGES])
         when_scaled(self.page_list, self._fit_page_list)  # its width stays: a wider window gives the room to the page
         self.page_list.currentRowChanged.connect(self.pages.setCurrentIndex)

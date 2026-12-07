@@ -10,6 +10,7 @@ from chrono_ftp.config.settings import TREE_ABOVE, TREE_HIDDEN
 from chrono_ftp.connections.base import RemoteEntry, joined, parent_of, shown_name
 from chrono_ftp.core import colours
 from chrono_ftp.engine.browsing import typed_remote_path
+from chrono_ftp.ui import languageswitch
 from chrono_ftp.ui.sidebar import FolderHistory, NavigationBar, SideStatus, action_bar, button_row
 from chrono_ftp.ui.filelist import COLUMNS, FROM_LOCAL, FROM_OUTSIDE, FROM_REMOTE, FileList, status_text
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
@@ -17,9 +18,10 @@ from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "remoteside.py 0.0.65"
+__version__ = "remoteside.py 0.0.66"
 
 # --- Version history ----------------------------------------------------
+# v0.0.66: Its status line is written again from _ after a change of language (D-115)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -80,6 +82,7 @@ class RemoteSide(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        languageswitch.notifier().changed.connect(self._show_count)  # its status line is put together: written again from _ (D-115)
         self.navigation = NavigationBar()
         self.actions_bar = action_bar()
         self.path_bar = PathBar()

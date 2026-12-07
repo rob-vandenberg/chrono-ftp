@@ -13,9 +13,10 @@ from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "sidebar.py 0.0.65"
+__version__ = "sidebar.py 0.0.66"
 
 # --- Version history ----------------------------------------------------
+# v0.0.66: button_text: the words of a button of the side from _, for the keys that do the same (D-115)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -133,6 +134,11 @@ class NavigationBar(QToolBar):
         self.buttons["parent"].setEnabled(usable and has_parent)
         for name in ("root", "home", "bookmarks", "refresh", "filter", "thumbnails"):
             self.buttons[name].setEnabled(usable)
+
+
+def button_text(name: str) -> str:
+    """The words of a button of the side, from _ (D-115)."""
+    return _(next(text for key, text, _icon in BUTTONS if key == name))
 
 
 class SideStatus(QWidget):

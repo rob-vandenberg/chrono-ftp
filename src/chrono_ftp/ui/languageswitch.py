@@ -1,59 +1,78 @@
-"""The language changes while Chrono FTP runs (D-115): every text it shows comes in the new language at once, no restart.
+"""The language changes while Chrono FTP runs (D-115): after a change every window sets its texts again from _, no restart.
 
-Every text constant is looked up where it is used (core/language), so whatever the program shows from now on is in the new language.
-What it already shows is put into it here: every text of every window, menu, toolbar and tab that is exactly a text of the program in
-the old language, or a sentence of the program with its fields filled in, becomes that text in the new language; the fields keep what
-the program put in them (a file name stays the file name). What the person typed, names of files and folders, server replies and
-lines already in a log are never texts of the program and stay as they are. Qt's own words (Yes, No, Cancel) come from Qt's own
-translation, which is swapped for the new language's.
+A text from _ is a Text: it knows where it came from and can be made from _ once more (core/language). Wherever the program puts a
+text into a part of a window (a label, a button, a title, a tooltip, a menu, a tab, a choice, a header, the status bar), the part
+notes the Text it was given, with what it set; switch() sets every noted text again from _, in the new language. A text that did not
+come from _ (a name, a path, a number, what the person typed, a server's reply, a line of a log) is never noted, so it never changes:
+only the program's own texts are made again, never the text that stands in a window. A part that is later given another text forgets
+the one before, and a noted text that no longer stands where it was put is left alone.
 
-A part that shows the person's own words where a text of the program could stand (the tabs, named after connections) is marked with
-keep_words() and left alone; a list whose rows are words of the program is marked with program_words()."""
+Parts that ask for their texts when they paint (the lists' own headers and rows) are told to paint again. Qt's own words (Yes, No,
+Cancel) come from Qt's own translation, which is swapped for the new language's. A part that puts a text together itself listens to
+notifier().changed."""
 
-import re
 from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
 
 import PySide6
 import shiboken6
-from PySide6.QtCore import QLibraryInfo, QObject, Qt, QTranslator, Signal
-from PySide6.QtGui import QAction, QStandardItemModel
+from PySide6.QtCore import QByteArray, QLibraryInfo, QObject, Qt, QTranslator, Signal
+from PySide6.QtGui import QAction, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
-    QAbstractButton, QAbstractItemView, QAbstractSpinBox, QApplication, QComboBox, QGroupBox, QLabel, QLineEdit, QListWidget, QMenu,
-    QPlainTextEdit, QTabBar, QTableView, QTableWidget, QTabWidget, QTextEdit, QToolBox, QTreeView, QTreeWidget, QWidget,
+    QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGroupBox,
+    QLabel, QLineEdit, QListWidget, QListWidgetItem, QMenu, QPlainTextEdit, QPushButton, QRadioButton, QSpinBox, QStatusBar, QTableView,
+    QTableWidget, QTabBar, QTabWidget, QTextEdit, QToolBar, QToolBox, QTreeView, QTreeWidget, QTreeWidgetItem, QWidget,
 )
 
 from chrono_ftp.core import language
+from chrono_ftp.core.language import Text
 
 # --- Version ------------------------------------------------------------
-__version__ = "languageswitch.py 0.0.65"
+__version__ = "languageswitch.py 0.0.66"
 
 # --- Version history ----------------------------------------------------
+# v0.0.66: Redone (the owner): after a change every window sets the texts it got from _ again from _; nothing that stands in a window
+#          is looked up or translated any more, so a name, a path or what the person typed never changes (D-115)
 # v0.0.65: Initial release: the language changes at once, in every window, without a restart; Qt's own words too (D-115)
 
 QT_TRANSLATIONS: str = "qtbase_{code}.qm"  # Qt's own texts, as PySide6 ships them
-KEEP_WORDS: str = "chronoKeepWords"  # a part that shows the person's own words: never put into another language
-PROGRAM_WORDS: str = "chronoProgramWords"  # a list whose rows are words of the program: put into the new language with the rest
-SAMPLE_COUNTS: tuple[int, ...] = (0, 1, 2, 3, 4, 5, 11, 21, 22, 101, 111)  # enough to meet every form of a sentence with a number
-_FIELD: re.Pattern[str] = re.compile(r"\{\{|\}\}|\{([^{}!:]*)(?:![rsa])?(?::[^{}]*)?\}")
+NOTED: str = "chronoText:"  # the start of the name of a property in which a part keeps a Text it was given, per thing it set
+SOURCE_ROLE: int = Qt.ItemDataRole.UserRole.value + 0x7A11  # where a row, a choice or a header keeps the Text of its words
+TIP_SOURCE_ROLE: int = SOURCE_ROLE + 1  # and of its tooltip
+GETTERS: dict[str, str] = {  # what a part shows for each thing that sets a text: a noted text is set again only where it still stands
+    "setWindowTitle": "windowTitle", "setToolTip": "toolTip", "setStatusTip": "statusTip", "setWhatsThis": "whatsThis",
+    "setAccessibleName": "accessibleName", "setAccessibleDescription": "accessibleDescription", "setText": "text", "setTitle": "title",
+    "setPlaceholderText": "placeholderText", "setSuffix": "suffix", "setPrefix": "prefix", "setSpecialValueText": "specialValueText",
+    "setIconText": "iconText", "setTabText": "tabText", "setTabToolTip": "tabToolTip", "setItemText": "itemText",
+    "showMessage": "currentMessage",
+}
+
+type _Method = Callable[..., object]
+type _After = Callable[[object, tuple[object, ...], object], None]
 
 
-def keep_words(part: QWidget) -> None:
-    part.setProperty(KEEP_WORDS, True)
+class _Noted:
+    """A Text kept in a part (a Python object, so Qt does not turn it into a plain string)."""
+
+    def __init__(self, text: Text) -> None:
+        self.text: Text = text
 
 
-def program_words(part: QWidget) -> None:
-    part.setProperty(PROGRAM_WORDS, True)
+class _Labels:
+    """The Texts of the columns of a header, kept as one list (None where a column's words did not come from _)."""
+
+    def __init__(self, texts: list[Text | None]) -> None:
+        self.texts: list[Text | None] = texts
 
 
 class _Notifier(QObject):
-    changed = Signal()  # after every window shows the new language: for a part that puts a text together itself
+    changed = Signal()  # after every window set its texts again: for a part that puts a text together itself
 
 
 class _State:
     notifier: _Notifier | None = None
     qt_translator: QTranslator | None = None
+    installed: bool = False
 
 
 def notifier() -> _Notifier:
@@ -86,168 +105,284 @@ def install_qt_translation(application: QApplication, code: str) -> QTranslator 
     return None
 
 
-@dataclass(frozen=True)
-class _Sentence:
-    """A text of the program with fields, as it read in the old language: what it matches, and how to write it in the new one."""
-
-    pattern: re.Pattern[str]
-    fields: tuple[str, ...]  # the names of its fields in the order of the pattern's groups ("0", "1" for {} without a name)
-    literal: int  # how much of it is fixed words: the sentence that says the most wins
-    msgid: str
-    plural: tuple[str, str] | None
+# --- noting the texts a part is given ------------------------------------------------------------------------------------------
 
 
-def _sentence(old: str, msgid: str, plural: tuple[str, str] | None) -> _Sentence | None:
-    pattern, names, groups, position, literal, index = "", list[str](), dict[str, str](), 0, 0, 0
-    for found in _FIELD.finditer(old):
-        piece = old[position:found.start()]
-        pattern += re.escape(piece)
-        literal += len(piece)
-        position = found.end()
-        if found.group(0) in ("{{", "}}"):
-            pattern += re.escape(found.group(0)[0])
-            literal += 1
+def _held(value: object) -> _Noted | None:
+    return _Noted(value) if isinstance(value, Text) else None
+
+
+def _note(part: QObject, setter: str, value: object, index: int | None = None) -> None:
+    """The part keeps the Text it was given for this setter (and index); any other text makes it forget the one before."""
+    key = NOTED + setter + ("" if index is None else f":{index}")
+    if isinstance(value, Text):
+        part.setProperty(key, _Noted(value))
+    elif part.property(key) is not None:
+        part.setProperty(key, None)
+
+
+def _note_item(item: QListWidgetItem | QTreeWidgetItem | QStandardItem, value: object, column: int = 0) -> None:
+    if isinstance(item, QTreeWidgetItem):
+        item.setData(column, SOURCE_ROLE, _held(value))
+    elif isinstance(item, QStandardItem):
+        item.setData(_held(value), SOURCE_ROLE)
+    else:
+        item.setData(SOURCE_ROLE, _held(value))
+
+
+def _wrap(kind: type, name: str, after: _After) -> None:
+    """kind.name does what it did, and then after(part, arguments, result)."""
+    original: _Method = getattr(kind, name)
+
+    def wrapped(part: object, *arguments: object) -> object:
+        result = original(part, *arguments)
+        after(part, arguments, result)
+        return result
+
+    setattr(kind, name, wrapped)
+
+
+def _setter(kind: type, name: str, text_at: int = 0, index_at: int | None = None) -> None:
+    def after(part: object, arguments: tuple[object, ...], _result: object) -> None:
+        if isinstance(part, QObject) and len(arguments) > text_at:
+            index = arguments[index_at] if index_at is not None and len(arguments) > index_at else None
+            _note(part, name, arguments[text_at], index if isinstance(index, int) else None)
+
+    _wrap(kind, name, after)
+
+
+def _made_with_text(kind: type, setter: str) -> None:
+    """A part made with a text (QLabel(text), QAction(icon, text, parent)): noted as if setter had set it."""
+    def after(part: object, arguments: tuple[object, ...], _result: object) -> None:
+        texts = [value for value in arguments if isinstance(value, Text)]
+        if isinstance(part, QObject) and texts:
+            _note(part, setter, texts[0])
+
+    _wrap(kind, "__init__", after)
+
+
+def _returns_part_with_text(kind: type, name: str, setter: str) -> None:
+    """menu.addAction(text), box.addButton(text, role): the part it makes is noted with the text."""
+    def after(_part: object, arguments: tuple[object, ...], result: object) -> None:
+        texts = [value for value in arguments if isinstance(value, Text)]
+        if isinstance(result, QObject) and texts:
+            _note(result, setter, texts[0])
+
+    _wrap(kind, name, after)
+
+
+def _combo_item_added(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if isinstance(part, QComboBox):
+        texts = [value for value in arguments if isinstance(value, str)]
+        if texts:
+            part.setItemData(part.count() - 1, _held(texts[0]), SOURCE_ROLE)
+
+
+def _combo_item_inserted(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if isinstance(part, QComboBox) and arguments and isinstance(arguments[0], int):
+        texts = [value for value in arguments[1:] if isinstance(value, str)]
+        if texts:
+            part.setItemData(arguments[0], _held(texts[0]), SOURCE_ROLE)
+
+
+def _combo_items_added(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if isinstance(part, QComboBox) and arguments and isinstance(arguments[0], list):
+        values: list[object] = list(arguments[0])
+        first = part.count() - len(values)
+        for offset, value in enumerate(values):
+            part.setItemData(first + offset, _held(value), SOURCE_ROLE)
+
+
+def _combo_text_set(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if isinstance(part, QComboBox) and len(arguments) >= 2 and isinstance(arguments[0], int):
+        part.setItemData(arguments[0], _held(arguments[1]), SOURCE_ROLE)
+
+
+def _combo_tip_set(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if isinstance(part, QComboBox) and len(arguments) >= 3 and arguments[2] == Qt.ItemDataRole.ToolTipRole and isinstance(arguments[0], int):
+        part.setItemData(arguments[0], _held(arguments[1]), TIP_SOURCE_ROLE)
+
+
+def _tab_added(part: object, arguments: tuple[object, ...], result: object) -> None:
+    """addTab(page, text), addTab(page, icon, text), insertTab(index, page, text): noted by the index it got."""
+    if isinstance(part, (QTabWidget, QTabBar)) and isinstance(result, int):
+        texts = [value for value in arguments if isinstance(value, str)]
+        if texts:
+            _note(part, "setTabText", texts[-1], result)
+
+
+def _list_added(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if not isinstance(part, QListWidget) or not arguments:
+        return
+    values: list[object] = list(arguments[0]) if isinstance(arguments[0], list) else [arguments[0]]
+    first = part.count() - len(values)
+    for offset, value in enumerate(values):
+        item = part.item(first + offset)
+        if item is not None and isinstance(value, str):
+            _note_item(item, value)
+
+
+def _item_made(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if isinstance(part, (QListWidgetItem, QStandardItem)):
+        texts = [value for value in arguments if isinstance(value, str)]
+        if texts:
+            _note_item(part, texts[0])
+    elif isinstance(part, QTreeWidgetItem):
+        for value in arguments:
+            if isinstance(value, list):
+                for column, text in enumerate(list[object](value)):
+                    _note_item(part, text, column)
+                return
+
+
+def _item_text_set(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if isinstance(part, QTreeWidgetItem) and len(arguments) >= 2 and isinstance(arguments[0], int):
+        _note_item(part, arguments[1], arguments[0])
+    elif isinstance(part, (QListWidgetItem, QStandardItem)) and arguments:
+        _note_item(part, arguments[0])
+
+
+def _header_labels(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    if isinstance(part, QObject) and arguments and isinstance(arguments[0], list):
+        labels: list[object] = list(arguments[0])
+        part.setProperty(NOTED + "headers", _Labels([label if isinstance(label, Text) else None for label in labels]))
+
+
+def _form_row(part: object, arguments: tuple[object, ...], _result: object) -> None:
+    """addRow(text, field) makes its own label: that label is noted with the text."""
+    if isinstance(part, QFormLayout) and arguments and isinstance(arguments[0], Text):
+        item = part.itemAt(part.rowCount() - 1, QFormLayout.ItemRole.LabelRole)
+        label = item.widget() if item is not None else None
+        if isinstance(label, QLabel):
+            _note(label, "setText", arguments[0])
+
+
+def install() -> None:
+    """Every part of Qt the program gives texts to notes the Texts it gets; once, before the first window is made."""
+    if _State.installed:
+        return
+    _State.installed = True
+    for name in ("setWindowTitle", "setToolTip", "setStatusTip", "setWhatsThis", "setAccessibleName", "setAccessibleDescription"):
+        _setter(QWidget, name)
+    for kind, name in ((QLabel, "setText"), (QAbstractButton, "setText"), (QGroupBox, "setTitle"), (QMenu, "setTitle"),
+                       (QLineEdit, "setPlaceholderText"), (QTextEdit, "setPlaceholderText"), (QPlainTextEdit, "setPlaceholderText"),
+                       (QSpinBox, "setSuffix"), (QSpinBox, "setPrefix"), (QSpinBox, "setSpecialValueText"), (QDoubleSpinBox, "setSuffix"),
+                       (QDoubleSpinBox, "setSpecialValueText"), (QAction, "setText"), (QAction, "setToolTip"), (QAction, "setStatusTip"),
+                       (QAction, "setIconText"), (QStatusBar, "showMessage")):
+        _setter(kind, name)
+    for kind in (QTabWidget, QTabBar):
+        _setter(kind, "setTabText", 1, 0)
+        _setter(kind, "setTabToolTip", 1, 0)
+        _wrap(kind, "addTab", _tab_added)
+        _wrap(kind, "insertTab", _tab_added)
+    _setter(QToolBox, "setItemText", 1, 0)
+    for kind, setter in ((QLabel, "setText"), (QPushButton, "setText"), (QCheckBox, "setText"), (QRadioButton, "setText"),
+                         (QGroupBox, "setTitle"), (QAction, "setText"), (QMenu, "setTitle")):
+        _made_with_text(kind, setter)
+    for kind, name, setter in ((QMenu, "addAction", "setText"), (QMenu, "addMenu", "setTitle"), (QToolBar, "addAction", "setText"),
+                               (QDialogButtonBox, "addButton", "setText")):
+        _returns_part_with_text(kind, name, setter)
+    _wrap(QComboBox, "addItem", _combo_item_added)
+    _wrap(QComboBox, "insertItem", _combo_item_inserted)
+    _wrap(QComboBox, "addItems", _combo_items_added)
+    _wrap(QComboBox, "setItemText", _combo_text_set)
+    _wrap(QComboBox, "setItemData", _combo_tip_set)
+    _wrap(QListWidget, "addItem", _list_added)
+    _wrap(QListWidget, "addItems", _list_added)
+    for kind in (QListWidgetItem, QTreeWidgetItem, QStandardItem):
+        _wrap(kind, "__init__", _item_made)
+        _wrap(kind, "setText", _item_text_set)
+    _wrap(QTreeWidget, "setHeaderLabels", _header_labels)
+    _wrap(QTableWidget, "setHorizontalHeaderLabels", _header_labels)
+    _wrap(QStandardItemModel, "setHorizontalHeaderLabels", _header_labels)
+    _wrap(QFormLayout, "addRow", _form_row)
+
+
+# --- setting them again ----------------------------------------------------------------------------------------------------------
+
+
+def _noted(value: object) -> Text | None:
+    return value.text if isinstance(value, _Noted) else None
+
+
+def _again_in(part: QObject) -> None:
+    """Every text the part noted, set again from _, where the part still shows it."""
+    for name in part.dynamicPropertyNames():
+        key = bytes(name.data()).decode("utf-8", "replace") if isinstance(name, QByteArray) else str(name)
+        if not key.startswith(NOTED):
             continue
-        name = found.group(1) or str(index)
-        index += 0 if found.group(1) else 1
-        if name in groups:
-            pattern += f"(?P={groups[name]})"
+        noted = part.property(key)
+        if isinstance(noted, _Labels):
+            _headers_again(part, noted)
             continue
-        groups[name] = f"f{len(groups)}"
-        names.append(name)
-        pattern += f"(?P<{groups[name]}>.+?)"
-    if not names:
-        return None
-    piece = old[position:]
-    pattern += re.escape(piece)
-    return _Sentence(re.compile(pattern, re.DOTALL), tuple(names), literal + len(piece), msgid, plural)
+        text = _noted(noted)
+        if text is not None:
+            setter, _colon, index = key[len(NOTED):].partition(":")
+            _set_again(part, setter, int(index) if index.isdecimal() else None, text)
 
 
-def _filled(template: str, values: dict[str, str]) -> str | None:
-    """The sentence in the new language with the fields the program filled in; None when it asks for a field the old one did not have."""
-    index = 0
-    missing = False
-
-    def field(found: re.Match[str]) -> str:
-        nonlocal index, missing
-        if found.group(0) in ("{{", "}}"):
-            return found.group(0)[0]
-        name = found.group(1) or str(index)
-        index += 0 if found.group(1) else 1
-        if name not in values:
-            missing = True
-            return ""
-        return values[name]
-
-    text = _FIELD.sub(field, template)
-    return None if missing else text
+def _set_again(part: QObject, setter: str, index: int | None, text: Text) -> None:
+    read: _Method | None = getattr(part, GETTERS.get(setter, ""), None)
+    write: _Method | None = getattr(part, setter, None)
+    if read is None or write is None:
+        return
+    if (read() if index is None else read(index)) != text:
+        return  # it shows something else now, put there without _: left as it is
+    if index is None:
+        write(text.again())
+    else:
+        write(index, text.again())
 
 
-class Translator:
-    """Puts a text that was shown in the old language into the new one: the old one's translation must be asked before the change."""
-
-    def __init__(self) -> None:
-        old = language.catalogue()
-        texts, plurals = language.asked()
-        self.exact: dict[str, tuple[str, tuple[str, str] | None, int]] = {}
-        sentences: list[_Sentence] = []
-        for msgid in texts:
-            shown = old.gettext(msgid)
-            self.exact.setdefault(shown, (msgid, None, 0))
-            sentence = _sentence(shown, msgid, None)
-            if sentence is not None:
-                sentences.append(sentence)
-        for one, many in plurals:
-            for count in SAMPLE_COUNTS:
-                shown = old.ngettext(one, many, count)
-                self.exact.setdefault(shown, (one, (one, many), count))
-                sentence = _sentence(shown, one, (one, many))
-                if sentence is not None:
-                    sentences.append(sentence)
-        self.sentences: list[_Sentence] = sorted(sentences, key=lambda sentence: -sentence.literal)
-
-    def new_text(self, text: str) -> str | None:
-        """The text in the new language, or None when it is not a text of the program."""
-        if not text:
-            return None
-        exact = self.exact.get(text)
-        catalogue = language.catalogue()
-        if exact is not None:
-            msgid, plural, count = exact
-            return catalogue.gettext(msgid) if plural is None else catalogue.ngettext(plural[0], plural[1], count)
-        for sentence in self.sentences:
-            found = sentence.pattern.fullmatch(text)
-            if found is None:
-                continue
-            values = {name: found.group(f"f{number}") for number, name in enumerate(sentence.fields)}
-            if sentence.plural is None:
-                template = catalogue.gettext(sentence.msgid)
-            else:
-                count = _count(values.get("count", ""))
-                if count is None:
-                    continue
-                template = catalogue.ngettext(sentence.plural[0], sentence.plural[1], count)
-            filled = _filled(template, values)
-            if filled is not None:
-                return filled
-        return None
+def _headers_again(part: QObject, labels: _Labels) -> None:
+    for column, text in enumerate(labels.texts):
+        if text is None:
+            continue
+        if isinstance(part, QTreeWidget):
+            header = part.headerItem()
+            if header is not None and header.text(column) == text:
+                header.setText(column, text.again())
+        elif isinstance(part, (QTableWidget, QStandardItemModel)):
+            item = part.horizontalHeaderItem(column)
+            if item is not None and item.text() == text:
+                item.setText(text.again())
 
 
-def _count(text: str) -> int | None:
-    digits = re.sub(r"[^\d]", "", text)
-    return int(digits) if digits and len(digits) <= len(str(2**63)) else None
+def _item_again(item: QListWidgetItem | QTreeWidgetItem | QStandardItem, column: int = 0) -> None:
+    if isinstance(item, QTreeWidgetItem):
+        text = _noted(item.data(column, SOURCE_ROLE))
+        if text is not None and item.text(column) == text:
+            item.setText(column, text.again())
+        return
+    text = _noted(item.data(SOURCE_ROLE))
+    if text is not None and item.text() == text:
+        item.setText(text.again())
 
 
-def _put(read: str, write: Callable[[str], object], translator: Translator) -> None:
-    """A text of a part read, put into the new language and written back when it is a text of the program."""
-    new = translator.new_text(read)
-    if new is not None and new != read:
-        write(new)
-
-
-def _action(action: QAction, translator: Translator) -> None:
-    tip, icon_text = action.toolTip(), action.iconText()
-    _put(action.text(), action.setText, translator)
-    if action.toolTip() == tip:  # a tooltip given in code; one Qt makes of the text itself has followed the text already
-        _put(tip, action.setToolTip, translator)
-    if action.iconText() == icon_text:
-        _put(icon_text, action.setIconText, translator)
-    _put(action.statusTip(), action.setStatusTip, translator)
-
-
-def _items(view: QAbstractItemView, translator: Translator) -> None:
-    """The headers of a list, and its rows where they are words of the program; a list's own model asks its texts when it paints."""
-    rows = view.property(PROGRAM_WORDS) is True
-    if isinstance(view, QTreeWidget):
-        header = view.headerItem()
-        for column in range(header.columnCount()):
-            _put(header.text(column), lambda text, column=column: header.setText(column, text), translator)
-            _put(header.toolTip(column), lambda text, column=column: header.setToolTip(column, text), translator)
-        if rows:
-            for index in range(view.topLevelItemCount()):
-                item = view.topLevelItem(index)
-                if item is None:
-                    continue
-                for column in range(item.columnCount()):
-                    _put(item.text(column), lambda text, item=item, column=column: item.setText(column, text), translator)
-    elif isinstance(view, QListWidget) and rows:
+def _view_again(view: QAbstractItemView) -> None:
+    """The rows and headers of a list that came from _; a list that asks its model for its texts paints again."""
+    if isinstance(view, QListWidget):
         for row in range(view.count()):
             item = view.item(row)
+            if item is not None:
+                _item_again(item)
+    elif isinstance(view, QTreeWidget):
+        pending: list[QTreeWidgetItem | None] = [view.topLevelItem(index) for index in range(view.topLevelItemCount())]
+        while pending:
+            item = pending.pop()
             if item is None:
                 continue
-            _put(item.text(), item.setText, translator)
-            _put(item.toolTip(), item.setToolTip, translator)
-    elif isinstance(view, QTableWidget):
-        for column in range(view.columnCount()):
-            item = view.horizontalHeaderItem(column)
-            if item is not None:
-                _put(item.text(), item.setText, translator)
+            for column in range(item.columnCount()):
+                _item_again(item, column)
+            pending.extend(item.child(index) for index in range(item.childCount()))
     model = view.model()
     if isinstance(model, QStandardItemModel):
-        for column in range(model.columnCount()):
-            item = model.horizontalHeaderItem(column)
-            if item is not None:
-                _put(item.text(), item.setText, translator)
+        _again_in(model)
+        for row in range(model.rowCount()):
+            for column in range(model.columnCount()):
+                item = model.item(row, column)
+                if item is not None:
+                    _item_again(item)
     else:
         header = view.header() if isinstance(view, QTreeView) else view.horizontalHeader() if isinstance(view, QTableView) else None
         if model is not None and header is not None and header.count() > 0:
@@ -255,70 +390,40 @@ def _items(view: QAbstractItemView, translator: Translator) -> None:
     view.viewport().update()
 
 
-def _part(widget: QWidget, translator: Translator) -> None:
-    if widget.property(KEEP_WORDS) is True:
-        return
-    if widget.isWindow():
-        _put(widget.windowTitle(), widget.setWindowTitle, translator)
-    _put(widget.toolTip(), widget.setToolTip, translator)
-    _put(widget.statusTip(), widget.setStatusTip, translator)
-    _put(widget.whatsThis(), widget.setWhatsThis, translator)
-    _put(widget.accessibleName(), widget.setAccessibleName, translator)
-    _put(widget.accessibleDescription(), widget.setAccessibleDescription, translator)
-    if isinstance(widget, (QLineEdit, QTextEdit, QPlainTextEdit)):
-        _put(widget.placeholderText(), widget.setPlaceholderText, translator)  # what is in it is the person's, or a log's
-    elif isinstance(widget, QAbstractSpinBox):
-        _put(widget.specialValueText(), widget.setSpecialValueText, translator)
-        if hasattr(widget, "suffix") and hasattr(widget, "setSuffix"):
-            _put(getattr(widget, "suffix")(), getattr(widget, "setSuffix"), translator)
-            _put(getattr(widget, "prefix")(), getattr(widget, "setPrefix"), translator)
-    elif isinstance(widget, QLabel):
-        _put(widget.text(), widget.setText, translator)
-    elif isinstance(widget, QAbstractButton):
-        _put(widget.text(), widget.setText, translator)
-    elif isinstance(widget, QGroupBox):
-        _put(widget.title(), widget.setTitle, translator)
-    elif isinstance(widget, QMenu):
-        _put(widget.title(), widget.setTitle, translator)
-    elif isinstance(widget, QComboBox) and not widget.isEditable():  # an editable one holds what the person typed
-        for index in range(widget.count()):
-            _put(widget.itemText(index), lambda text, index=index: widget.setItemText(index, text), translator)
-            tip = widget.itemData(index, Qt.ItemDataRole.ToolTipRole)
-            if isinstance(tip, str):
-                _put(tip, lambda text, index=index: widget.setItemData(index, text, Qt.ItemDataRole.ToolTipRole), translator)
-    elif isinstance(widget, QTabWidget):
-        for index in range(widget.count()):
-            _put(widget.tabText(index), lambda text, index=index: widget.setTabText(index, text), translator)
-            _put(widget.tabToolTip(index), lambda text, index=index: widget.setTabToolTip(index, text), translator)
-    elif isinstance(widget, QTabBar) and not isinstance(widget.parentWidget(), QTabWidget):
-        for index in range(widget.count()):
-            _put(widget.tabText(index), lambda text, index=index: widget.setTabText(index, text), translator)
-            _put(widget.tabToolTip(index), lambda text, index=index: widget.setTabToolTip(index, text), translator)
-    elif isinstance(widget, QToolBox):
-        for index in range(widget.count()):
-            _put(widget.itemText(index), lambda text, index=index: widget.setItemText(index, text), translator)
-    elif isinstance(widget, QAbstractItemView):
-        _items(widget, translator)
+def _combo_again(box: QComboBox) -> None:
+    for index in range(box.count()):
+        text = _noted(box.itemData(index, SOURCE_ROLE))
+        if text is not None and box.itemText(index) == text:
+            box.setItemText(index, text.again())
+        tip = _noted(box.itemData(index, TIP_SOURCE_ROLE))
+        if tip is not None and box.itemData(index, Qt.ItemDataRole.ToolTipRole) == tip:
+            box.setItemData(index, tip.again(), Qt.ItemDataRole.ToolTipRole)
+
+
+def set_texts_again(application: QApplication) -> None:
+    """Every window sets the texts it got from _ again from _: its parts, its actions, its lists, its choices."""
+    actions: set[QAction] = set()
+    for widget in application.allWidgets():
+        if not shiboken6.isValid(widget):
+            continue  # a part another part let go of meanwhile
+        _again_in(widget)
+        if isinstance(widget, QComboBox):
+            _combo_again(widget)
+        elif isinstance(widget, QAbstractItemView):
+            _view_again(widget)
+        actions.update(widget.actions())
+        actions.update(widget.findChildren(QAction, "", Qt.FindChildOption.FindDirectChildrenOnly))
+    for action in actions:
+        if shiboken6.isValid(action):
+            _again_in(action)
 
 
 def switch(application: QApplication, code: str) -> bool:
     """Puts this language in use at once, everywhere. True when the language changed."""
     was = language.in_use()
-    if code == was:
-        return False
-    translator = Translator()  # from the old language, before it goes
-    if language.start(code) == was:
-        return False  # a language without a file gives US English, as at start (OR-15)
+    if code == was or language.start(code) == was:
+        return False  # the same, or a language without a file: US English, as at start (OR-15)
     install_qt_translation(application, language.in_use())  # Qt tells its own parts itself (LanguageChange)
-    actions: set[QAction] = set()
-    for widget in application.allWidgets():
-        if shiboken6.isValid(widget):  # a part another part rebuilt meanwhile is gone: its new one has the new texts already
-            _part(widget, translator)
-            actions.update(widget.actions())
-            actions.update(widget.findChildren(QAction, "", Qt.FindChildOption.FindDirectChildrenOnly))
-    for action in actions:
-        if shiboken6.isValid(action):
-            _action(action, translator)
+    set_texts_again(application)
     notifier().changed.emit()
     return True
-

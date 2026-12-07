@@ -23,6 +23,7 @@ from chrono_ftp.core.masks import MaskError, parse
 from chrono_ftp.engine import commands
 from chrono_ftp.core.addresses import address_text
 from chrono_ftp.engine.listing import clipboard_names
+from chrono_ftp.ui.sidebar import button_text
 from chrono_ftp.ui.addressdialog import show_address
 from chrono_ftp.ui.filelist import FROM_LOCAL, FROM_OUTSIDE, FROM_REMOTE, PARENT_ENTRY, FileList
 from chrono_ftp.ui.localside import LocalSide
@@ -35,9 +36,10 @@ from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WINDOW_TITLE, Windo
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowselection.py 0.0.65"
+__version__ = "windowselection.py 0.0.66"
 
 # --- Version history ----------------------------------------------------
+# v0.0.66: Back and Forward on the list take their words from _, not from the buttons, so a change of language sets them again (D-115)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.47: Copy the Address of the file under the cursor on the server: on the clipboard and shown first, never with a password in it (FJ-12)
@@ -135,7 +137,7 @@ class SelectionPart(WindowBase):
                 if column < view.files.column_count:
                     self._list_action(f"{side_name}_sort_{key}", _("Sort by {key}").format(key=key), key, view, lambda view=view, column=column, by_extension=by_extension: view.sort_by(column, by_extension))
             for name, key in (("back", "Alt+Left"), ("forward", "Alt+Right")):
-                walk = self._list_action(f"{side_name}_{name}", side.navigation.buttons[name].text(), key, view, lambda side=side, name=name: self._walk(side, name))
+                walk = self._list_action(f"{side_name}_{name}", button_text(name), key, view, lambda side=side, name=name: self._walk(side, name))
                 side.tree.addAction(walk)  # in the folder tree too, never in the path field (OR-21)
             refresh = self._list_action(f"{side_name}_refresh", _("Refresh"), "Ctrl+R", side, self._refresh_handler(side_name))  # next to F5, on the whole side as F5
             refresh.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)

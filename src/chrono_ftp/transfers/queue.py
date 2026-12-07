@@ -24,9 +24,10 @@ from chrono_ftp.transfers.schedule import AT_ONCE, FEWEST_AT_ONCE, HELD_NEXT, HE
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "queue.py 0.0.65"
+__version__ = "queue.py 0.0.66"
 
 # --- Version history ----------------------------------------------------
+# v0.0.66: A list of notes is typed as plain texts, as _ now gives a Text (D-115)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.43: An item can be side work instead of a transfer: the deletes, moves, dates and local copies of Apply in the Synchronize
@@ -1157,7 +1158,7 @@ class TransferQueue:
     def _note(self, job: Job, ways: list[FileWay], rsync_kept: dict[str, int]) -> None:
         """What the person should know of a transfer that went well: in the queue, reassuring, never alarming (OR-23)."""
         dates = sum(way.dates_not_kept for way in ways)
-        notes = [_(DATES_TEXT).format(count=dates)] if dates else []
+        notes: list[str] = [_(DATES_TEXT).format(count=dates)] if dates else []
         for name in NOTES:
             count = sum(getattr(way, name, 0) for way in ways) + rsync_kept.get(name, 0)  # "appeared" is counted by rsync only
             if count:
