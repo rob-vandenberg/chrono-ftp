@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 1.0.69: Restart after an update on Linux starts the new version (7 December 2026). It tried to start a Python that the packaged program does not have; it now starts the installed Chrono FTP (D-117).
+
 Version 1.0.68: windows open where they were left (7 December 2026). Every window but the main window keeps its place as every other Chrono program does, with Qt's own saved geometry; before, the About window and the other windows opened higher by the height of their title bar each time (D-114).
 
 Version 1.0.67: the About window and updates (7 December 2026). F1 opens the About window every Chrono program has: the icon, the name and version, the copyright and the link to GitHub, the licence in a field of its own, Check for update and Close (D-116). Check for update, and the automatic check of Settings > General (daily, weekly, monthly or never), find a newer version on GitHub, download it to the Downloads folder, check it, and install it through the installer this copy came from: on Linux the system's software installer, then Restart or Close; on Windows the setup, after Chrono FTP has closed (D-117). Not yet tried for real: an update from one released version to the next.

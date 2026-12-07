@@ -79,3 +79,4 @@ One milestone per block of the private `FEATURES.md` (D-001, OR-13), in the orde
 26. The language switch redone: done in 0.0.66. A change of language sets every text that came from `_()` again from `_()`; the text on screen is never read, data is never translated (D-115).
 27. The About window and updates: done in 1.0.67. The About window of every Chrono program; Check for update and the automatic check find, download and install a newer version through the installer this copy came from (D-116, D-117).
 28. Windows open where they were left: done in 1.0.68. A window keeps its place with Qt's own saved geometry, so it no longer opens higher by its title bar each time (D-114).
+29. Restart after an update: done in 1.0.69. Restart starts the installed program (D-117).

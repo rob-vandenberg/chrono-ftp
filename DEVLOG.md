@@ -775,3 +775,9 @@ other Chrono program keeps a window's place with Qt's `saveGeometry()` and `rest
 the corner of the frame and put it back with `move()`. Now it keeps Qt's geometry beside the size at 100 %, still reads the
 form of before, and opens a window whose saved screen is gone centred. Tests in `tests/ui/test_ui_windowkinds.py`; the
 climbing itself needs a window manager, so the owner checks it on the desktop.
+
+## 1.0.69 (2026-12-07): Restart restarts
+
+The owner: Restart, the last step of an update, did not restart. Cause: `sys.executable` in a Nuitka standalone program names a
+Python beside the program that is not there. `engine/updates.restart()` now starts `/usr/bin/chrono-ftp`. Test in
+`tests/test_updates.py`, proven to fail on 1.0.68. Still open: `engine/hold.py` starts the program the same way.

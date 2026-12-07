@@ -4,6 +4,7 @@ computer; one opt-in live test reads the real list and changes nothing."""
 
 import hashlib
 import json
+import os
 import threading
 from collections.abc import Generator
 from typing import override
@@ -21,9 +22,10 @@ from chrono_ftp.engine import updates
 from chrono_ftp.engine.updates import DEB, RPM, WINDOWS, UpdateProblem, UpdateState
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_updates.py 1.0.67"
+__version__ = "test_updates.py 1.0.69"
 
 # --- Version history ----------------------------------------------------
+# v1.0.69: Restart starts the installed program (D-117)
 # v1.0.67: Initial: the releases, the newest for each installer, the interval, the skip, the download and its fingerprint (D-117)
 
 DAY: float = 86_400.0
@@ -240,3 +242,15 @@ def test_the_setting_check_for_updates_is_daily_at_first_and_an_odd_value_gives_
     assert saved_settings.load().update_check == DAILY
     (config_folder() / saved_settings.FILE_NAME).write_text(json.dumps({"update_check": "weekly"}), "utf-8")
     assert saved_settings.load().update_check == WEEKLY
+
+
+def test_restart_starts_the_installed_program_once_this_one_has_ended(monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[list[str]] = []
+
+    def popen(arguments: list[str], **_options: object) -> None:
+        started.append(arguments)
+
+    monkeypatch.setattr(updates.subprocess, "Popen", popen)
+    updates.restart()
+    assert started[0][0:2] == ["/bin/sh", "-c"] and started[0][-1] == "/usr/bin/chrono-ftp"  # never sys.executable: a Python that is not there
+    assert started[0][-2] == str(os.getpid())

@@ -26,9 +26,11 @@ from chrono_ftp.core.appinfo import program_version
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "updates.py 1.0.67"
+__version__ = "updates.py 1.0.69"
 
 # --- Version history ----------------------------------------------------
+# v1.0.69: Restart starts /usr/bin/chrono-ftp, the program the .deb and the .rpm install: in the packaged program sys.executable names a
+#          Python that is not there, so nothing started (D-117)
 # v1.0.67: Initial: how this copy was installed, the check, the skip, the download with its fingerprint, the install through the system's
 #          own installer or the Windows setup, and the restart; when the automatic check is due (D-117)
 
@@ -36,6 +38,7 @@ DEB: str = "deb"
 RPM: str = "rpm"
 WINDOWS: str = "windows"
 PACKAGE_NAME: str = "chrono-ftp"
+INSTALLED_PROGRAM: str = "/usr/bin/chrono-ftp"  # what the .deb and the .rpm install (packaging/nfpm.yaml); the new version after an update
 FILE_NAMES: dict[str, tuple[str, str]] = {  # the installer of each kind, as (before the version, after it)
     WINDOWS: ("chrono-ftp-", "-x64-setup.exe"),
     DEB: ("chrono-ftp-", "-amd64.deb"),
@@ -322,8 +325,9 @@ def start_setup(downloaded: Downloaded) -> None:
 
 
 def restart() -> None:
-    """Linux, after an update: start the new version as soon as this program has ended."""
-    subprocess.Popen(  # noqa: S603 - the shell gets this program's own number and path only
-        ["/bin/sh", "-c", RESTART_WAIT, "chrono-ftp-restart", str(os.getpid()), sys.executable],
+    """Linux, after an update: start the new version as soon as this program has ended. Never sys.executable: in the packaged program
+    Nuitka makes it the program folder joined with the name of the Python that built it, a file that is not there."""
+    subprocess.Popen(  # noqa: S603 - the shell gets this program's own number and the installed program's path only
+        ["/bin/sh", "-c", RESTART_WAIT, "chrono-ftp-restart", str(os.getpid()), INSTALLED_PROGRAM],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
     )
