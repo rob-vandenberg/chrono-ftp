@@ -1,6 +1,7 @@
 ; --- Version ------------------------------------------------------------
-; chrono-ftp.iss 0.0.54
+; chrono-ftp.iss 0.0.64
 ; --- Version history ----------------------------------------------------
+; v0.0.64: The file names use hyphens: chrono-ftp-<version>-amd64.deb, -x86_64.rpm and -x64-setup.exe (the master scripts)
 ; v0.0.54: Initial: the Windows setup (Inno Setup 6), made by packaging\build_windows.ps1 (FW-06)
 ;
 ; packaging\build_windows.ps1 passes Version (from pyproject.toml) and Source (the program folder Nuitka made). The AppId
@@ -25,7 +26,7 @@ DefaultDirName={autopf}\Chrono FTP
 DefaultGroupName=Chrono FTP
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
-OutputBaseFilename=chrono-ftp_{#Version}_x64_setup
+OutputBaseFilename=chrono-ftp-{#Version}-x64-setup
 SetupIconFile=..\src\chrono_ftp\ui\resources\icons\chrono-ftp.ico
 UninstallDisplayIcon={app}\chrono-ftp.exe
 UninstallDisplayName=Chrono FTP

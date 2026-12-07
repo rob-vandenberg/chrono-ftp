@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # --- Version ------------------------------------------------------------
-# package_linux.sh 0.0.48
+# package_linux.sh 0.0.64
 # --- Version history ----------------------------------------------------
+# v0.0.64: The file names use hyphens: chrono-ftp-<version>-amd64.deb, -x86_64.rpm and -x64-setup.exe (the master scripts)
 # v0.0.48: Initial: the .deb and .rpm from the program folder
 #
-# Makes dist/chrono-ftp_<version>_amd64.deb and dist/chrono-ftp_<version>_x86_64.rpm from the program folder that
+# Makes dist/chrono-ftp-<version>-amd64.deb and dist/chrono-ftp-<version>-x86_64.rpm from the program folder that
 # packaging/build_linux.sh built (it runs that first when the folder is missing or --build is given). Needs nfpm.
 # The version is the one in pyproject.toml. See packaging/PACKAGING.md.
 set -euo pipefail
@@ -24,6 +25,6 @@ if [[ "${1:-}" == "--build" || ! -x build/linux/chrono-ftp.dist/chrono-ftp \
 fi
 
 mkdir -p dist
-nfpm package --config packaging/nfpm.yaml --packager deb --target "dist/chrono-ftp_${VERSION}_amd64.deb"
-nfpm package --config packaging/nfpm.yaml --packager rpm --target "dist/chrono-ftp_${VERSION}_x86_64.rpm"
-ls -lh dist/chrono-ftp_"${VERSION}"_*
+nfpm package --config packaging/nfpm.yaml --packager deb --target "dist/chrono-ftp-${VERSION}-amd64.deb"
+nfpm package --config packaging/nfpm.yaml --packager rpm --target "dist/chrono-ftp-${VERSION}-x86_64.rpm"
+ls -lh dist/chrono-ftp-"${VERSION}"-*

@@ -7,9 +7,9 @@ without the owner's "Proceed", and report every problem instead of working aroun
 
 | File | Made by |
 |---|---|
-| `dist/chrono-ftp_<version>_amd64.deb` | `packaging/package_linux.sh` (on Linux) |
-| `dist/chrono-ftp_<version>_x86_64.rpm` | `packaging/package_linux.sh` (on Linux) |
-| `dist/chrono-ftp_<version>_x64_setup.exe` | `packaging/build_windows.ps1` (on Windows) |
+| `dist/chrono-ftp-<version>-amd64.deb` | `packaging/package_linux.sh` (on Linux) |
+| `dist/chrono-ftp-<version>-x86_64.rpm` | `packaging/package_linux.sh` (on Linux) |
+| `dist/chrono-ftp-<version>-x64-setup.exe` | `packaging/build_windows.ps1` (on Windows) |
 
 `<version>` is the version in `pyproject.toml`. All three are built from the same pushed version (the same git tag) and
 then attached to the GitHub release of that version (section 5). Chrono FTP runs on Linux and on Windows, so each kind of
@@ -64,7 +64,7 @@ entry and an uninstaller (`packaging/chrono-ftp.iss`).
 9. **Only the needed files go into the build container:** `pyproject.toml`, `README.md`, `LICENSE`, `src` and
    `packaging`. Never the whole project folder: it holds private files (OR-12).
 10. **Test outside this machine.** A test on the machine that built the packages can pass for the wrong reason, because
-    a Qt is installed there. `./build-release.sh` starts each package in a bare container as a normal user (Ubuntu 22.04 for the
+    a Qt is installed there. `./build.sh` starts each package in a bare container as a normal user (Ubuntu 22.04 for the
     `.deb`, Fedora 43 for the `.rpm`); a program still running after eight seconds is a pass.
 
 ## 3. Building
@@ -90,44 +90,37 @@ powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 ```
 
 It makes the program folder with Nuitka, starts it once to see that it keeps running on its own, and then makes
-`dist/chrono-ftp_<version>_x64_setup.exe`.
+`dist/chrono-ftp-<version>-x64-setup.exe`.
 
 ## 4. The whole way, in one command
 
 ```bash
-./build-release.sh
+./build.sh
 ```
 
-It refuses unless the working tree is exactly on the pushed tag of the version in `pyproject.toml`, builds both Linux
-packages, starts each in a bare container, and stops there. On Windows the same step is `build-release.bat`, which runs
-`packaging/build_windows.ps1`. Only the owner runs either (OR-30).
+It builds both Linux packages, starts each in a bare container, and at the same time has the Windows computer build
+the setup with its `build.bat`, which runs `packaging/build_windows.ps1`. `build.sh` is a copy of the owner's generic
+delivery script, private and not in git (OR-12, OR-27); it commits and pushes first when that was not done yet.
 
 ## 5. Putting it on the release page
 
-Only for a version the owner installed and tried, and only when the owner says so (OR-29):
+Only when the owner says so (the delivery level, OR-27):
 
 ```bash
-./build-release.sh --upload
+./release.sh
 ```
 
-or, when the packages are already in `dist/`:
-
-```bash
-packaging/upload_release.sh
-```
-
-It makes the release page from the tag when there is none yet and attaches both files, replacing a file of the same name.
-`packaging/upload_release.sh` is private and not in git, like every other script that releases something (OR-12): it
-exists only on the owner's machine.
+It builds first when needed, makes the release page from the version's tag and attaches the `.deb` and the `.rpm`; the
+Windows computer then adds its setup with its `release.bat`. Both scripts are private and not in git (OR-12).
 
 ## 6. Installing and removing by hand
 
 ```bash
-sudo apt install ./dist/chrono-ftp_<version>_amd64.deb
+sudo apt install ./dist/chrono-ftp-<version>-amd64.deb
 ```
 
 ```bash
-sudo dnf install ./dist/chrono-ftp_<version>_x86_64.rpm
+sudo dnf install ./dist/chrono-ftp-<version>-x86_64.rpm
 ```
 
 The program lives in `/opt/chrono-ftp`, is started by `/usr/bin/chrono-ftp` or from the menu, and is removed with

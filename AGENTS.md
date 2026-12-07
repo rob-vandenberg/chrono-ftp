@@ -19,7 +19,7 @@ Every changelist says how it keeps this rule. What the rule does not settle is a
 | File | Purpose | When to read |
 |---|---|---|
 | `AGENTS.md` | Project-specific technical rules (this file) | Loaded by itself |
-| `OWNER-RULES.md` | Every rule the owner set for this project, numbered (OR-nn); only the owner changes it; private, not in git | Loaded by itself |
+| `PROJECT-RULES.md` | Every rule the owner set for this project, numbered (OR-nn); only the owner changes it; private, not in git | Loaded by itself |
 | `STATUS.md` | Where we are now, the next task, open questions | Every session, first |
 | `TODO.md` | The short-term to-do list; private, not in git | Every session, after `STATUS.md` |
 | `DECISIONS.md` | The entry point to every design decision: `decisions/D-nnn.md` is one short file per decision | Every session, after `STATUS.md`, in full; then only the topics your task needs |
@@ -36,7 +36,7 @@ Every changelist says how it keeps this rule. What the rule does not settle is a
 | Project name, user-facing text | **Chrono FTP** |
 | Project identifier, repository name, release file names | `chrono-ftp` |
 | Where hyphens are not allowed (Python package, module names) | `chrono_ftp` |
-| Release and delivery file names (PY-1) | `chrono-ftp_x.y.z.ext` |
+| Release and delivery file names (PY-1) | `chrono-ftp-x.y.z-amd64.deb`, `-x86_64.rpm`, `-x64-setup.exe` (hyphens, the master scripts) |
 
 ## 3. Technology (fixed, see DECISIONS.md)
 
@@ -89,17 +89,17 @@ Anything that touches a server is in `connections` and `transfers`, with tests t
 ## 5. Code conventions
 
 1. Versions, the project version in `pyproject.toml` and the version block of every file: PY-1 to PY-3.
-2. A change of only documents keeps the version and is pushed with `./gitpush.sh` without a message (OR-27).
+2. A change of only documents keeps the version and is committed with `./commit.sh` without a message (OR-27).
 3. Small modules with a single clear responsibility.
 4. Standard library first, well-maintained packages second, own code last.
 5. Names are descriptive and spelled out in full.
 
 ## 6. Workflow with AI agents
 
-The owner's rules apply in full: the general rules (G-nn), the Python rules (PY-nn) and `OWNER-RULES.md` (OR-nn).
+The owner's rules apply in full: the general rules (G-nn), the Python rules (PY-nn) and `PROJECT-RULES.md` (OR-nn).
 
 1. **Within an approved changelist** (G-4), the agent may run tests and fix its own test failures, as long as the fixes stay inside the approved scope.
-2. **Delivery.** Files are edited in place. When a job is done and reviewed, the agent pushes it with `./gitpush.sh` and names the pushed version (OR-27). The agent never runs `build-release.sh` (OR-30).
+2. **Delivery.** Files are edited in place. When a job is done and reviewed, the agent delivers it with `./commit.sh` and the scripts after it, as far as the delivery level in `HANDOVER.md` goes, and names the delivered version (OR-27).
 3. **Checks.** Run Pyrefly also with `--python-platform win32`. Prove that a new test fails on the previous version of the code.
 4. **Cautions.** Never use `pkill -f`. Never repeat or commit a password.
 5. **Scripts meant for later** go in the project's `scratchpad/` folder (private, never in git).

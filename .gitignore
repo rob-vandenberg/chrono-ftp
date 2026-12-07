@@ -20,7 +20,13 @@ HANDOVER.md
 HANDOVER-NEXT-CHAT.md
 scratchpad/
 
-# release scripts (private)
+# the delivery scripts, copies of the masters in the language folder, and the old release scripts (private)
+commit.sh
+push.sh
+build.sh
+release.sh
+build.bat
+release.bat
 gitpush.sh
 build-release.sh
 build-release.bat
@@ -30,6 +36,7 @@ upload_release.sh
 push-to-development.sh
 
 # the owner's rules and short-term list (private)
+PROJECT-RULES.md
 OWNER-RULES.md
 TODO.md
 

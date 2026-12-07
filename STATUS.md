@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 0.0.64: the new delivery workflow (7 December 2026). Every job is delivered with `commit.sh`, `push.sh`, `build.sh` and `release.sh`, as far as the delivery level goes (Build); `push.sh` also sends the project to the Windows computer and `build.sh` builds the Windows setup there. The package files are named with hyphens: `chrono-ftp-<version>-amd64.deb`, `-x86_64.rpm` and `-x64-setup.exe`. The program itself is unchanged.
+
 Version 0.0.63: every setting in the settings window takes effect the moment it is changed, and Cancel, Esc or closing the window puts them all back; OK keeps them. Every window but the main window now scales with the UI scaling, up and down, from its size at 100 %, and a size you give a window is kept as yours at every scale; before, an open window only grew where its contents forced it and never shrank back (D-113). Not yet: the language at the moment it is picked (it still shows from the next start), and text that grows by parts of a pixel.
 
 Version 0.0.62: the Connection tab of the connections window is in a scroll area, as the tabs beside it. It now has their background (0.0.59 gave it their margins only: its page did not fill itself, so the lighter frame of the tabs showed through), and at a large UI scaling the window fits a small screen, its fields scrolling, where it held itself 1,023 pixels high at 200 %.

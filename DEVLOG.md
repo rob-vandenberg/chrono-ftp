@@ -726,3 +726,6 @@ effect as it changes (`SettingsDialog._follow_every_change`); Cancel puts back w
 field by field, and after Clean Up removed the settings the standard ones stay. Two tests, failing on 0.0.62; the dialog
 tests pass on Linux (510) and Windows (489, 20 skipped). Not yet: the language at once, and exact text sizes.
 
+## 0.0.64 (2026-12-07): the new delivery workflow
+
+The delivery scripts of the language folder replace the old ones (the owner's conversion of every project). The package files are named with hyphens (`packaging/package_linux.sh`, `packaging/chrono-ftp.iss`, `packaging/build_windows.ps1`, `packaging/PACKAGING.md`); `tests/test_owner_rules.py` reads the owner rules from their new file name. The program itself is unchanged.

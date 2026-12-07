@@ -1,10 +1,11 @@
 # --- Version ------------------------------------------------------------
-# build_windows.ps1 0.0.60
+# build_windows.ps1 0.0.64
 # --- Version history ----------------------------------------------------
+# v0.0.64: The file names use hyphens: chrono-ftp-<version>-amd64.deb, -x86_64.rpm and -x64-setup.exe (the master scripts)
 # v0.0.60: Qt's own translations go into the program folder, so its own buttons come in the chosen language too (D-112)
 # v0.0.54: Initial: the Windows program folder and setup.exe (FW-06)
 #
-# Builds dist\chrono-ftp_<version>_x64_setup.exe: Nuitka makes the program folder (Python, Qt and the program; nothing
+# Builds dist\chrono-ftp-<version>-x64-setup.exe: Nuitka makes the program folder (Python, Qt and the program; nothing
 # needs to be installed by the person), Inno Setup makes the setup with a Start menu entry and an uninstaller. Chrono FTP
 # carries no tool of its own: everything it needs is in the program folder.
 # Run in PowerShell: powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
@@ -61,4 +62,4 @@ $Iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\I
 if (-not $Iscc) { throw "Inno Setup 6 (ISCC.exe) was not found" }
 & $Iscc "/DVersion=$Version" "/DSource=$Build\chrono-ftp.dist" "/O$Root\dist" "$Root\packaging\chrono-ftp.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-Write-Host "Built: $Root\dist\chrono-ftp_${Version}_x64_setup.exe"
+Write-Host "Built: $Root\dist\chrono-ftp-${Version}-x64-setup.exe"
