@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 1.0.71: the application icon is `art/chrono-ftp.svg` (G-51); every build makes the package's copy and the Windows icon from it, so the program no longer shows an older icon.
+
 Version 1.0.70 (8 December 2026): the same program as 1.0.69, released so that the owner can update from 1.0.69 and see Restart start the new version.
 
 Version 1.0.69: Restart after an update on Linux starts the new version (7 December 2026). It tried to start a Python that the packaged program does not have; it now starts the installed Chrono FTP (D-117).

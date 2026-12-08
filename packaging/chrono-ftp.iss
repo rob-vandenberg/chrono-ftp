@@ -1,6 +1,7 @@
 ; --- Version ------------------------------------------------------------
-; chrono-ftp.iss 1.0.67
+; chrono-ftp.iss 1.0.71
 ; --- Version history ----------------------------------------------------
+; v1.0.71: The application icon is art/chrono-ftp.svg (G-51): every build makes the package's copy and the Windows icon from it
 ; v1.0.67: The licence file stands next to the program, for the About window; an update started by Chrono FTP itself runs silently and
 ;          opens the program again (D-116, D-117)
 ; v0.0.64: The file names use hyphens: chrono-ftp-<version>-amd64.deb, -x86_64.rpm and -x64-setup.exe (the master scripts)
@@ -29,7 +30,7 @@ DefaultGroupName=Chrono FTP
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 OutputBaseFilename=chrono-ftp-{#Version}-x64-setup
-SetupIconFile=..\src\chrono_ftp\ui\resources\icons\chrono-ftp.ico
+SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\chrono-ftp.exe
 UninstallDisplayName=Chrono FTP
 Compression=lzma2/max

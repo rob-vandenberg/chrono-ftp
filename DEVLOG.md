@@ -786,3 +786,7 @@ Python beside the program that is not there. `engine/updates.restart()` now star
 
 The owner's word: "BUMP VERSION TO 1.0.70 AND RELEASE". No change to the program: a version newer than 1.0.69, to try the update
 from 1.0.69, whose Restart starts the installed program.
+
+## 1.0.71 (2026-12-08): The application icon from art/
+
+Chrono FTP showed and shipped an older icon than `art/chrono-ftp.svg`. Now `art/chrono-ftp.svg` is in git and every build makes the package's copy and the Windows icon from it (`packaging/package_linux.sh`, `packaging/build_windows.ps1` with `packaging/make_windows_icon.py`); the stored copy and `.ico` left git (kept on disk); from the source the program takes the art file itself (G-51, the owner, 8 December 2026).

@@ -1,6 +1,7 @@
 # --- Version ------------------------------------------------------------
-# nfpm.yaml 0.0.65
+# nfpm.yaml 1.0.71
 # --- Version history ----------------------------------------------------
+# v1.0.71: The application icon is art/chrono-ftp.svg (G-51): every build makes the package's copy and the Windows icon from it
 # v0.0.65: The licence of the Noto Sans fonts goes into /usr/share/doc/chrono-ftp (D-114)
 # v0.0.48: Initial: the .deb and .rpm of Chrono FTP, made by packaging/package_linux.sh
 #
@@ -37,7 +38,7 @@ contents:
     dst: /usr/share/applications/chrono-ftp.desktop
   - src: packaging/chrono-ftp.metainfo.xml
     dst: /usr/share/metainfo/io.github.rob_vandenberg.chrono_ftp.metainfo.xml
-  - src: src/chrono_ftp/ui/resources/chrono-ftp.svg
+  - src: art/chrono-ftp.svg
     dst: /usr/share/icons/hicolor/scalable/apps/chrono-ftp.svg
   - src: LICENSE
     dst: /usr/share/doc/chrono-ftp/LICENSE

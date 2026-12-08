@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # --- Version ------------------------------------------------------------
-# package_linux.sh 0.0.64
+# package_linux.sh 1.0.71
 # --- Version history ----------------------------------------------------
+# v1.0.71: The application icon is art/chrono-ftp.svg (G-51): every build makes the package's copy and the Windows icon from it
 # v0.0.64: The file names use hyphens: chrono-ftp-<version>-amd64.deb, -x86_64.rpm and -x64-setup.exe (the master scripts)
 # v0.0.48: Initial: the .deb and .rpm from the program folder
 #
@@ -12,6 +13,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# The application icon is art/chrono-ftp.svg (G-51): the package's copy is made from it at every build, never kept in git.
+cp art/chrono-ftp.svg src/chrono_ftp/ui/resources/chrono-ftp.svg
 VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml 2>/dev/null | head -1 || true)"
 export VERSION
 [[ -n "$VERSION" ]] || { echo "No line of the form version = \"x.y.z\" was found in $ROOT/pyproject.toml, so the packages would have no version. Nothing is made." >&2; exit 1; }

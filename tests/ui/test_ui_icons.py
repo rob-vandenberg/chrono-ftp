@@ -8,9 +8,10 @@ from chrono_ftp.ui import icons
 from chrono_ftp.ui.sidebar import ICON_SIZE as SIDE_ICON_SIZE, NavigationBar
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_icons.py 0.0.49"
+__version__ = "test_ui_icons.py 1.0.71"
 
 # --- Version history ----------------------------------------------------
+# v1.0.71: The program icon is art/chrono-ftp.svg (G-51), with its colours
 # v0.0.49: An icon drawn on a doubled screen is drawn at that screen's pixels (FQ-04)
 # v0.0.23: The side bars show their icons at 24 pixels, drawn at that size
 # v0.0.14: The program icon loads, with its blue square and orange clock
@@ -61,7 +62,7 @@ def test_a_scaled_screen_gets_a_sharp_icon(qapp: QApplication) -> None:
 def test_the_program_icon_shows_its_blue_square_and_orange_clock(qapp: QApplication) -> None:
     image = icons.application_icon().pixmap(QSize(64, 64)).toImage()
     seen = {image.pixelColor(x, y).name() for x in range(image.width()) for y in range(image.height()) if image.pixelColor(x, y).alpha() == 255}
-    assert {"#2b6cb0", "#ffffff", "#ed8936"} <= seen
+    assert {"#2b7bd6", "#ffffff", "#f28c28"} <= seen  # the colours of art/chrono-ftp.svg, the application icon (G-51)
 
 
 def test_the_side_bars_show_their_icons_at_24_pixels_drawn_at_that_size(qapp: QApplication) -> None:

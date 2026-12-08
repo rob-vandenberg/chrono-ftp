@@ -85,8 +85,8 @@ image and fetches the wheels, which takes a while; later builds reuse both.
 ### On Windows
 
 Needs Python 3.14 (the `py` launcher) and Inno Setup 6 (https://jrsoftware.org/isdl.php). The icon of the setup is
-`src/chrono_ftp/ui/resources/icons/chrono-ftp.ico`, made from the program's own SVG by
-`packaging/make_windows_icon.py`; run that again whenever the SVG changes, so the two never drift apart.
+made at every build from `art/chrono-ftp.svg`, the application icon (G-51), by `packaging/make_windows_icon.py`; the
+package's copy of the SVG is made from it at every build too, so nothing can drift apart.
 
 ```
 powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1

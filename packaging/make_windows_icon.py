@@ -2,7 +2,7 @@
 reads since Vista. Run it when the SVG changes:
 
     QT_QPA_PLATFORM=offscreen .venv/bin/python packaging/make_windows_icon.py \
-        src/chrono_ftp/ui/resources/chrono-ftp.svg src/chrono_ftp/ui/resources/icons/chrono-ftp.ico
+        art/chrono-ftp.svg build/windows/chrono-ftp.ico
 """
 
 import struct
@@ -13,9 +13,10 @@ from PySide6.QtGui import QGuiApplication, QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
 # --- Version ------------------------------------------------------------
-__version__ = "make_windows_icon.py 0.0.54"
+__version__ = "make_windows_icon.py 1.0.71"
 
 # --- Version history ----------------------------------------------------
+# v1.0.71: Run by build_windows.ps1 at every build, from art/chrono-ftp.svg (G-51)
 # v0.0.54: Initial: the .ico of the Windows setup, from the program's own SVG (FW-06)
 
 SIZES = (16, 24, 32, 48, 64, 128, 256)

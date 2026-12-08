@@ -1,6 +1,7 @@
 # --- Version ------------------------------------------------------------
-# build_windows.ps1 0.0.64
+# build_windows.ps1 1.0.71
 # --- Version history ----------------------------------------------------
+# v1.0.71: The application icon is art/chrono-ftp.svg (G-51): every build makes the package's copy and the Windows icon from it
 # v0.0.64: The file names use hyphens: chrono-ftp-<version>-amd64.deb, -x86_64.rpm and -x64-setup.exe (the master scripts)
 # v0.0.60: Qt's own translations go into the program folder, so its own buttons come in the chosen language too (D-112)
 # v0.0.54: Initial: the Windows program folder and setup.exe (FW-06)
@@ -19,6 +20,9 @@ $Venv = "$Build\venv"
 
 if (Test-Path $Build) { Remove-Item -Recurse -Force $Build }
 New-Item -ItemType Directory -Force -Path $Build, "$Root\dist" | Out-Null
+# The application icon is art\chrono-ftp.svg (G-51): the package's copy and the Windows icon are made from it here.
+Copy-Item -Force "$Root\art\chrono-ftp.svg" "$Root\src\chrono_ftp\ui\resources\chrono-ftp.svg"
+$Icon = "$Build\chrono-ftp.ico"
 
 py -3.14 -m venv $Venv
 & "$Venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
@@ -26,6 +30,10 @@ py -3.14 -m venv $Venv
 # the last good version. Move on to a newer one only after checking that the issue is fixed.
 & "$Venv\Scripts\python.exe" -m pip install --quiet $Root nuitka==4.2.2 ordered-set zstandard
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+$env:QT_QPA_PLATFORM = "offscreen"
+& "$Venv\Scripts\python.exe" "$Root\packaging\make_windows_icon.py" "$Root\art\chrono-ftp.svg" $Icon
+Remove-Item Env:QT_QPA_PLATFORM
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Icon)) { throw "the Windows icon could not be made from art\chrono-ftp.svg" }
 
 & "$Venv\Scripts\python.exe" -m nuitka `
     --mode=standalone `
@@ -37,7 +45,7 @@ if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
     --include-data-files="$Venv\Lib\site-packages\PySide6\translations\qtbase_*.qm=PySide6\translations\" `
     --include-distribution-metadata=chrono-ftp `
     --windows-console-mode=disable `
-    --windows-icon-from-ico="$Root\src\chrono_ftp\ui\resources\icons\chrono-ftp.ico" `
+    --windows-icon-from-ico="$Icon" `
     --product-name="Chrono FTP" `
     --company-name="Chrono FTP" `
     --file-description="Chrono FTP file transfer" `
@@ -60,6 +68,6 @@ Write-Host "The program folder starts and keeps running."
 $Iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
     Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $Iscc) { throw "Inno Setup 6 (ISCC.exe) was not found" }
-& $Iscc "/DVersion=$Version" "/DSource=$Build\chrono-ftp.dist" "/O$Root\dist" "$Root\packaging\chrono-ftp.iss"
+& $Iscc "/DVersion=$Version" "/DIconFile=$Icon" "/DSource=$Build\chrono-ftp.dist" "/O$Root\dist" "$Root\packaging\chrono-ftp.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 Write-Host "Built: $Root\dist\chrono-ftp-${Version}-x64-setup.exe"

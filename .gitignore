@@ -44,4 +44,10 @@ TODO.md
 FEATURES.md
 
 # the owner's artwork, the original of the program icon (private)
-art/
+art/*
+# the application icon is in git: every build makes its icons from it (G-51)
+!art/chrono-ftp.svg
+
+# made from art/chrono-ftp.svg at every build (G-51)
+src/chrono_ftp/ui/resources/chrono-ftp.svg
+src/chrono_ftp/ui/resources/icons/chrono-ftp.ico
