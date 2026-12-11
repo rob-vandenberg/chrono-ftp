@@ -19,6 +19,7 @@ from pytestqt.qtbot import QtBot
 from chrono_ftp.config import connections as saved_connections
 from chrono_ftp.connections import trust
 from chrono_ftp.connections.base import RemoteConnection, UnknownServer
+from chrono_ftp.connections.ftp import FtpConnection, _LoggedFtp
 from chrono_ftp.connections.ssh import SshConnection
 from chrono_ftp.core import colours
 from chrono_ftp.core.connection import FTP, Connection
@@ -44,9 +45,10 @@ from tests.conftest import MemoryStore
 from tests.fakeservers import NOT_AS_ROOT, PASSWORD, USER, SshServer, ftp_server, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sessions.py 0.0.57"
+__version__ = "test_ui_sessions.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: An idle FTP connection is checked once its keepalive is due (FL-03)
 # v0.0.57: Tests that need the shell or the rights of a POSIX computer, or a name that is not UTF-8, skip on Windows with that reason
 # v0.0.55: The two tests about a server that is new answer the window that really asks (HostKeyDialog), not the message box it
 #          replaced, so nothing is left waiting for a click; No now proves nothing was trusted either, and Remember It proves this
@@ -696,6 +698,8 @@ def test_an_idle_connection_that_drops_goes_grey(qtbot: QtBot, window: MainWindo
     with ftp_server(tmp_path) as port:
         connected(qtbot, window, Connection(name="Shop", host="127.0.0.1", port=port, user=USER, protocol=FTP, start_folder="/"))
     session = window.sessions[0]
+    assert isinstance(session.remote, FtpConnection) and isinstance(session.remote._ftp, _LoggedFtp)
+    session.remote._ftp.last_said = 0.0  # its keepalive is due: the check says something to the server (FL-03)
     window.check_connections()
     qtbot.waitUntil(lambda: not session.alive, timeout=10000)
     assert window.tab_bar.background_of(0) == colours.NOT_CONNECTED_TAB

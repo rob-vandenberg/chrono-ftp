@@ -1,12 +1,15 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from chrono_ftp.core import serveroptions
+from chrono_ftp.core.serveroptions import ServerOptions
 from chrono_ftp.core.sshoptions import STANDARD, SshOptions
 
 # --- Version ------------------------------------------------------------
-__version__ = "connection.py 0.0.53"
+__version__ = "connection.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: The FTP and server options of a connection, as one value of its own whose standards change nothing (FL, D-118)
 # v0.0.53: The SSH options of a connection, as one value of its own with standards that change nothing for a connection that has none
 #          (FK-01 to FK-08, D-106)
 # v0.0.47: not_saved: this connection is in no list, so nothing of it is written and its log stands apart (FJ-11)
@@ -44,6 +47,7 @@ class Connection:
     note: str = ""  # whatever the person wrote about this connection; it shows when the mouse rests on it in the list (FJ-05)
     not_saved: bool = False  # this connection is in no list: a tab from a pasted address. Nothing of it is ever written (FJ-11, OR-19)
     ssh: SshOptions = STANDARD  # what this SSH connection is told to do beyond host, port, user and key; FTP connections ignore it (FK)
+    server: ServerOptions = serveroptions.STANDARD  # encryption, FTP details, keepalives, time difference, names and links (FL)
 
 
 def folder_of(name: str) -> str:

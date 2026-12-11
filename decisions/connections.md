@@ -17,3 +17,5 @@
 15. [[D-103]] Addresses
 16. [[D-106]] The SSH options of a connection
 17. [[D-111]] A login that ends after the server answered
+18. [[D-118]] The FTP and server options of a connection
+19. [[D-119]] Folders read with LIST, and links to folders followed

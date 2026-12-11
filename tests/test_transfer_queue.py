@@ -11,6 +11,7 @@ from chrono_ftp.connections.base import Limit, Progress, RemoteConnection
 from chrono_ftp.connections.ftp import FtpConnection
 from chrono_ftp.connections.ssh import SshConnection
 from chrono_ftp.core.connection import FTP, Connection
+from chrono_ftp.core.errors import ConnectionFailed, ConnectionLost, NotReached, TransferInterrupted
 from chrono_ftp.core.transferoptions import RESUME_OFF, TransferOptions
 from chrono_ftp.transfers import rsyncway
 from chrono_ftp.transfers.job import Meter
@@ -22,9 +23,11 @@ from tests.test_connections import trusted_ssh
 from tests.test_transfers import fake_rsync, job, scripted
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_queue.py 0.0.57"
+__version__ = "test_transfer_queue.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: A connection lost during a transfer logs in again and the transfer goes on; never where Settings says so, and not past
+#          its time limit (FL-04)
 # v0.0.57: A fake rsync is a POSIX shell script and skips on Windows with that reason
 # v0.0.13: Initial: queue control (FC-02 to FC-04): closing waits for the thread, pause and resume keep what arrived, the order of the
 #          line, retry, delete, the speed limit while a job runs (also with rsync), finished jobs leave the list, an error goes on or
@@ -847,3 +850,148 @@ def test_after_a_look_over_rsync_s_percentage_goes_on_from_what_was_reached(tmp_
     program = fake_rsync(tmp_path, "printf ' 50%%\\r'; exit 0\n")
     status, _errors, _moved, _sent = rsyncway._run_list(item, 0, program, None, Meter(item, lambda changed: None), None, False, False)
     assert status == 0 and item.percent == 70  # half of the rest, never back to the start
+
+
+# --- reconnecting during a transfer (FL-04)
+
+
+def lost_once(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """The first FTP upload loses its connection before a byte goes; every later one goes as usual. Where each one started."""
+    seen: list[int] = []
+    real = FtpConnection.upload
+
+    def losing(self: FtpConnection, local: str, remote: str, progress: Progress, limit: Limit = 0, offset: int = 0, append: bool = False, exclusive: bool = False) -> None:
+        seen.append(offset)
+        if len(seen) == 1:
+            raise ConnectionLost("The connection to the server was lost.")
+        real(self, local, remote, progress, limit, offset, append, exclusive)
+
+    monkeypatch.setattr(FtpConnection, "upload", losing)
+    return seen
+
+
+def test_a_connection_lost_during_a_transfer_logs_in_again_and_the_transfer_goes_on(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, queue: TransferQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = lost_once(monkeypatch)
+    queue.reconnecting(0.1, 0)
+    source = source_file(tmp_path, size=4096)
+    item = upload(ftp, source)
+    queue.add(item)
+    until(lambda: item.state in (State.DONE, State.FAILED))
+    assert item.state == State.DONE and len(seen) == 2
+    assert (ftp[2] / source.name).read_bytes() == source.read_bytes()
+
+
+def test_a_connection_lost_during_a_transfer_fails_the_job_where_settings_say_never(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, queue: TransferQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = lost_once(monkeypatch)
+    queue.reconnecting(0, 0)
+    item = upload(ftp, source_file(tmp_path, size=4096))
+    queue.add(item)
+    until(lambda: item.state in (State.DONE, State.FAILED))
+    assert item.state == State.FAILED and len(seen) == 1 and "lost" in item.message
+
+
+def test_logging_in_again_stops_at_its_time_limit(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, queue: TransferQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    lost_once(monkeypatch)
+    tries: list[bool] = []
+
+    def refused(self: FtpConnection) -> FtpConnection:
+        tries.append(True)
+        raise NotReached("The server could not be reached. Please check the host and the port.")
+
+    monkeypatch.setattr(FtpConnection, "another_login", refused)
+    queue.reconnecting(0.1, 1)
+    item = upload(ftp, source_file(tmp_path, size=4096))
+    queue.add(item)
+    until(lambda: item.state in (State.DONE, State.FAILED))
+    assert item.state == State.FAILED and "lost" in item.message and len(tries) >= 2
+
+
+def test_a_second_loss_after_the_transfer_got_somewhere_counts_its_time_limit_afresh(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, queue: TransferQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[int] = []
+    real = FtpConnection.upload
+
+    def losing_twice(self: FtpConnection, local: str, remote: str, progress: Progress, limit: Limit = 0, offset: int = 0, append: bool = False, exclusive: bool = False) -> None:
+        seen.append(offset)
+        if len(seen) == 1:
+            raise ConnectionLost("The connection to the server was lost.")
+        if len(seen) == 2:
+            progress(1)  # it got somewhere, and much later than the limit after the first loss, it is lost again
+            threading.Event().wait(1.2)
+            raise ConnectionLost("The connection to the server was lost.")
+        real(self, local, remote, progress, limit, offset, append, exclusive)
+
+    monkeypatch.setattr(FtpConnection, "upload", losing_twice)
+    queue.reconnecting(0.1, 1)
+    item = upload(ftp, source_file(tmp_path, size=4096))
+    queue.add(item)
+    until(lambda: item.state in (State.DONE, State.FAILED))
+    assert item.state == State.DONE and len(seen) == 3
+
+
+def test_runs_that_get_no_further_than_the_one_before_stop_at_the_time_limit(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, queue: TransferQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each run counts what it continues from again: a run that gets no further is no progress, so the limit still counts (FL-04)."""
+    seen: list[int] = []
+
+    def never_further(self: FtpConnection, local: str, remote: str, progress: Progress, limit: Limit = 0, offset: int = 0, append: bool = False, exclusive: bool = False) -> None:
+        seen.append(offset)
+        progress(100)  # the same 100 bytes every run, and then the line drops again
+        raise ConnectionLost("The connection to the server was lost.")
+
+    monkeypatch.setattr(FtpConnection, "upload", never_further)
+    queue.reconnecting(0.1, 1)
+    item = upload(ftp, source_file(tmp_path, size=4096))
+    queue.add(item)
+    until(lambda: item.state in (State.DONE, State.FAILED))
+    assert item.state == State.FAILED and "lost" in item.message and len(seen) >= 3
+
+
+def test_a_login_refused_in_a_way_no_waiting_changes_fails_the_job_at_once_with_its_reason(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, queue: TransferQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    lost_once(monkeypatch)
+    tries: list[bool] = []
+
+    def changed(self: FtpConnection) -> FtpConnection:
+        tries.append(True)
+        raise ConnectionFailed("This server's certificate has changed since you trusted it, so Chrono FTP did not connect.")
+
+    monkeypatch.setattr(FtpConnection, "another_login", changed)
+    queue.reconnecting(0.1, 0)  # without end: only a refusal that a later try may get through is tried again
+    item = upload(ftp, source_file(tmp_path, size=4096))
+    queue.add(item)
+    until(lambda: item.state in (State.DONE, State.FAILED))
+    assert item.state == State.FAILED and "certificate has changed" in item.message and tries == [True]
+
+
+def test_a_data_connection_that_broke_off_logs_in_again_and_the_file_goes_on(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, queue: TransferQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A drop of the network during an FTP file breaks its data connection: that too is logged in again and goes on (FL-04)."""
+    seen: list[int] = []
+    real = FtpConnection.upload
+
+    def broken_once(self: FtpConnection, local: str, remote: str, progress: Progress, limit: Limit = 0, offset: int = 0, append: bool = False, exclusive: bool = False) -> None:
+        seen.append(offset)
+        if len(seen) == 1:
+            progress(100)  # the network drops halfway through the file
+            raise TransferInterrupted("The data connection for this file broke off on the way.")
+        real(self, local, remote, progress, limit, offset, append, exclusive)
+
+    monkeypatch.setattr(FtpConnection, "upload", broken_once)
+    queue.reconnecting(0.1, 0)
+    item = upload(ftp, source_file(tmp_path, size=4096))
+    queue.add(item)
+    until(lambda: item.state in (State.DONE, State.FAILED))
+    assert item.state == State.DONE and len(seen) == 2
+
+
+def test_a_data_connection_that_never_gets_anywhere_fails_with_its_own_reason_at_once(ftp: tuple[FtpConnection, Connection, Path], tmp_path: Path, queue: TransferQueue, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A data connection that is refused every time (a firewall, a wrong passive setting) is no drop of the network: no waiting changes it (FL-04)."""
+    seen: list[int] = []
+
+    def refused(self: FtpConnection, local: str, remote: str, progress: Progress, limit: Limit = 0, offset: int = 0, append: bool = False, exclusive: bool = False) -> None:
+        seen.append(offset)
+        raise TransferInterrupted("The data connection for this file broke off on the way.")
+
+    monkeypatch.setattr(FtpConnection, "upload", refused)
+    queue.reconnecting(0.1, 0)  # without end
+    item = upload(ftp, source_file(tmp_path, size=4096))
+    queue.add(item)
+    until(lambda: item.state in (State.DONE, State.FAILED))
+    assert item.state == State.FAILED and "broke off" in item.message and len(seen) == 1

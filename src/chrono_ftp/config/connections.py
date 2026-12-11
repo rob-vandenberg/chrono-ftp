@@ -5,14 +5,17 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import cast
 
-from chrono_ftp.core import platforms, sshoptions
+from chrono_ftp.core import platforms, serveroptions, sshoptions
 from chrono_ftp.core.connection import DEFAULT_PORTS, HIGHEST_PORT, LONGEST_NOTE, LOWEST_PORT, PROTOCOLS, SFTP, Connection
+from chrono_ftp.core.serveroptions import ServerOptions
 from chrono_ftp.core.sshoptions import STANDARD, SshOptions
 
 # --- Version ------------------------------------------------------------
-__version__ = "connections.py 0.0.54"
+__version__ = "connections.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: The FTP and server options of a connection are kept and read back as the SSH options are: an older file holds none and
+#          loads as it did, and only an option a person changed is written (FL, OR-15)
 # v0.0.54: The settings folder is the one this computer keeps settings in, asked of core/platforms (FW-02)
 # v0.0.53: The SSH options of a connection are kept and read back; a file written before this version holds none and loads exactly as
 #          it did, and only an option a person really changed is written down (FK, OR-15)
@@ -160,6 +163,90 @@ def _ssh_from(entry: object) -> SshOptions | None:
     )
 
 
+_SERVER_TEXTS: dict[str, int] = {  # each free-text option, with the longest the file may hold of it (OR-15)
+    "account": serveroptions.LONGEST_ACCOUNT,
+    "client_certificate": serveroptions.LONGEST_PATH,
+}
+_SERVER_CHOICES: dict[str, tuple[tuple[str, ...], str]] = {  # each option that is one of a few words, with those words and its standard
+    "encryption": (serveroptions.ENCRYPTIONS, serveroptions.NOT_CHOSEN),
+    "passive_address": (serveroptions.THREE_WAY, serveroptions.ON),
+    "mlsd": (serveroptions.THREE_WAY, serveroptions.AUTO),
+    "list_all": (serveroptions.THREE_WAY, serveroptions.AUTO),
+    "tls_lowest": (serveroptions.TLS_VERSIONS, serveroptions.LOWEST_TLS_STANDARD),
+    "tls_highest": (serveroptions.TLS_VERSIONS, serveroptions.HIGHEST_TLS_STANDARD),
+    "keepalive": (serveroptions.KEEPALIVES, serveroptions.PROTOCOL_STANDARD),
+    "utf8": (serveroptions.THREE_WAY, serveroptions.AUTO),
+}
+_SERVER_NUMBERS: dict[str, tuple[int, int, int | None, int]] = {  # the lowest, the highest, the one spare value, and the standard
+    "active_port_lowest": (LOWEST_PORT, HIGHEST_PORT, serveroptions.ANY_PORT, serveroptions.ANY_PORT),
+    "active_port_highest": (LOWEST_PORT, HIGHEST_PORT, serveroptions.ANY_PORT, serveroptions.ANY_PORT),
+    "keepalive_seconds": (serveroptions.FEWEST_SECONDS, serveroptions.MOST_SECONDS, serveroptions.STANDARD_SECONDS, serveroptions.STANDARD_SECONDS),
+    "time_minutes": (-serveroptions.MOST_MINUTES, serveroptions.MOST_MINUTES, None, 0),
+}
+_SERVER_MARKS: dict[str, bool] = {  # each option that is on or off, with its standard
+    "passive": True,
+    "tls_reuse": True,
+    "time_automatic": True,
+    "resolve_links": True,
+    "follow_folder_links": False,
+}
+
+
+def _server_from(entry: object) -> ServerOptions | None:
+    """The FTP and server options of one connection of the file, read as _ssh_from reads the SSH options: None refuses the connection and
+    keeps the file aside whole (OR-15); a file written before 1.0.72 holds none, and every option stands at its standard.
+    tests/test_server_options.py holds these standards to those of ServerOptions itself."""
+    if entry is None:
+        return serveroptions.STANDARD
+    if not isinstance(entry, dict):
+        return None
+    values = cast(dict[str, object], entry)
+    found: dict[str, object] = {}
+    for field, longest in _SERVER_TEXTS.items():
+        text = values.get(field, "")
+        if not isinstance(text, str) or len(text) > longest:
+            return None
+        found[field] = text
+    for field, (choices, standard_word) in _SERVER_CHOICES.items():
+        word = values.get(field, standard_word)
+        if not isinstance(word, str) or word not in choices:
+            return None
+        found[field] = word
+    for field, (lowest, highest, spare, standard_number) in _SERVER_NUMBERS.items():
+        number = values.get(field, standard_number)
+        if not isinstance(number, int) or isinstance(number, bool):
+            return None
+        if not (lowest <= number <= highest or (spare is not None and number == spare)):
+            return None
+        found[field] = number
+    for field, standard_mark in _SERVER_MARKS.items():
+        mark = values.get(field, standard_mark)
+        if not isinstance(mark, bool):
+            return None
+        found[field] = mark
+    return ServerOptions(
+        encryption=cast(str, found["encryption"]),
+        passive=cast(bool, found["passive"]),
+        passive_address=cast(str, found["passive_address"]),
+        mlsd=cast(str, found["mlsd"]),
+        list_all=cast(str, found["list_all"]),
+        account=cast(str, found["account"]),
+        tls_reuse=cast(bool, found["tls_reuse"]),
+        tls_lowest=cast(str, found["tls_lowest"]),
+        tls_highest=cast(str, found["tls_highest"]),
+        client_certificate=cast(str, found["client_certificate"]),
+        active_port_lowest=cast(int, found["active_port_lowest"]),
+        active_port_highest=cast(int, found["active_port_highest"]),
+        keepalive=cast(str, found["keepalive"]),
+        keepalive_seconds=cast(int, found["keepalive_seconds"]),
+        time_automatic=cast(bool, found["time_automatic"]),
+        time_minutes=cast(int, found["time_minutes"]),
+        utf8=cast(str, found["utf8"]),
+        resolve_links=cast(bool, found["resolve_links"]),
+        follow_folder_links=cast(bool, found["follow_folder_links"]),
+    )
+
+
 def _connection_from(entry: object) -> Connection | None:
     """A connection from one entry of the file; None when it can't be used. The file is input, so nothing in it is trusted (OR-15)."""
     if not isinstance(entry, dict):
@@ -184,6 +271,9 @@ def _connection_from(entry: object) -> Connection | None:
     ssh = _ssh_from(values.get("ssh"))  # not in a file of before 0.0.53: every option at its standard
     if ssh is None:
         return None
+    server = _server_from(values.get("server"))  # not in a file of before 1.0.72: every option at its standard
+    if server is None:
+        return None
     return Connection(
         name=name,
         host=host,
@@ -198,6 +288,7 @@ def _connection_from(entry: object) -> Connection | None:
         tab_name=texts["tab_name"],
         note=texts["note"][:LONGEST_NOTE],  # the file is input (OR-15): a note longer than a person writes is kept to its length
         ssh=ssh,
+        server=server,
     )
 
 
@@ -267,6 +358,19 @@ def remember_user(name: str, user: str) -> None:
     usable = _whole_list()
     if usable is not None and any(connection.name == name for connection in usable):
         save([replace(connection, user=user) if connection.name == name else connection for connection in usable])
+
+
+def remember_encryption(name: str, encryption: str, port: int) -> Connection | None:
+    """The encryption the person chose when the server of this connection had no TLS, with the port that goes with it (FL-01, D-118).
+    The connection as saved; None when nothing was written: the connection is gone, or the file can't be read in full, and is then
+    left exactly as it is."""
+    usable = _whole_list()
+    kept = next((connection for connection in usable or [] if connection.name == name), None)
+    if usable is None or kept is None:
+        return None
+    changed = replace(kept, port=port, server=replace(kept.server, encryption=encryption))
+    save([changed if connection is kept else connection for connection in usable])
+    return changed
 
 
 def remember_tab_name(name: str, tab_name: str) -> bool:
@@ -343,5 +447,9 @@ def save(connections: Sequence[Connection]) -> None:
         changed = {field: value for field, value in options.items() if value != getattr(STANDARD, field)}
         if changed:
             values["ssh"] = changed  # only what the person really changed, so a connection with no SSH options of its own writes none
+        server = cast(dict[str, object], values.pop("server", {}))
+        changed = {field: value for field, value in server.items() if value != getattr(serveroptions.STANDARD, field)}
+        if changed:
+            values["server"] = changed  # the same for the FTP and server options (FL)
         kept.append(values)
     write_whole(list_path(), {"connections": kept})

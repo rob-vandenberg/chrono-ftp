@@ -1,9 +1,11 @@
 """The errors of Chrono FTP. Their text is shown to the person, so it reassures and never alarms (OR-23)."""
 
 # --- Version ------------------------------------------------------------
-__version__ = "errors.py 0.0.53"
+__version__ = "errors.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: NotReached: a login that a later try may get through (FL-04)
+# v1.0.72: NoTlsOffered: an FTP server without TLS, for a connection whose encryption is not chosen yet: the person is asked (FL-01)
 # v0.0.53: PasswordExpired: the server will not let this person in until the password is changed, and said so at the login (FK-06)
 # v0.0.13: NoMoreLogins: the server takes no more connections at the moment (FC-01)
 # v0.0.12: LocalWriteFailed and LocalReadFailed: this computer could not write what arrived, or read what is to be sent;
@@ -36,6 +38,15 @@ class PasswordExpired(LoginRefused):
 
 class NoMoreLogins(ConnectionFailed):
     """The server is there, but takes no more connections at the moment (FTP answers 421 or another passing refusal)."""
+
+
+class NoTlsOffered(ConnectionFailed):
+    """The FTP server has no TLS, and this connection's encryption was never chosen: the person chooses it, once (FL-01, D-118)."""
+
+
+class NotReached(ConnectionFailed):
+    """The server could not be reached, or it ended the login or stopped answering: a later try may get through, so logging in again by
+    itself goes on trying; every other refusal of a login is told to the person at once (FL-04)."""
 
 
 class RemoteActionFailed(ChronoFtpError):

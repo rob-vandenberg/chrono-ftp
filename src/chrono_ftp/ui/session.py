@@ -10,9 +10,10 @@ from chrono_ftp.ui.sidebar import FolderHistory
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "session.py 0.0.65"
+__version__ = "session.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: lost_at and by_itself: a connection lost while idle logs in again by itself until its time limit (FL-04)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: A tab holds every host key the person trusted for this run only, and a new password for a server that says the old one has
@@ -79,6 +80,8 @@ class Session:
     entries: tuple[RemoteEntry, ...] = ()
     alive: bool = False
     connecting: bool = False
+    lost_at: float | None = None  # when the connection was found lost while idle; None: not lost, or the person took over (FL-04)
+    by_itself: bool = False  # the login under way is Chrono FTP's own, after a loss while idle: a plain failure of it is tried again quietly
     password: str | None = None
     typed_password: bool = False  # stored only once the server accepted it
     typed_user: bool = False  # saved with the connection only once the server accepted it

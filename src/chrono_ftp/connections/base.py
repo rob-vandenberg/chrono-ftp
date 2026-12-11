@@ -15,9 +15,11 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, LocalActionFa
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "base.py 0.0.65"
+__version__ = "base.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: follows_folder_links: whether a download and a folder size go into a link to a folder (FL-07)
+# v1.0.72: keep_alive: what the window asks of an idle connection now and then; it says something only when its keepalive is due (FL-03)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Its texts are marked for translation, and the kind of a new key is named in the person's own language (D-112)
 # v0.0.53: An unknown server carries every form of its fingerprint and the host it belongs to, and the kinds of identity a server can
@@ -374,6 +376,15 @@ class RemoteConnection(ABC):
     @abstractmethod
     def check(self) -> None:
         """Raises ConnectionLost when the connection is gone (D-029)."""
+
+    def follows_folder_links(self) -> bool:
+        """Whether a download and a folder size go into a link to a folder (FL-07): the connection's own setting."""
+        return False
+
+    def keep_alive(self) -> None:
+        """Asked of an idle connection every few seconds: it keeps itself alive as its keepalive says, and raises ConnectionLost when it
+        finds itself gone (FL-03)."""
+        self.check()
 
     def run(self, command: str) -> CommandResult:
         raise NotImplementedError

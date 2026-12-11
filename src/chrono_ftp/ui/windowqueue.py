@@ -20,9 +20,10 @@ from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowqueue.py 0.0.65"
+__version__ = "windowqueue.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: The queue is told how a connection lost during a transfer logs in again (FL-04)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.29: The right-click menu of the queue opens through open_menu, which lets go of the keyboard (D-052)
@@ -284,6 +285,7 @@ class QueuePart(WindowBase):
     @override
     def _apply_queue_settings(self) -> None:
         self.queue.settings(self.settings.start_by_themselves, self.settings.keep_done_seconds, self.settings.pause_on_error, self.settings.transfers_at_once)
+        self.queue.reconnecting(self.settings.reconnect_transfer_seconds, self.settings.reconnect_limit_seconds)  # FL-04
         box = self.queue_panel.start_by_themselves
         if box.isChecked() != self.settings.start_by_themselves:
             box.blockSignals(True)

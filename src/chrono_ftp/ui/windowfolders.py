@@ -16,9 +16,10 @@ from chrono_ftp.ui.windowbase import WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowfolders.py 0.0.65"
+__version__ = "windowfolders.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: An idle connection is asked for its keepalive (FL-03); one found lost logs in again by itself where Settings says so (FL-04)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.47: Reconnect of a tab opened from an address logs in to that address again, never to a connection that happens to carry the
 #          name that tab was given (FJ-11)
@@ -71,7 +72,10 @@ class FoldersPart(WindowBase):
         if session not in self.sessions:
             return
         if isinstance(error, ConnectionLost):
+            was_alive = session.alive
             self._mark_lost(session)
+            if was_alive:
+                self.reconnect_by_itself(session)  # found lost by an action of the person: it comes back by itself as well (FL-04)
         text = shown_name(str(error))
         self.status.showMessage(text)
         if not isinstance(error, ChronoFtpError):
@@ -87,8 +91,9 @@ class FoldersPart(WindowBase):
                     if isinstance(error, ConnectionLost) and session in self.sessions:
                         self.status.showMessage(f"{session.connection.name}: {error}")
                         self._mark_lost(session)
+                        self.reconnect_by_itself(session)  # FL-04
 
-                session.worker.submit(remote.check, lambda _nothing: None, gone)
+                session.worker.submit(remote.keep_alive, lambda _nothing: None, gone)  # its keepalive, when it is due (FL-03)
 
     @override
     def load_folder(self, session: Session, folder: str, when_failed: Callable[[Exception], None] | None = None, when_shown: Callable[[], None] | None = None) -> None:

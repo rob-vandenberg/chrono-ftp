@@ -4,7 +4,7 @@ from dataclasses import fields, replace
 from PySide6.QtCore import QLocale, Qt, QTimer
 from PySide6.QtWidgets import QAbstractButton, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPushButton, QRadioButton, QSlider, QSpinBox, QStackedWidget, QVBoxLayout, QWidget
 
-from chrono_ftp.config.settings import DAILY, MONTHLY, NEVER, WEEKLY
+from chrono_ftp.config.settings import DAILY, MONTHLY, MOST_RECONNECT_LIMIT_SECONDS, MOST_RECONNECT_SECONDS, NEVER, WEEKLY
 from chrono_ftp.config.settings import COMPACT, LARGEST_SCALE, NORMAL_ROWS, ROOMY, SCALE_STEP, SMALLEST_SCALE, STANDARD_SCALE
 from chrono_ftp.config.settings import BYTES, CLASSIC_KEYS, FILE_MANAGER_KEYS, KILOBYTES, SHORT, TITLE_FULL, TITLE_NONE, TITLE_SHORT
 from chrono_ftp.config.settings import DOUBLE_CLICKS, FEWEST_AT_ONCE, FEWEST_REFRESH_SECONDS, FEWEST_THUMBNAIL_MEGABYTES, MOST_AT_ONCE, MOST_KEEP_DONE_SECONDS, MOST_REFRESH_SECONDS, MOST_THUMBNAIL_MEGABYTES, OPEN, TRANSFER, TREE_ABOVE, TREE_HIDDEN, TREE_LEFT, Settings
@@ -22,9 +22,10 @@ from chrono_ftp.core.language import _, N_, translated
 from chrono_ftp.ui.scaling import scaled, valid_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 1.0.67"
+__version__ = "settingsdialog.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: Connections: how a lost connection logs in again, during a transfer and when idle, and for how long (FL-04)
 # v1.0.67: General: Check for updates, daily, weekly, monthly or never (D-117)
 # v0.0.66: The pages need no mark for the language switch any more: they note their texts from _ themselves (D-115)
 # v0.0.65: A language picked shows at once, this window included, and Cancel puts the one before back; the note about the next start is
@@ -53,7 +54,15 @@ __version__ = "settingsdialog.py 1.0.67"
 # v0.0.5: Initial: where the folder tree is (the owner)
 
 WINDOW_TITLE: str = N_("Settings")
-PAGES: tuple[str, ...] = (N_("General"), N_("Panels"), N_("Colours"), N_("Transfers"), N_("Presets"), N_("Queue"), N_("Confirmations"), N_("Log"))
+PAGES: tuple[str, ...] = (N_("General"), N_("Panels"), N_("Colours"), N_("Transfers"), N_("Presets"), N_("Queue"), N_("Connections"), N_("Confirmations"), N_("Log"))
+NEVER_TEXT: str = N_("Never")
+WITHOUT_END_TEXT: str = N_("Without end")
+RECONNECT_TRANSFER_TEXT: str = N_("Reconnect during a transfer after")
+RECONNECT_IDLE_TEXT: str = N_("Reconnect an idle connection after")
+RECONNECT_LIMIT_TEXT: str = N_("Keep trying for")
+RECONNECT_TRANSFER_TIP: str = N_("A connection lost during a transfer logs in again after this long, and the transfer goes on from what arrived.")
+RECONNECT_IDLE_TIP: str = N_("A connection found lost while nothing runs on it logs in again by itself after this long.")
+RECONNECT_LIMIT_TIP: str = N_("How long Chrono FTP keeps trying to log in again before it gives up.")
 TREE_LABELS: dict[str, str] = {TREE_LEFT: N_("To the left of the file list"), TREE_ABOVE: N_("Above the file list"), TREE_HIDDEN: N_("Hidden")}
 GO_ON_TEXT: str = N_("Go on with the next item")
 PAUSE_TEXT: str = N_("Pause the queue")
@@ -305,6 +314,15 @@ class SettingsDialog(QDialog):
         queue.addRow(_("When an item fails"), self.on_error)
         queue.addRow("", self.start_by_themselves)
 
+        # Connections (FL-04)
+        self.reconnect_transfer = self._seconds(MOST_RECONNECT_SECONDS, settings.reconnect_transfer_seconds, _(NEVER_TEXT), _(RECONNECT_TRANSFER_TIP))
+        self.reconnect_idle = self._seconds(MOST_RECONNECT_SECONDS, settings.reconnect_idle_seconds, _(NEVER_TEXT), _(RECONNECT_IDLE_TIP))
+        self.reconnect_limit = self._seconds(MOST_RECONNECT_LIMIT_SECONDS, settings.reconnect_limit_seconds, _(WITHOUT_END_TEXT), _(RECONNECT_LIMIT_TIP))
+        reconnecting = QFormLayout()
+        reconnecting.addRow(_(RECONNECT_TRANSFER_TEXT), self.reconnect_transfer)
+        reconnecting.addRow(_(RECONNECT_IDLE_TEXT), self.reconnect_idle)
+        reconnecting.addRow(_(RECONNECT_LIMIT_TEXT), self.reconnect_limit)
+
         # Confirmations
         self.confirm_close_running = QCheckBox(_(CLOSE_TAB_TEXT))
         self.confirm_close_running.setChecked(settings.confirm_close_running)
@@ -341,7 +359,7 @@ class SettingsDialog(QDialog):
         log.addRow(_("Older logs kept"), self.logs_kept)
         log.addRow(_("Written to"), self.log_place)
 
-        for layout in (general, panels, colour_page, transfers, presets, queue, confirmations, log):
+        for layout in (general, panels, colour_page, transfers, presets, queue, reconnecting, confirmations, log):
             page = QWidget()
             holder = QVBoxLayout(page)
             box = QGroupBox(_(PAGES[self.pages.count()]))
@@ -362,6 +380,16 @@ class SettingsDialog(QDialog):
         outer.addLayout(body)
         outer.addWidget(self.buttons)
         self._follow_every_change()
+
+    @staticmethod
+    def _seconds(most: int, value: int, nothing: str, tip: str) -> QSpinBox:
+        box = QSpinBox()
+        box.setRange(0, most)
+        box.setSuffix(" s")
+        box.setSpecialValueText(nothing)
+        box.setValue(value)
+        box.setToolTip(tip)
+        return box
 
     def _follow_every_change(self) -> None:
         """Every setting takes effect the moment it changes: each field of every page tells the caller, after the editor it is part of
@@ -472,5 +500,8 @@ class SettingsDialog(QDialog):
             ui_scale=valid_scale(self.scale.value()),
             row_height=self.chosen_rows(),
             update_check=how_often if isinstance(how_often := self.update_check.currentData(), str) else DAILY,
+            reconnect_transfer_seconds=self.reconnect_transfer.value(),
+            reconnect_idle_seconds=self.reconnect_idle.value(),
+            reconnect_limit_seconds=self.reconnect_limit.value(),
             language=code if isinstance(code := self.language.currentData(), str) else language.DEFAULT_LANGUAGE,
         )

@@ -3,6 +3,7 @@ import codecs
 import encodings.utf_8
 import ftplib
 import hashlib
+import ipaddress
 import re
 import socket
 import ssl
@@ -16,18 +17,25 @@ from typing import BinaryIO, cast, override
 
 from cryptography import x509
 
-from chrono_ftp.connections import sessionlog, trust
-from chrono_ftp.connections.base import CERTIFICATE_KIND, CONNECTION_KIND, NO_CHECKSUM_TEXT, KeepGoing, checksum_from, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, HALF_COPY_LEFT_TEXT, NO_COPY_TEXT, GONE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, Capabilities, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_pauses, parent_of, safe_name
+from chrono_ftp.connections import ftplisting, sessionlog, trust
+from chrono_ftp.connections.base import CERTIFICATE_KIND, NO_CHECKSUM_TEXT, KeepGoing, checksum_from, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, HALF_COPY_LEFT_TEXT, NO_COPY_TEXT, GONE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, Capabilities, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_pauses, parent_of, safe_name
+from chrono_ftp.core import serveroptions
 from chrono_ftp.core.addresses import shortened
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.logrules import DEBUG
-from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LoginRefused, NameTaken, NoMoreLogins, RefusedForNow, RemoteActionFailed, TransferInterrupted
+from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LoginRefused, NameTaken, NoMoreLogins, NoTlsOffered, NotReached, RefusedForNow, RemoteActionFailed, TransferInterrupted
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ftp.py 0.0.65"
+__version__ = "ftp.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: The FTP and server options of the connection (FL, D-118, D-119): None, Implicit or Explicit TLS, and a server without TLS for
+#          a connection whose encryption is not chosen yet raises NoTlsOffered, so the person chooses; Explicit TLS tries AUTH TLS, then
+#          AUTH SSL, and never goes on without it; active or passive mode with the passive address and the ports of an active one;
+#          MLSD auto, on or off, with LIST read where it is not used and LIST -a; ACCT; TLS session reuse, the lowest and highest TLS
+#          version and a client certificate; a keepalive of its own; the server's time difference; UTF-8 for names auto, on or off;
+#          links resolved or not
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.58: A server that greeted and then ended the login is never told as one that could not be reached (D-111)
@@ -86,8 +94,18 @@ LOGIN_TEXT: str = N_("The server did not accept this login. Please check the use
 NO_LISTING_TEXT: str = N_("This server does not offer the modern folder listing (MLSD) that Chrono FTP needs.")
 PLAIN: str = "plain"
 CHANGED_TEXT: str = N_("This server's certificate has changed since you trusted it, so Chrono FTP did not connect.")
-NOT_ENCRYPTED_TEXT: str = N_("This server does not offer encryption, so your password and files would travel readable over the network.")
 NO_LONGER_ENCRYPTED_TEXT: str = N_("This server used to offer encryption and no longer does, so Chrono FTP did not connect.")
+NO_TLS_TEXT: str = N_("This server offers no encrypted connection (TLS), and this connection is set to use it. To connect without it, choose None as its encryption in the connections window.")
+NO_TLS_OFFERED_TEXT: str = N_("This server offers no encrypted connection (TLS).")
+CERTIFICATE_FILE_TEXT: str = N_("The client certificate {path} could not be used: {reason}")
+PASSPHRASE_TEXT: str = N_("its key is protected by a passphrase, which Chrono FTP can't ask for; use a key without one")
+TLS_ORDER_TEXT: str = N_("This connection asks for TLS {lowest} at the lowest and {highest} at the highest. Choose a lowest version no higher than the highest in the connections window.")
+TLS_VERSION_TEXT: str = N_("This computer can't use TLS {version}, which this connection asks for.")
+PORT_ORDER_TEXT: str = N_("The ports for active mode run from {lowest} to {highest}, which is no range. Put the lower port first in the connections window.")
+NO_PORT_TEXT: str = N_("None of the ports {lowest} to {highest} on this computer is free for an active data connection.")
+LATIN_1: str = "latin-1"
+UTF8_COMMAND: str = "OPTS UTF8 ON"
+TIME_STEP_SECONDS: int = 15 * 60  # a found time difference is rounded to this: time zones differ by quarters of an hour
 NAMES_ENCODING: str = "chrono-ftp-names"
 DETAILS_COMMAND: str = "OPTS MLST type;size;modify;unix.mode;unix.owner;unix.group;"
 SIZE_PATTERN: re.Pattern[str] = re.compile(r"[0-9]{1,18}")
@@ -153,16 +171,70 @@ def _names_codec(name: str) -> codecs.CodecInfo | None:
 codecs.register(_names_codec)
 
 
+def _routable(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address).is_global
+    except ValueError:
+        return False
+
+
 class _LoggedFtp(ftplib.FTP):
     """Every command and every reply of the control connection goes to the session log (FP-02); the log itself takes the password out of
-    the PASS line, whatever the level (OR-19)."""
+    the PASS line, whatever the level (OR-19). It knows when it last said something, for the keepalive (FL-03), which address a passive
+    data connection goes to and which ports an active one listens on (FL-02)."""
 
     session_log: sessionlog.SessionLog = sessionlog.QUIET
+    last_said: float = 0.0
+    passive_address: str = serveroptions.ON
+    active_ports: tuple[int, int] = (serveroptions.ANY_PORT, serveroptions.ANY_PORT)
+
+    def own_socket(self) -> socket.socket:
+        if self.sock is None:
+            raise EOFError("the control connection is closed")
+        return self.sock
 
     @override
     def putcmd(self, line: str) -> None:
         self.session_log.asked(line)
+        self.last_said = time.monotonic()
         super().putcmd(line)
+
+    @override
+    def makepasv(self) -> tuple[str, int]:
+        """The reply of PASV names an address; on: the server's own address is used instead, as Chrono FTP always did; off: the one it
+        names; auto: the one it names, unless that one can't be reached from outside while the server's own can (FL-02)."""
+        if self.af != socket.AF_INET:
+            return super().makepasv()
+        named, port = ftplib.parse227(self.sendcmd("PASV"))
+        own = str(self.own_socket().getpeername()[0])
+        if self.passive_address == serveroptions.OFF or (self.passive_address == serveroptions.AUTO and (_routable(named) or not _routable(own))):
+            return named, port
+        if named != own:
+            self.session_log.note(f"data connection to {own} instead of {named}", DEBUG)
+        return own, port
+
+    @override
+    def makeport(self) -> socket.socket:
+        """An active data connection listens on a port of the range the connection names; none named: one the system picks (FL-02)."""
+        lowest, highest = self.active_ports
+        if lowest == serveroptions.ANY_PORT or highest == serveroptions.ANY_PORT:
+            return super().makeport()
+        if lowest > highest:
+            raise RemoteActionFailed(_(PORT_ORDER_TEXT).format(lowest=lowest, highest=highest))
+        own = self.own_socket().getsockname()[0]
+        for port in range(lowest, highest + 1):
+            try:
+                listener = socket.create_server((own, port), family=self.af, backlog=1)  # as ftplib itself: a port whose last data connection
+            except OSError:  # is still closing is taken again (SO_REUSEADDR where the system means that by it)
+                continue
+            if self.af == socket.AF_INET:
+                self.sendport(own, port)
+            else:
+                self.sendeprt(own, port)
+            if self.timeout is not None:
+                listener.settimeout(self.timeout)
+            return listener
+        raise RemoteActionFailed(_(NO_PORT_TEXT).format(lowest=lowest, highest=highest))  # said as it is, never as a server that did not answer
 
     @override
     def getmultiline(self) -> str:
@@ -179,20 +251,42 @@ class _LoggedFtp(ftplib.FTP):
 
 
 class _TlsFtp(_LoggedFtp, ftplib.FTP_TLS):
-    """Some servers want the data connection to continue the TLS session of the control connection."""
+    """Some servers want the data connection to continue the TLS session of the control connection; the connection may say not to."""
 
     trusted_certificate: bytes | None = None  # set when the person trusted this certificate: every data connection must show the same one
+    reuse: bool = True
+
+    def auth_ssl(self) -> None:
+        """AUTH SSL, the older word for AUTH TLS, which the reference program tries when AUTH TLS is refused (FL-01)."""
+        self.voidcmd("AUTH SSL")
+        self.sock = self.context.wrap_socket(self.own_socket(), server_hostname=self.host)
+        self.file = self.sock.makefile(mode="r", encoding=self.encoding)
 
     @override
     def ntransfercmd(self, cmd: str, rest: int | str | None = None) -> tuple[socket.socket, int | None]:
         self.session_log.note(f"data connection for {cmd}" + (f" from byte {rest}" if rest else ""), DEBUG)
         conn, size = ftplib.FTP.ntransfercmd(self, cmd, rest)
         if self._prot_p:  # pyrefly: ignore[missing-attribute]
-            conn = self.context.wrap_socket(conn, server_hostname=self.host, session=self.sock.session)  # pyrefly: ignore[missing-attribute]
+            kept = self.sock.session if self.reuse else None  # pyrefly: ignore[missing-attribute]
+            conn = self.context.wrap_socket(conn, server_hostname=self.host, session=kept)
             if self.trusted_certificate is not None and conn.getpeercert(binary_form=True) != self.trusted_certificate:
                 conn.close()
                 raise ssl.SSLError(_("The data connection showed another certificate."))
         return conn, size
+
+
+class _ImplicitTlsFtp(_TlsFtp):
+    """Implicit TLS: the connection is encrypted from its first byte, before the greeting, on its own port (FL-01)."""
+
+    @override
+    def connect(self, host: str = "", port: int = 0, timeout: float = -999, source_address: tuple[str, int] | None = None) -> str:
+        self.host, self.port = host, port
+        self.sock = socket.create_connection((host, port), self.timeout, source_address=self.source_address)
+        self.af = self.sock.family
+        self.sock = self.context.wrap_socket(self.sock, server_hostname=host)
+        self.file = self.sock.makefile("r", encoding=self.encoding)
+        self.welcome = self.getresp()
+        return self.welcome
 
 
 def certificate_lines(certificate: bytes) -> list[tuple[str, str]]:
@@ -312,6 +406,10 @@ class FtpConnection(RemoteConnection):
         self._hashes: dict[str, str] = {}  # our name of each algorithm HASH offers, to the name the server uses (FE-01)
         self._checksum_commands: dict[str, str] = {}  # an older checksum command per algorithm, where FEAT names one
         self._hash_chosen: str = ""  # the algorithm OPTS HASH chose on this control connection
+        self.options: serveroptions.ServerOptions = connection.server  # FL
+        self._mlsd: bool = self.options.mlsd != serveroptions.OFF  # whether listings use MLSD; auto learns it from FEAT and the first refusal
+        self._list_all: str = self.options.list_all  # LIST -a: auto until the first listing tells
+        self._list_difference: float | None = None if self.options.time_automatic else self.options.time_minutes * 60.0  # LIST times (FL-05)
         self.log = sessionlog.log_for(connection.name, connection.not_saved)
         self.log.hide(password)  # never written, whatever the level (OR-19)
 
@@ -321,16 +419,45 @@ class FtpConnection(RemoteConnection):
     def _certificate_line(self, certificate: bytes) -> str:
         return self._prefix() + hashlib.sha256(certificate).hexdigest()
 
-    def _unverified_context(self) -> ssl.SSLContext:
-        """Only to read a certificate and compare it with the one the person trusted; no password goes out before that."""
+    def _context(self, verified: bool = True) -> ssl.SSLContext:
+        """TLS as the connection says: its lowest and highest version and its client certificate (FL-02). Unverified only to read a
+        certificate and compare it with the one the person trusted; no password goes out before that."""
         context = ssl.create_default_context()
-        context.check_hostname = False
-        context.verify_mode = ssl.CERT_NONE
+        if not verified:
+            context.check_hostname = False
+            context.verify_mode = ssl.CERT_NONE
+        if serveroptions.TLS_VERSIONS.index(self.options.tls_lowest) > serveroptions.TLS_VERSIONS.index(self.options.tls_highest):
+            raise ConnectionFailed(_(TLS_ORDER_TEXT).format(lowest=self.options.tls_lowest, highest=self.options.tls_highest))
+        versions = {"1.0": ssl.TLSVersion.TLSv1, "1.1": ssl.TLSVersion.TLSv1_1, "1.2": ssl.TLSVersion.TLSv1_2, "1.3": ssl.TLSVersion.TLSv1_3}
+        for version, where in ((self.options.tls_lowest, "minimum_version"), (self.options.tls_highest, "maximum_version")):
+            try:
+                setattr(context, where, versions[version])
+            except (ValueError, ssl.SSLError) as error:
+                raise ConnectionFailed(_(TLS_VERSION_TEXT).format(version=version)) from error
+        if self.options.client_certificate:
+            asked: list[bool] = []
+
+            def no_passphrase() -> bytes:
+                asked.append(True)  # never on the terminal: the program has no way to ask for it
+                return b""
+
+            try:
+                context.load_cert_chain(self.options.client_certificate, password=no_passphrase)
+            except OSError as error:  # a missing file, or one that holds no certificate with its key (ssl.SSLError)
+                reason = _(PASSPHRASE_TEXT) if asked else (error.strerror or str(error))
+                raise ConnectionFailed(_(CERTIFICATE_FILE_TEXT).format(path=self.options.client_certificate, reason=reason)) from error
         return context
 
+    def _unverified_context(self) -> ssl.SSLContext:
+        return self._context(False)
+
     def _new_session(self, session: _LoggedFtp) -> ftplib.FTP:
-        session.encoding = NAMES_ENCODING
+        session.encoding = LATIN_1 if self.options.utf8 == serveroptions.OFF else NAMES_ENCODING  # FL-06
         session.session_log = self.log
+        session.passive_address = self.options.passive_address
+        session.active_ports = (self.options.active_port_lowest, self.options.active_port_highest)
+        if isinstance(session, _TlsFtp):
+            session.reuse = self.options.tls_reuse
         session.connect(self.connection.host, self.connection.port)
         self._greeted = True  # its greeting came: from here on it was reached, whatever ends the login (D-111)
         return session
@@ -341,11 +468,15 @@ class FtpConnection(RemoteConnection):
             raise ConnectionFailed(_(NOT_REACHED_TEXT))
         return certificate
 
-    def _with_trusted_certificate(self) -> ftplib.FTP:
+    def _with_trusted_certificate(self, implicit: bool = False, older_word: bool = False) -> ftplib.FTP:
         """The certificate can't be verified: it must be exactly the one the person trusted, checked before any login."""
-        session = self._new_session(_TlsFtp(context=self._unverified_context(), timeout=SECONDS))
-        if isinstance(session, ftplib.FTP_TLS):
-            session.auth()
+        kind = _ImplicitTlsFtp if implicit else _TlsFtp
+        session = self._new_session(kind(context=self._unverified_context(), timeout=SECONDS))
+        if isinstance(session, _TlsFtp) and not implicit:
+            if older_word:
+                session.auth_ssl()
+            else:
+                session.auth()
         certificate = self._peer_of(session)
         line = self._certificate_line(certificate)
         if trust.certificate_is_trusted(line):
@@ -358,24 +489,45 @@ class FtpConnection(RemoteConnection):
         raise UnknownServer(CERTIFICATE_KIND, line.split()[-1], line)
 
     def _without_tls(self) -> ftplib.FTP:
-        """Never on its own: the password would travel readable, so the person decides, once per server (OR-19)."""
+        """Never on its own: the password would travel readable, so the person decides, once (OR-19, FL-01). A server the person already
+        allowed to go unencrypted before 1.0.72 stays allowed; one that had TLS and lost it is refused."""
         known = trust.lines_for(self._prefix())
         if self.must_encrypt or any(not line.endswith(PLAIN) for line in known):
             raise ConnectionFailed(_(NO_LONGER_ENCRYPTED_TEXT))
-        line = self._prefix() + PLAIN
-        if line not in known:
-            raise UnknownServer(CONNECTION_KIND, "not encrypted", line, _(NOT_ENCRYPTED_TEXT))
+        if self._prefix() + PLAIN not in known:
+            raise NoTlsOffered(_(NO_TLS_OFFERED_TEXT))
+        return self._plain()
+
+    def _plain(self) -> ftplib.FTP:
         self.encrypted = False
         return self._new_session(_LoggedFtp(timeout=SECONDS))
 
     def _open(self) -> ftplib.FTP:
-        session = self._new_session(_TlsFtp(context=ssl.create_default_context(), timeout=SECONDS))
-        assert isinstance(session, ftplib.FTP_TLS)
+        """The control connection, encrypted as the connection says (FL-01)."""
+        encryption = self.options.encryption
+        if encryption == serveroptions.NO_TLS and not self.must_encrypt:
+            return self._plain()  # the person chose it
+        if encryption == serveroptions.IMPLICIT_TLS:
+            try:
+                return self._new_session(_ImplicitTlsFtp(context=self._context(), timeout=SECONDS))
+            except ssl.SSLCertVerificationError:
+                return self._with_trusted_certificate(implicit=True)
+        session = self._new_session(_TlsFtp(context=self._context(), timeout=SECONDS))
+        assert isinstance(session, _TlsFtp)
         try:
             session.auth()
         except ftplib.error_perm:
-            session.close()
-            return self._without_tls()
+            if encryption != serveroptions.EXPLICIT_TLS:
+                session.close()
+                return self._without_tls()
+            try:
+                session.auth_ssl()  # as the reference program: the older word before giving up
+            except ftplib.error_perm as error:
+                session.close()
+                raise ConnectionFailed(_(NO_TLS_TEXT)) from error
+            except ssl.SSLCertVerificationError:
+                session.close()
+                return self._with_trusted_certificate(older_word=True)
         except ssl.SSLCertVerificationError:
             session.close()
             return self._with_trusted_certificate()
@@ -387,11 +539,16 @@ class FtpConnection(RemoteConnection):
         self._greeted = False
         try:
             session = self._open()
-            session.login(self.connection.user or "anonymous", self.password)
+            session.login(self.connection.user or "anonymous", self.password, self.options.account)  # ACCT where the server asks (FL-02)
             self.encrypted = isinstance(session, ftplib.FTP_TLS)
             if isinstance(session, ftplib.FTP_TLS):
                 session.prot_p()
-            session.set_pasv(True)
+            session.set_pasv(self.options.passive)
+            if self.options.utf8 == serveroptions.ON:
+                try:
+                    session.sendcmd(UTF8_COMMAND)  # FL-06: a server that does not know it keeps its names as they are
+                except ftplib.error_perm:
+                    pass
             session.voidcmd("TYPE I")
             self._binary = True
         except ftplib.error_perm as error:
@@ -410,10 +567,11 @@ class FtpConnection(RemoteConnection):
         self.log.note("logged in, " + ("encrypted with TLS" if self.encrypted else "not encrypted"))
 
     def _login_ended(self, error: BaseException) -> ConnectionFailed:
-        """A login that ended: a server that never greeted could not be reached; one that did is told as it is known (D-111, OR-23)."""
+        """A login that ended: a server that never greeted could not be reached; one that did is told as it is known (D-111, OR-23).
+        Either way a later try may get through (NotReached, FL-04)."""
         said = self._why_it_ended(error) if self._greeted else _(NOT_REACHED_TEXT)
         self.log.note(f"{said} ({type(error).__name__}: {error})")
-        return ConnectionFailed(said)
+        return NotReached(said)
 
     @staticmethod
     def _why_it_ended(error: BaseException) -> str:
@@ -448,6 +606,10 @@ class FtpConnection(RemoteConnection):
             site = ""
         offered = site.split()
         self._features = frozenset(features)
+        if self.options.mlsd == serveroptions.AUTO:
+            self._mlsd = "MLST" in features or not lines  # a server that tells nothing is tried with MLSD, as always; its refusal ends that
+        if not self._mlsd:
+            self._mlst = False  # MLST belongs to MLSD: off together (FL-02)
         self._site = tuple(sorted({word for word in offered if word.isalpha() and word != "HELP"} & SITE_COMMANDS))
         checksums = frozenset(self._hashes) | frozenset(self._checksum_commands)
         return Capabilities(resume="REST" in features, timestamps="MFMT" in features, rights="CHMOD" in offered, server_copy="CPFR" in offered and "CPTO" in offered, checksums=checksums)
@@ -510,6 +672,57 @@ class FtpConnection(RemoteConnection):
             self._lock.release()
 
     @override
+    def resolved(self, path: str) -> str | None:
+        """Where a folder or a link to one really is: CWD into it and PWD, then back where the session was; None where the server can't
+        say (FL-07: a walk that follows links never goes into a folder it is already in)."""
+        with self._lock:
+            try:
+                session = self._session()
+                before = session.pwd()
+                session.cwd(path)
+                found = session.pwd()
+                session.cwd(before)
+            except LOST_ERRORS as error:
+                raise ConnectionLost(_(LOST_TEXT)) from error
+            except FTP_ERRORS:
+                return None
+        return found or None
+
+    @override
+    def follows_folder_links(self) -> bool:
+        return self.connection.server.follow_folder_links
+
+    @override
+    def keep_alive(self) -> None:
+        """The keepalive of the connection (FL-03): off says nothing; a dummy command is NOOP, a listing reads the current folder again,
+        each only once the control connection has been quiet for the interval. A busy connection is alive."""
+        kind, seconds = serveroptions.keepalive_of(self.options, True)
+        session = self._ftp
+        if kind == serveroptions.KEEPALIVE_OFF or session is None or not isinstance(session, _LoggedFtp):
+            return
+        if time.monotonic() - session.last_said < seconds:
+            return
+        if kind == serveroptions.KEEPALIVE_COMMAND:
+            self.check()
+            return
+        if not self._lock.acquire(blocking=False):
+            return
+        try:
+            live = self._session()
+            folder = live.pwd()
+            self._binary = False
+            if self._mlsd:
+                list(live.mlsd(folder))
+            else:
+                live.retrlines(f"LIST {folder}", lambda _line: None)
+        except LOST_ERRORS as error:
+            raise ConnectionLost(_(LOST_TEXT)) from error
+        except FTP_ERRORS:
+            pass  # a refusal is an answer: the server is there
+        finally:
+            self._lock.release()
+
+    @override
     def home(self) -> str:
         with self._lock:
             try:
@@ -525,6 +738,8 @@ class FtpConnection(RemoteConnection):
 
     @override
     def list_folder_all(self, path: str) -> tuple[list[RemoteEntry], list[str]]:
+        if not self._mlsd:
+            return self._list_with_list(path)
         with self._lock:
             try:
                 session = self._session()
@@ -536,15 +751,122 @@ class FtpConnection(RemoteConnection):
                 raise ConnectionLost(_(LOST_TEXT)) from error
             except ftplib.error_perm as error:
                 text = str(error)
-                raise RemoteActionFailed(_(NO_LISTING_TEXT) if text.startswith("500") or text.startswith("502") else text) from error
+                unknown = text.startswith("500") or text.startswith("502")
+                if not (unknown and self.options.mlsd == serveroptions.AUTO):
+                    raise RemoteActionFailed(_(NO_LISTING_TEXT) if unknown else text) from error
+                found = None  # the server does not know MLSD after all: LIST from now on (FL-02)
             except LOST_ERRORS as error:
                 raise ConnectionLost(_(LOST_TEXT)) from error
             except FTP_ERRORS as error:
                 raise RemoteActionFailed(_("The server did not answer.")) from error
-        entries = [entry for name, facts in found if (entry := entry_from(name, facts)) is not None]
+        if found is None:
+            self._mlsd, self._mlst = False, False
+            return self._list_with_list(path)
+        shift = self._exact_difference()
+        entries = [self._shifted(entry, shift) for name, facts in found if (entry := entry_from(name, facts)) is not None]
         left_out = [name for name, facts in found if facts.get("type", "").lower() not in ("cdir", "pdir") and name not in (".", "..") and not safe_name(name)]
         log_listing(self.log, entries, left_out)
         return entries, left_out
+
+    def _exact_difference(self) -> float:
+        """What is added to a time that the server gives as UTC (MLSD, MLST, MDTM): nothing, unless the person set a difference (FL-05)."""
+        return 0.0 if self.options.time_automatic else self.options.time_minutes * 60.0
+
+    @staticmethod
+    def _shifted(entry: RemoteEntry, seconds: float) -> RemoteEntry:
+        if not seconds or entry.modified is None:
+            return entry
+        return replace(entry, modified=entry.modified + seconds)
+
+    def _list_lines(self, session: ftplib.FTP, path: str) -> list[str]:
+        """The lines of LIST, with -a where it is on, or tried once where it is auto: a server that takes -a for a name, and so gives an
+        empty folder or a refusal, is asked again without it, and -a stays off from then on (FL-02, as the reference program does)."""
+        lines: list[str] = []
+        if self._list_all != serveroptions.OFF:
+            try:
+                session.retrlines(f"LIST -a {path}", lines.append)
+            except ftplib.error_perm:
+                if self._list_all == serveroptions.ON:
+                    raise
+                lines = []
+            if self._list_all == serveroptions.AUTO:
+                if any(line.strip() and not ftplisting.TOTAL_LINE.fullmatch(line.strip()) for line in lines):
+                    self._list_all = serveroptions.ON
+                    return lines
+                plain: list[str] = []
+                session.retrlines(f"LIST {path}", plain.append)
+                if any(line.strip() and not ftplisting.TOTAL_LINE.fullmatch(line.strip()) for line in plain):
+                    self._list_all = serveroptions.OFF  # without -a there is something: the server took -a for a name
+                return plain  # both empty: an empty folder, which says nothing about -a, so the next folder decides
+            return lines
+        session.retrlines(f"LIST {path}", lines.append)
+        return lines
+
+    def _list_with_list(self, path: str) -> tuple[list[RemoteEntry], list[str]]:
+        """A folder read with LIST, for a server without MLSD or a connection that leaves it (FL-02). A line that can't be read is left
+        out and named, as a name that can't be shown is (OR-15). The times are the server's own clock: the time difference is added."""
+        with self._lock:
+            try:
+                session = self._session()
+                self._binary = False
+                lines = self._list_lines(session, path)
+                if self._list_difference is None:
+                    self._list_difference = self._found_difference(session, path, lines)  # None again: looked for in the next folder
+                entries, unread = ftplisting.read_listing(lines, time.time() - (self._list_difference or 0.0))  # the server's own clock
+                if self.options.resolve_links:
+                    entries = [self._resolved_link(session, path, entry) if entry.is_link else entry for entry in entries]
+            except ssl.SSLError as error:
+                self._drop()
+                raise ConnectionLost(_(LOST_TEXT)) from error
+            except ftplib.error_perm as error:
+                raise RemoteActionFailed(str(error)) from error
+            except LOST_ERRORS as error:
+                raise ConnectionLost(_(LOST_TEXT)) from error
+            except FTP_ERRORS as error:
+                raise RemoteActionFailed(_("The server did not answer.")) from error
+        difference = self._list_difference or 0.0
+        entries = [self._shifted(entry, difference) for entry in entries]
+        left_out = list(unread)
+        log_listing(self.log, entries, left_out)
+        return entries, left_out
+
+    def _found_difference(self, session: ftplib.FTP, path: str, lines: list[str]) -> float | None:
+        """The time difference of a server that lists with LIST, found once (FL-05, automatic): the time of day LIST gives a file, held
+        against the UTC MDTM gives the same file, rounded to a quarter of an hour. A server that can't tell MDTM has none to add (0);
+        a folder with no file to compare: None, so the next folder is looked at."""
+        for line in lines:
+            if not ftplisting.has_time_of_day(line):
+                continue
+            entry = ftplisting.entry_of_line(line, time.time())
+            if entry is None or entry.is_folder or entry.is_link or entry.modified is None:
+                continue
+            try:
+                reply = session.sendcmd(f"MDTM {joined(path, entry.name)}")
+            except ftplib.Error:
+                return 0.0  # the server can't tell: nothing is known, so nothing is added
+            moment = _time_of(reply[4:].strip()) if reply.startswith("213") else None
+            if moment is None:
+                return 0.0
+            seconds = round((moment - entry.modified) / TIME_STEP_SECONDS) * TIME_STEP_SECONDS
+            self.log.note(f"time difference of the server: {seconds / 3600:+.2f} hours")
+            return float(seconds)
+        return None
+
+    def _resolved_link(self, session: ftplib.FTP, folder: str, entry: RemoteEntry) -> RemoteEntry:
+        """Whether a link of a LIST reply leads to a folder: CWD into it answers that, and the folder before is taken up again (FL-07)."""
+        try:
+            before = session.pwd()
+        except ftplib.Error:
+            return entry
+        try:
+            session.cwd(joined(folder, entry.name))
+        except ftplib.Error:
+            return entry  # a file, or a link that leads nowhere (or a passing refusal): shown as it is
+        try:
+            session.cwd(before)
+        except ftplib.Error:
+            pass
+        return replace(entry, is_folder=True, size=0)
 
     def _do(self, *commands: tuple[str, str]) -> None:
         with self._lock:
@@ -656,7 +978,7 @@ class FtpConnection(RemoteConnection):
     @override
     def set_time(self, path: str, modified: float) -> None:
         try:
-            moment = time.strftime("%Y%m%d%H%M%S", time.gmtime(modified))
+            moment = time.strftime("%Y%m%d%H%M%S", time.gmtime(modified - self._exact_difference()))  # MFMT is UTC (FL-05)
         except (OverflowError, OSError, ValueError) as error:
             raise RemoteActionFailed(_(NO_TIME_TEXT)) from error  # a date from input that no clock can hold (OR-15)
         self._do(("voidcmd", f"MFMT {moment} {path}"))
@@ -708,7 +1030,7 @@ class FtpConnection(RemoteConnection):
         moment = _time_of(reply[4:].strip()) if reply.startswith("213") else None
         if not isinstance(size, int) or size < 0 or moment is None:
             return None
-        return RemoteEntry(path.rsplit("/", 1)[-1], False, size, moment)
+        return RemoteEntry(path.rsplit("/", 1)[-1], False, size, moment + self._exact_difference())
 
     def _details(self, path: str, fresh: bool) -> RemoteEntry | None:
         name = path.rsplit("/", 1)[-1]
@@ -750,7 +1072,8 @@ class FtpConnection(RemoteConnection):
             return None
         facts_text = lines[0].strip().partition(" ")[0]
         facts = {key.lower(): value for key, _equals, value in (fact.partition("=") for fact in facts_text.split(";") if fact)}
-        return entry_from(name, facts)
+        found = entry_from(name, facts)
+        return None if found is None else self._shifted(found, self._exact_difference())
 
     def _binary_mode(self) -> None:
         """Binary mode for SIZE, asked only when the session is not in it already. Called under the lock."""

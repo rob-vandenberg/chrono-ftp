@@ -4,6 +4,7 @@ import re
 import shlex
 import socket
 import struct
+import time
 import threading
 from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from dataclasses import dataclass, replace
@@ -20,19 +21,21 @@ from asyncssh.packet import SSHPacket, String, UInt32, UInt64
 from chrono_ftp.connections import proxy, sessionlog, sshlogin, trust
 from chrono_ftp.connections.passwordchange import PASSWD_COMMAND, AskedTooOften, PasswordAnswer, PasswordTalk, shown_answer
 from chrono_ftp.connections.base import HOST_KEY_KIND, JUMP_HOST_KIND, FIND_PRINTF, CHECKSUM_ALGORITHMS, NO_CHECKSUM_TEXT, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, size_from, HALF_COPY_LEFT_TEXT, NO_ATOMIC_TEXT, NO_COPY_TEXT, NO_HARD_LINKS_TEXT, NO_PASSWORD_TEXT, LOCAL_READ_TEXT, LOCAL_WRITE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, SHORT_TEXT, Capabilities, CommandResult, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_now, limit_pauses, safe_name
-from chrono_ftp.core import sshoptions
+from chrono_ftp.core import serveroptions, sshoptions
 from chrono_ftp.core.sshoptions import SshOptions
 from chrono_ftp.core.addresses import shortened
 from chrono_ftp.core.connection import Connection
 from chrono_ftp.core.hashes import CHECKSUM_HEX_LENGTHS
 from chrono_ftp.core.logrules import DEBUG, NORMAL
-from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LocalReadFailed, LocalWriteFailed, LoginRefused, NameTaken, PasswordExpired, RefusedForNow, RemoteActionFailed
+from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, ContinuationRefused, LocalActionFailed, LocalReadFailed, LocalWriteFailed, LoginRefused, NameTaken, NotReached, PasswordExpired, RefusedForNow, RemoteActionFailed
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ssh.py 0.0.65"
+__version__ = "ssh.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: The keepalive of the connection (off, keepalive messages or a dummy command, at its interval), links resolved or not, and the
+#          time difference the person set added to every time the server gives and taken off a time set there (FL-03, FL-05, FL-07)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.58: A server that answered and then ended the login is never told as one that could not be reached: its own reason, that it
@@ -418,6 +421,7 @@ class SshConnection(RemoteConnection):
         self._client: asyncssh.SSHClientConnection | None = None
         self._sftp: asyncssh.SFTPClient | None = None
         self._witness: _OurClient = _OurClient(new_password)
+        self._last_kept_alive: float = time.monotonic()  # when the dummy command of the keepalive last went (FL-03)
         self._witness.old_password = password or ""
         self._own_channel: bool = False  # an SFTP channel of its own for long requests (SftpChannel): a stop closes it
         self._logged_in: bool = False  # the login under way got through, so a failure after it is the file transfer's (D-111)
@@ -453,7 +457,7 @@ class SshConnection(RemoteConnection):
         """The login to the jump host, which carries the login to the server itself. Its own key is checked against the trusted files
         under its own name, and the server behind it under its own, so neither stands in for the other (FK-04)."""
         ssh = self.connection.ssh
-        options = sshlogin.jump_options(self.connection, self.jump_password, self._jump_key_setting(), CONNECT_SECONDS, KEEPALIVE_SECONDS, KEEPALIVE_TRIES)
+        options = sshlogin.jump_options(self.connection, self.jump_password, self._jump_key_setting(), CONNECT_SECONDS, self._keepalive_seconds(), KEEPALIVE_TRIES)
         if sshoptions.reaches_a_proxy(ssh):  # whatever leaves this computer goes through the proxy, and with a jump host that is the jump host
             options["sock"] = await proxy.connected_socket(ssh, ssh.jump_host, ssh.jump_port, self.proxy_password, sshlogin.wait_seconds(ssh, CONNECT_SECONDS))
         await self._close_the_jump()  # a second look at a key must not leave the first login to the jump host open (review round 2)
@@ -488,7 +492,7 @@ class SshConnection(RemoteConnection):
             return error
         except (OSError, asyncssh.Error, ValueError) as error:
             self.log.failed(f"the jump host's key could not be read ({error})")
-            return ConnectionFailed(_(NOT_REACHED_TEXT))
+            return NotReached(_(NOT_REACHED_TEXT))
 
     def _no_file_transfer(self, ssh: SshOptions) -> ConnectionFailed:
         """Why no file transfer started although the login went through. With a server command of the person's own that command is by
@@ -579,7 +583,7 @@ class SshConnection(RemoteConnection):
         self._check_the_files()
         self._check_the_bind_address()
         ssh = self.connection.ssh
-        options = sshlogin.asyncssh_options(self.connection, self.password, self._host_key_setting(), lambda: self._witness, CONNECT_SECONDS, KEEPALIVE_SECONDS, KEEPALIVE_TRIES)
+        options = sshlogin.asyncssh_options(self.connection, self.password, self._host_key_setting(), lambda: self._witness, CONNECT_SECONDS, self._keepalive_seconds(), KEEPALIVE_TRIES)
         if sshoptions.goes_through_a_jump_host(ssh):
             options["tunnel"] = await self._open_jump()
         elif sshoptions.reaches_a_proxy(ssh):
@@ -714,7 +718,7 @@ class SshConnection(RemoteConnection):
             if way.tunnel is not None:  # the jump host was opened for this one look
                 await self._close_the_jump()
         if key is None:
-            raise ConnectionFailed(_(NOT_REACHED_TEXT))
+            raise NotReached(_(NOT_REACHED_TEXT))
         if self._key_changed(key, host, port):
             raise ConnectionFailed(_(CHANGED_TEXT) if own else _(JUMP_CHANGED_TEXT))
         where = host if port == DEFAULT_SSH_PORT else f"[{host}]:{port}"
@@ -732,7 +736,7 @@ class SshConnection(RemoteConnection):
             return error
         except (OSError, asyncssh.Error, ValueError) as error:
             self.log.failed(f"the server's key could not be read ({error})")  # the detail belongs in the log, not in front of the person
-            return ConnectionFailed(_(NOT_REACHED_TEXT))
+            return NotReached(_(NOT_REACHED_TEXT))
 
     @override
     def connect(self) -> None:
@@ -774,7 +778,7 @@ class SshConnection(RemoteConnection):
             else:
                 said = _(NOT_REACHED_TEXT)
             self.log.failed(f"{said} ({type(error).__name__}: {error})")
-            raise ConnectionFailed(said) from error
+            raise (ConnectionFailed if self._logged_in else NotReached)(said) from error  # a later try may get through (FL-04)
         if self.log.wanted(NORMAL):
             try:
                 info = self.server_info()
@@ -859,6 +863,37 @@ class SshConnection(RemoteConnection):
         if client is None or client.is_closed():
             raise ConnectionLost(_(LOST_TEXT))
 
+    def _keepalive_seconds(self) -> float:
+        """The interval of SSH's own keepalive messages; 0, none, where the connection's keepalive is off or a dummy command (FL-03)."""
+        kind, seconds = serveroptions.keepalive_of(self.connection.server, False)
+        return float(seconds) if kind == serveroptions.KEEPALIVE_PACKET else 0.0
+
+    @override
+    def follows_folder_links(self) -> bool:
+        return self.connection.server.follow_folder_links
+
+    @override
+    def keep_alive(self) -> None:
+        """Keepalive messages go by themselves; a dummy command asks the server for the home folder once the interval passed (FL-03)."""
+        self.check()
+        kind, seconds = serveroptions.keepalive_of(self.connection.server, False)
+        if kind != serveroptions.KEEPALIVE_COMMAND or time.monotonic() - self._last_kept_alive < seconds:
+            return
+        self._last_kept_alive = time.monotonic()
+        try:
+            self._sftp_call(self._sftp_now().realpath("."), ".")
+        except ConnectionLost:
+            raise
+        except RemoteActionFailed:
+            pass  # an answer, so the server is there
+
+    def _shifted(self, modified: float | None) -> float | None:
+        """A time the server gives, with the time difference the person set (FL-05); SFTP gives UTC, so automatic adds nothing."""
+        options = self.connection.server
+        if modified is None or options.time_automatic:
+            return modified
+        return modified + options.time_minutes * 60.0
+
     def _client_now(self) -> asyncssh.SSHClientConnection:
         if self._client is None:
             raise RemoteActionFailed(_("The connection is closed."))
@@ -912,7 +947,7 @@ class SshConnection(RemoteConnection):
             is_link = kind == asyncssh.FILEXFER_TYPE_SYMLINK
             is_folder = kind == asyncssh.FILEXFER_TYPE_DIRECTORY
             target = ""
-            if is_link:
+            if is_link and self.connection.server.resolve_links:  # off: a link is shown as one, without asking where it leads (FL-07)
                 try:
                     attributes = self._sftp_call(self._sftp_now().stat(joined(path, name)), joined(path, name))  # what the link leads to: that is what a transfer reads
                     is_folder = attributes.type == asyncssh.FILEXFER_TYPE_DIRECTORY
@@ -929,7 +964,7 @@ class SshConnection(RemoteConnection):
             size = attributes.size if isinstance(attributes.size, int) and attributes.size >= 0 else 0
             owner = _text(attributes.owner) or ("" if attributes.uid is None else str(attributes.uid))
             group = _text(attributes.group) or ("" if attributes.gid is None else str(attributes.gid))
-            modified = None if attributes.mtime is None else float(attributes.mtime)
+            modified = self._shifted(None if attributes.mtime is None else float(attributes.mtime))
             entries.append(RemoteEntry(name, is_folder, size, modified, _modes(attributes.permissions), owner, group, is_link, target, size_known, special=_special(attributes)))
         log_listing(self.log, entries, left_out)
         return entries, left_out
@@ -1310,6 +1345,9 @@ class SshConnection(RemoteConnection):
     @override
     def set_time(self, path: str, modified: float) -> None:
         """A date SFTP can't carry is refused like any refusal of the server, so the file still arrives with the server's own date."""
+        options = self.connection.server
+        if not options.time_automatic:
+            modified -= options.time_minutes * 60.0  # the server's own clock (FL-05)
         if not math.isfinite(modified) or not 0 <= modified < HIGHEST_TIME:
             raise RemoteActionFailed(_(NO_TIME_TEXT))
         try:
@@ -1357,7 +1395,7 @@ class SshConnection(RemoteConnection):
                 return None
             raise
         size = attributes.size if isinstance(attributes.size, int) and attributes.size >= 0 else 0
-        modified = None if attributes.mtime is None else float(attributes.mtime)
+        modified = self._shifted(None if attributes.mtime is None else float(attributes.mtime))
         name = path.rsplit("/", 1)[-1]
         return RemoteEntry(name, attributes.type == asyncssh.FILEXFER_TYPE_DIRECTORY, size, modified, _modes(attributes.permissions), size_known=isinstance(attributes.size, int) and attributes.size >= 0, special=_special(attributes))
 

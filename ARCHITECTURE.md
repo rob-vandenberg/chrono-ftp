@@ -303,3 +303,13 @@ The whole program can be drawn larger or smaller, and every list can have more r
 3. `engine/updates.py`: how this copy was installed, the check, the skip, the download with its SHA-256 check, the install (PackageKit through `jeepney` on Linux, the setup on Windows once Chrono FTP has closed), the restart, and when the automatic check is due; what it keeps is `updates.json` in the settings folder.
 4. `ui/updatewindows.py`: `Updates`, made by the main window: the automatic check after the start and every hour (Settings > General, Check for updates), About and Check for update, and the dialog boxes Update available, Update downloaded and Restart.
 
+## FTP and server details (block FL, 1.0.72)
+
+1. `core/serveroptions.py`: the FTP and server options of a connection (`Connection.server`), each standard what Chrono FTP did before; `keepalive_of` gives the keepalive a protocol really uses (D-118).
+2. `config/connections.py`: the options kept with the connection, only what the person changed, each checked when read (OR-15); `remember_encryption` keeps the choice made when a server had no TLS.
+3. `connections/ftp.py`: None, Implicit or Explicit TLS and `NoTlsOffered` for a connection whose encryption is not chosen; passive or active mode with the passive address and the active ports; MLSD auto, on or off; ACCT; TLS reuse, versions and a client certificate; UTF-8 for names; the time difference; `keep_alive`.
+4. `connections/ftplisting.py`: the lines of a LIST reply, in the Unix and the DOS form (D-119).
+5. `connections/base.py`, `ssh.py`: `keep_alive` and `follows_folder_links`; SSH's keepalive, links resolved or not, and the time difference.
+6. `transfers/queue.py`: a connection lost during a transfer logs in again and the transfer goes on (`reconnecting`, Settings > Connections).
+7. `transfers/filebyfile.py`, `engine/sizes.py`: links to folders followed for a download and a folder size where the connection says so, never into a folder the walk is already in (D-119).
+8. `ui/serveroptionspages.py`: the pages FTP and Server of the connection window; `ui/windowtabs.py`: the question about a server without TLS, and an idle connection that logs in again by itself; `ui/settingsdialog.py`: the page Connections.

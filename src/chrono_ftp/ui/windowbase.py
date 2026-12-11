@@ -30,9 +30,11 @@ from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowbase.py 0.0.65"
+__version__ = "windowbase.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: An idle connection is asked for its keepalive every 5 seconds, and says something only when it is due (FL-03);
+#          reconnect_by_itself (FL-04)
 # v0.0.65: The connections window's own place in window.json is gone: windowkinds keeps every window's (D-114); texts looked up where they
 #          are shown (D-115)
 # v0.0.63: The preview of the look is gone: the settings window tries every setting out through the settings in use
@@ -78,7 +80,7 @@ START_WIDTH: int = 1280
 START_HEIGHT: int = 800
 EMPTY_TAB_BAR_LINES: int = 2  # the row of the tabs keeps this height in lines, with or without tabs
 HIGHEST_LIMIT: int = 1_000_000
-CHECK_MILLISECONDS: int = 30_000  # how often an idle connection is checked, so a dropped one goes grey (OR-3)
+CHECK_MILLISECONDS: int = 5_000  # how often an idle connection is asked for its keepalive, which says something only when it is due (FL-03, OR-3)
 SHELL_ACTIONS: tuple[str, ...] = ("search", "terminal")  # hidden on FTP, greyed on SFTP without a shell (D-027)
 LOCAL_MENU: tuple[str, ...] = ("upload", "local_edit", "local_rename", "local_delete", "local_new", "local_new_file", "local_link", "local_properties", "local_explore")
 REMOTE_MENU: tuple[str, ...] = ("download", "edit", "rename", "move", "duplicate", "copy_to", "delete", "new_folder", "new_file", "link", "properties")
@@ -371,6 +373,9 @@ class WindowBase(QMainWindow):
         raise NotImplementedError
 
     def reconnect(self) -> None:
+        raise NotImplementedError
+
+    def reconnect_by_itself(self, session: Session) -> None:
         raise NotImplementedError
 
     def workspaces_menu(self) -> QMenu:

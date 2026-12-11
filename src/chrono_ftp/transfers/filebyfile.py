@@ -4,6 +4,7 @@ first: then it asks the overwrite questions and notes what rsync is to send, so 
 import errno
 import math
 import os
+import posixpath
 import shutil
 import threading
 from collections.abc import Callable
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from chrono_ftp.config import parts
 from chrono_ftp.config.parts import AppendNote, PartRecord, download_key, download_source, upload_key, upload_source
+from chrono_ftp.core import serveroptions
 from chrono_ftp.connections.base import LOCAL_READ_TEXT, LOCAL_WRITE_TEXT, OLD_SUFFIX, Limit, LocalFile, RemoteConnection, RemoteEntry, Swapped, joined, own_name, parent_of, safe_name, shown_name
 from chrono_ftp.core import platforms
 from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, ContinuationRefused, RefusedForNow, LocalActionFailed, LocalReadFailed, LocalWriteFailed, NameTaken, RemoteActionFailed, TransferInterrupted
@@ -24,9 +26,11 @@ from chrono_ftp.transfers.options import NO_CUT, SIZE_UNKNOWN, TEXT_NO_APPEND, A
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "filebyfile.py 0.0.65"
+__version__ = "filebyfile.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: A download goes into a link to a folder where the connection follows such links, never into a folder it is already in
+#          (FL-07)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.56: A file is put on the disk the way this computer flushes one, which is not the same way on both (FW-11, FB-08)
@@ -177,6 +181,14 @@ def end_pause_notes(job: Job) -> None:
             parts.remember(key, replace(note, resume=resume))
     job.paused_parts.clear()
 
+
+
+def leads_above(folder: str, target: str) -> bool:
+    """Whether a link in folder that names target leads to folder itself or to a folder above it, as "." and ".." do: walking into it
+    would never end (FL-07). Read as text: a server path, with ".." taken as the text says."""
+    where = posixpath.normpath(target if target.startswith("/") else posixpath.join(folder, target))
+    here = posixpath.normpath(folder)
+    return here == where or here.startswith(where.rstrip("/") + "/")
 
 class SourceChanged(RemoteActionFailed):
     """The source changed while it was transferred: what arrived is thrown away, and trying again at once would meet the same change."""
@@ -1059,6 +1071,8 @@ class FileWay:
         never end."""
         if self.job.stop_asked.is_set():
             raise Stopped
+        if entry is not None and entry.is_folder and entry.is_link and self._may_follow(path, entry.link_target):
+            entry = replace(entry, is_link=False)  # the connection follows links to folders: walked as the folder it leads to (FL-07)
         if entry is not None and ((entry.is_folder and entry.is_link) or entry.special):
             return 0
         if entry is not None and not picked and not self._goes_there(parent_of(path), entry):
@@ -1072,6 +1086,33 @@ class FileWay:
         except RemoteActionFailed:
             return 0  # a folder that can't be read counts as nothing: fetching it fails that item alone, with its own text
         return sum(self._remote_size(joined(path, item.name), item) for item in inside)
+
+    def _may_follow(self, path: str, target: str = "") -> bool:
+        """Whether a link to a folder on the server is walked as that folder: only where the connection follows such links, and never
+        into a folder the walk is already in, which would never end (FL-07): by what the link itself names (target), and by where the
+        server says it leads. Where neither tells, a walk goes no deeper than DEEPEST_FOLLOWED."""
+        if self.job.upload or not self.connection.follows_folder_links():
+            return False
+        if path[len(self.job.remote_path):].count("/") > serveroptions.DEEPEST_FOLLOWED:
+            return False
+        if target and leads_above(parent_of(path), target):
+            return False
+        try:
+            real = self.connection.resolved(path)
+            if real is None or real == path:
+                return True  # the server can't say where it leads (or gives the path as typed): the depth guards the walk
+            folder = parent_of(path)
+            while True:  # every folder the walk is in, up to where the job started: two folders that link to each other loop as well
+                here = self.connection.resolved(folder)
+                if here is not None and (here == real or here.startswith(real.rstrip("/") + "/")):
+                    return False
+                if len(folder) <= len(self.job.remote_path) or folder == parent_of(folder):
+                    return True
+                folder = parent_of(folder)
+        except ConnectionLost:
+            raise
+        except RemoteActionFailed:
+            return False
 
     def _goes_there(self, folder: str, entry: RemoteEntry) -> bool:
         """Whether an item of the server goes (FD-01); folder: the server folder it is in. What can't be looked at goes, and then fails on
@@ -1099,6 +1140,8 @@ class FileWay:
         for item in inside:
             if self.job.stop_asked.is_set():
                 raise Stopped
+            if item.is_folder and item.is_link and self._may_follow(joined(path, item.name), item.link_target):
+                item = replace(item, is_link=False)  # FL-07
             if item.special or (item.is_folder and item.is_link):
                 continue
             size = item.size if item.size_known else None
@@ -1133,6 +1176,8 @@ class FileWay:
         """by_hand: this way fetches it, also beside rsync (an item whose name changes here, and all inside it)."""
         if self.job.stop_asked.is_set():
             raise Stopped
+        if entry is not None and entry.is_folder and entry.is_link and self._may_follow(remote, entry.link_target):
+            entry = replace(entry, is_link=False)  # the connection follows links to folders: fetched as the folder it leads to (FL-07)
         if entry is not None and entry.is_folder and entry.is_link:
             if "/" not in relative:
                 raise RemoteActionFailed(_(LINK_TO_FOLDER_DOWN_TEXT).format(name=readable(entry.name)))  # picked on its own: never a silent Done

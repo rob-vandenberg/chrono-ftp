@@ -36,6 +36,7 @@ from chrono_ftp.core import colours, credentials, sshsettings
 from chrono_ftp.core.addresses import Address, address_text, free_name, read_address
 from chrono_ftp.core.connection import DEFAULT_PORTS, FOLDER_SEPARATOR, FTP, HIGHEST_PORT, LONGEST_NOTE, LOWEST_PORT, SFTP, Connection, folder_of, moved_into, own_name, tidy_name
 from chrono_ftp.core.errors import CredentialError
+from chrono_ftp.core import serveroptions
 from chrono_ftp.core.sshoptions import STANDARD
 from chrono_ftp.engine.browsing import local_start_folder
 from chrono_ftp.ui.addressdialog import OpenAddressDialog, show_address
@@ -44,14 +45,17 @@ from chrono_ftp.ui.menus import as_drop_down, open_menu
 from chrono_ftp.ui.passwordeye import PasswordEye
 from chrono_ftp.ui.plaintext import box_text, plain_label, told
 from chrono_ftp.ui.sshimportdialog import SshImportDialog
+from chrono_ftp.ui.serveroptionspages import ServerOptionsPages
 from chrono_ftp.ui.sshoptionspages import SshOptionsPages, scrolled_page
 from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import at_scale, scaled_size, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "connectionlist.py 0.0.65"
+__version__ = "connectionlist.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: The pages FTP and Server beside the SSH pages; Implicit TLS takes port 990 where FTP's usual port stood, and back;
+#          connection_changed: a choice kept from the window that asks about a server without TLS is followed (FL, D-118)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.62: The Connection tab is in a scroll area as the tabs beside it: the same background, and the window fits a small screen at a large
 #          UI scaling
@@ -331,6 +335,7 @@ class ConnectionList(QDialog):
         self.pages = QTabWidget()
         self.pages.addTab(scrolled_page(own_page), _(CONNECTION_PAGE))  # as the tabs beside it: the same background, and it scrolls on a small screen
         self.ssh_pages = SshOptionsPages(self.pages, self._options_changed, self._ask_for_a_file)
+        self.server_pages = ServerOptionsPages(self.pages, self._options_changed, self._ask_for_a_file, self._encryption_chosen)  # FL
         right = QVBoxLayout()
         when_scaled(self, lambda: right.setContentsMargins(self.style().pixelMetric(QStyle.PixelMetric.PM_LayoutLeftMargin), 0, 0, 0))  # room from the splitter; no top or bottom, as the list side: both start and end at one height
         self.several = plain_label()  # how many are selected, while the fields of one can't be shown (D-110)
@@ -415,6 +420,21 @@ class ConnectionList(QDialog):
         if self.name.text().strip() == name:
             self.ssh_pages.pin_shown(line)  # that one field, so edits and typed passwords standing in this window are not thrown away
 
+    def connection_changed(self, kept: Connection) -> None:
+        """The encryption of a connection was chosen in the window that asks about a server without TLS, and kept: the list and the
+        fields follow, so a Save here cannot put the old choice back (FL-01)."""
+        self.connections = [replace(other, port=kept.port, server=replace(other.server, encryption=kept.server.encryption)) if other.name == kept.name else other for other in self.connections]
+        if self.name.text().strip() == kept.name:
+            self.port.setValue(kept.port)
+            self.server_pages.encryption_shown(kept.server.encryption)
+
+    def _encryption_chosen(self, encryption: str) -> None:
+        """Implicit TLS has its own port: FTP's usual one becomes 990, and back, as a change of protocol changes the port (FL-01)."""
+        if encryption == serveroptions.IMPLICIT_TLS and self.port.value() == DEFAULT_PORTS[FTP]:
+            self.port.setValue(serveroptions.IMPLICIT_PORT)
+        elif encryption != serveroptions.IMPLICIT_TLS and self.port.value() == serveroptions.IMPLICIT_PORT:
+            self.port.setValue(DEFAULT_PORTS[FTP])
+
     def _fill_list(self) -> None:
         """The tree afresh: every connection in the folder its name names, the folders that stood open open again (FJ-01, FJ-03)."""
         self.tree.fill(self.connections, self.open_folders, colour_block)
@@ -481,6 +501,7 @@ class ConnectionList(QDialog):
         self._set_colour(connection.colour)
         self.ssh_pages.show_options(connection.ssh, *self._stored_extras(connection.name))
         self.ssh_pages.set_usable(connection.protocol == SFTP)
+        self.server_pages.show_options(connection.server, connection.protocol == FTP)
         self._update_buttons()
 
     def _stored_extras(self, name: str) -> tuple[bool, bool]:
@@ -503,9 +524,11 @@ class ConnectionList(QDialog):
 
     def _protocol_changed(self) -> None:
         protocol = str(self.protocol.currentData())
-        if self.port.value() in DEFAULT_PORTS.values():
-            self.port.setValue(DEFAULT_PORTS[protocol])
+        if self.port.value() in (*DEFAULT_PORTS.values(), serveroptions.IMPLICIT_PORT):  # a usual port follows the protocol, 990 included
+            implicit = protocol == FTP and self.server_pages.chosen().encryption == serveroptions.IMPLICIT_TLS
+            self.port.setValue(serveroptions.IMPLICIT_PORT if implicit else DEFAULT_PORTS[protocol])
         self.ssh_pages.set_usable(protocol == SFTP)  # what an FTP connection can't use is greyed with its reason (OR-7, OR-20)
+        self.server_pages.set_usable(protocol == FTP)
 
     def _set_colour(self, colour: str) -> None:
         """Empty: no colour. The button then shows the first colour, so ticking the box offers one straight away."""
@@ -592,6 +615,7 @@ class ConnectionList(QDialog):
             # the SSH options are settings of that connection as much as its host and user are (FJ-06); its passwords are not copied
             self.ssh_pages.show_options(start.ssh)
             self.ssh_pages.set_usable(start.protocol == SFTP)
+            self.server_pages.show_options(start.server, start.protocol == FTP)
         self._update_buttons()
 
     def _empty_fields(self) -> None:
@@ -606,6 +630,7 @@ class ConnectionList(QDialog):
         self._set_colour("")
         self.ssh_pages.show_options(STANDARD)  # a new connection starts with no SSH options of its own, as every other field is empty
         self.ssh_pages.set_usable(True)
+        self.server_pages.show_options(serveroptions.STANDARD, False)
 
     def _browse(self) -> None:
         path, _filter = QFileDialog.getOpenFileName(self, _("Key file"))
@@ -638,6 +663,7 @@ class ConnectionList(QDialog):
             remember_folders=self.remember_folders.isChecked(),
             note=self.note.toPlainText()[:LONGEST_NOTE],  # a note longer than a person writes is kept to its length (FJ-05)
             ssh=self.ssh_pages.chosen(),
+            server=self.server_pages.chosen(),
         )
 
     def _keep(self, edited: Connection | None, connection: Connection, password: str = "", extras: tuple[str, str] | None = None) -> bool:

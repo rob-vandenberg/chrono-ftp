@@ -26,9 +26,10 @@ from chrono_ftp.ui.windowbase import SETTINGS_NOT_KEPT_TEXT, WindowBase
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowsizes.py 0.0.65"
+__version__ = "windowsizes.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: The folders chosen on the server include links to folders where the connection follows them (FL-07)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.42: Initial: block FE: Shift+Space counts the selected folders of the side with the focus into the Size column, in the background
@@ -112,7 +113,9 @@ class SizesPart(WindowBase):
 
     def _folders_chosen(self, side_name: str) -> list[RemoteEntry]:
         side = self.local_side if side_name == LOCAL else self.remote_side
-        return [entry for entry in side.file_list.acting_entries() if sizes.walked(entry)]
+        session = self.current()
+        follow_links = side_name == REMOTE and session is not None and session.remote is not None and session.remote.follows_folder_links()  # FL-07
+        return [entry for entry in side.file_list.acting_entries() if sizes.walked(entry, follow_links)]
 
     def _size_reason(self, side_name: str) -> str:
         """Why the folder sizes of this side can't be counted now; empty when they can (OR-20)."""

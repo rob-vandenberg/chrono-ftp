@@ -31,9 +31,10 @@ from pyftpdlib.handlers import DTPHandler, FTPHandler, TLS_FTPHandler
 from pyftpdlib.servers import FTPServer
 
 # --- Version ------------------------------------------------------------
-__version__ = "fakeservers.py 0.0.57"
+__version__ = "fakeservers.py 0.0.58"
 
 # --- Version history ----------------------------------------------------
+# v0.0.58: takes_list_all: LIST -a with a folder, as a Unix server takes it (FL-02)
 # v0.0.57: The SFTP server flushes a file as the POSIX server it stands in for does, and finds the file check-file asks about, also
 #          on Windows, and tells the room on its disk (FW-11)
 # v0.0.54: The fake shell says so instead of taking the server down where this computer has no POSIX shell; the test certificate is made without a tool of the computer (FW-07)
@@ -480,7 +481,7 @@ NOT_AS_ROOT: pytest.MarkDecorator = pytest.mark.skipif(AS_ROOT, reason="as root 
 
 
 @contextmanager
-def ftp_server(root: Path, trusted: bool = True, certificate: Path | None = None, rights: str = "elradfmwMT", refuses_listing_options: bool = False, without: tuple[str, ...] = (), size_reply: str = "", drops_at_feat: bool = False, refuses_restart: bool = False, drops_data_after: int = 0, write_only: tuple[str, ...] = (), refuses_store: tuple[tuple[str, str], ...] = (), sizes_anywhere: bool = False, links_as_links: bool = False, full_modes: bool = False, noop_heard: Callable[[], None] | None = None, drops_at_noop: bool = False, command_heard: Callable[[str], None] | None = None, most_logins: int = 0, early_end_reply: str = "", copies: bool | str = False, hashes: str = "", checksum_commands: tuple[str, ...] = (), hash_reply: str = "", hash_seconds: float = 0.0, hash_heard: Callable[[str], None] | None = None) -> Generator[int]:
+def ftp_server(root: Path, trusted: bool = True, certificate: Path | None = None, rights: str = "elradfmwMT", refuses_listing_options: bool = False, without: tuple[str, ...] = (), size_reply: str = "", drops_at_feat: bool = False, refuses_restart: bool = False, drops_data_after: int = 0, write_only: tuple[str, ...] = (), refuses_store: tuple[tuple[str, str], ...] = (), sizes_anywhere: bool = False, links_as_links: bool = False, full_modes: bool = False, noop_heard: Callable[[], None] | None = None, drops_at_noop: bool = False, command_heard: Callable[[str], None] | None = None, most_logins: int = 0, early_end_reply: str = "", copies: bool | str = False, hashes: str = "", checksum_commands: tuple[str, ...] = (), hash_reply: str = "", hash_seconds: float = 0.0, hash_heard: Callable[[str], None] | None = None, takes_list_all: bool = False) -> Generator[int]:
     """Real FTP on a free local port; with a certificate it offers TLS. trusted: the person already said yes to plain FTP on this port.
     without: commands this server does not know, so it does not offer them in FEAT or SITE HELP either. size_reply: what it answers to
     SIZE instead of the size. drops_at_feat: the line drops when the client asks what the server can do. refuses_restart: it offers
@@ -495,7 +496,7 @@ def ftp_server(root: Path, trusted: bool = True, certificate: Path | None = None
     copies a file itself with SITE CPFR and CPTO, and says so in SITE HELP; "halfway": each copy stops after its first byte, as on a full
     disk, and leaves that much behind. hashes: the HASH line of FEAT ("SHA-256*;SHA-1;MD5"), with OPTS HASH and HASH answered as the
     draft says; checksum_commands: older commands it offers in FEAT and answers ("XSHA256", "XMD5"); hash_reply: what it answers to
-    every one of them instead of the checksum; hash_seconds: each answer comes this much later, as for a large file, while the
+    every one of them instead of the checksum; takes_list_all: LIST -a folder lists the folder, as a Unix server does; hash_seconds: each answer comes this much later, as for a large file, while the
     server goes on serving its other connections; hash_heard: called with the path of every checksum command as it came."""
     authorizer = DummyAuthorizer()
     authorizer.add_user(USER, PASSWORD, str(root), perm=rights)
@@ -593,6 +594,8 @@ def ftp_server(root: Path, trusted: bool = True, certificate: Path | None = None
         def pre_process_command(self, line: str, cmd: str, arg: str) -> None:
             if command_heard is not None:
                 command_heard(cmd)
+            if takes_list_all and cmd == "LIST" and arg.startswith("-a "):
+                arg = arg[3:]  # as a Unix server does: -a is an option, the rest the folder
             super().pre_process_command(line, cmd, arg)
 
         @override

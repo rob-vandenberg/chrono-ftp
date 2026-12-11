@@ -16,14 +16,15 @@ from chrono_ftp.connections.base import RemoteConnection, UnknownServer
 from chrono_ftp.connections.ftp import FtpConnection, _TlsFtp, entry_from
 from chrono_ftp.connections.ssh import SshConnection, sendable
 from chrono_ftp.core.connection import FTP, Connection
-from chrono_ftp.core.errors import ConnectionFailed, RemoteActionFailed
+from chrono_ftp.core.errors import ConnectionFailed, NoTlsOffered, RemoteActionFailed
 from tests.conftest import REAL_DATA, REAL_FOLDERS_BEFORE, REAL_HOME, REAL_SETTINGS, REAL_STATE, _snapshot
 from tests.fakeservers import PASSWORD, USER, SshServer, end_the_servers, ftp_server, self_signed_certificate, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_connections.py 0.0.54"
+__version__ = "test_connections.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: A server without TLS, for a connection whose encryption is not chosen yet, raises NoTlsOffered (FL-01)
 # v0.0.54: A test whose server must run commands or show file rights skips where this computer cannot (FW-07)
 # v0.0.47: A server trusted from a terminal is not asked about again, and its known_hosts file is only read (FJ-10)
 # v0.0.38: The run's guard also watches the real state folder, where the session logs go (FP-02)
@@ -265,9 +266,10 @@ def ftp_settings(port: int) -> Connection:
 
 
 def test_plain_ftp_asks_first_and_sends_no_password_before_that(tmp_path: Path) -> None:
+    """A server without TLS, for a connection whose encryption is not chosen yet: the person is asked to choose it (FL-01)."""
     with ftp_server(tmp_path, trusted=False) as port:
         connection = FtpConnection(ftp_settings(port), PASSWORD)
-        with pytest.raises(UnknownServer, match="readable"):
+        with pytest.raises(NoTlsOffered):
             connection.connect()
 
 

@@ -8,9 +8,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import override
 
-from PySide6.QtCore import QByteArray, QPoint
+from PySide6.QtCore import QByteArray, QPoint, QTimer
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QDialog, QInputDialog, QLineEdit, QMenu, QMessageBox
+from PySide6.QtWidgets import QAbstractButton, QDialog, QInputDialog, QLineEdit, QMenu, QMessageBox
 
 from chrono_ftp.config import bookmarks as saved_places
 from chrono_ftp.config import connections as saved_connections
@@ -19,10 +19,10 @@ from chrono_ftp.config import workspaces as saved_workspaces
 from chrono_ftp.connections import trust
 from chrono_ftp.connections.base import HOST_KEY_KIND, HOST_KEY_KINDS, JUMP_HOST_KIND, RemoteConnection, UnknownServer, shown_name
 from chrono_ftp.connections.factory import remote_connection
-from chrono_ftp.core import credentials
+from chrono_ftp.core import credentials, serveroptions
 from chrono_ftp.core.addresses import free_name
 from chrono_ftp.core.connection import DEFAULT_PORTS, FTP, LONGEST_TAB_NAME, SFTP, Connection, own_name
-from chrono_ftp.core.errors import ConnectionLost, CredentialError, LoginRefused, PasswordExpired, RemoteActionFailed
+from chrono_ftp.core.errors import ConnectionLost, CredentialError, LoginRefused, NoMoreLogins, NoTlsOffered, NotReached, PasswordExpired, RemoteActionFailed
 from chrono_ftp.engine.browsing import local_start_folder
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.transfers.queue import LINE, State
@@ -38,9 +38,11 @@ from chrono_ftp.ui.plaintext import asked, box_text, told
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtabs.py 0.0.65"
+__version__ = "windowtabs.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: An FTP server without TLS, for a connection whose encryption is not chosen yet, asks the person to choose it once: None,
+#          Implicit TLS or Explicit TLS; the choice is kept with the connection and the login goes on with it (FL-01, D-118)
 # v0.0.65: The connections window gets its size and place as every window does (D-114); texts looked up where they are shown (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: A local starting folder that is gone falls back to the program's one home folder, in this computer's spelling
@@ -144,6 +146,11 @@ NOT_REMEMBERED_AT_ALL: str = N_("Chrono FTP could not write this server down ({r
 PIN_NOT_THIS_KEY: str = N_("A connection keeps the host key of its own server only, and this is not one. Trust it just this once, or remember it.")
 PIN_NOT_FOR_AN_ADDRESS: str = N_("This tab was opened from an address, so it is in no list and nothing of it can be kept. Trust the key just this once instead, or make a connection for this server.")
 PIN_NOT_IN_THE_LIST: str = N_("This connection is no longer in the list, so a key can't be kept with it. Trust the key just this once instead.")
+NO_TLS_QUESTION: str = N_("This server offers no encrypted connection (TLS). How should Chrono FTP connect to it?")
+NONE_CHOICE: str = N_("None (not encrypted)")
+IMPLICIT_CHOICE: str = N_("Implicit TLS (port 990)")
+EXPLICIT_CHOICE: str = N_("Explicit TLS")
+ENCRYPTION_NOT_KEPT: str = N_("Chrono FTP could not keep this choice with the connection ({reason}), so it is used for this tab only.")
 PIN_NOT_KEPT: str = N_("Chrono FTP could not keep this key with the connection ({reason}), so nothing was changed. Trust the key just this once instead.")
 EXPIRED_HELP: str = N_("This server will not let you in until the password is changed. Type a new one; the server takes it at the login itself, and Chrono FTP keeps it in your password store.")
 
@@ -460,6 +467,30 @@ class TabsPart(WindowBase):
         if session in self.sessions:
             self.close_tab(self.sessions.index(session))
 
+    @override
+    def reconnect_by_itself(self, session: Session) -> None:
+        """A connection found lost while idle logs in again by itself after the seconds Settings names, and again after every plain
+        failure, until the time limit passes; a login that needs the person (a question, a refused password) is shown as any login's
+        is, and the trying ends there. A connection without a user name, or one the person disconnected, is left alone (FL-04)."""
+        seconds = self.settings.reconnect_idle_seconds
+        if seconds <= 0 or session not in self.sessions or not session.connection.user:
+            session.lost_at, session.by_itself = None, False
+            return
+        if session.lost_at is None:
+            session.lost_at = time.monotonic()
+        limit = self.settings.reconnect_limit_seconds
+        if limit and time.monotonic() - session.lost_at >= limit:
+            session.lost_at, session.by_itself = None, False
+            return
+        lost_at = session.lost_at
+        QTimer.singleShot(seconds * 1000, self, lambda: self._try_again(session, lost_at))
+
+    def _try_again(self, session: Session, lost_at: float) -> None:
+        if session not in self.sessions or session.alive or session.connecting or session.lost_at != lost_at:
+            return  # closed, connected, connecting, or the person took over meanwhile
+        session.by_itself = True
+        self._connect(session)
+
     def reconnect_tab(self, session: Session) -> None:
         if session in self.sessions and not session.alive and not session.connecting:
             self.tab_bar.setCurrentIndex(self.sessions.index(session))
@@ -734,6 +765,7 @@ class TabsPart(WindowBase):
 
     def _connected(self, session: Session, remote: RemoteConnection, folder: str) -> None:
         session.connecting = False
+        session.lost_at, session.by_itself = None, False
         if session not in self.sessions:  # the tab was closed in the meantime
             threading.Thread(target=remote.close, daemon=True).start()
             return
@@ -765,8 +797,22 @@ class TabsPart(WindowBase):
     def _not_connected(self, session: Session, error: Exception) -> None:
         if session not in self.sessions:
             return
+        quietly = session.by_itself
+        session.by_itself = False
+        if quietly and isinstance(error, (NotReached, NoMoreLogins)):  # only what a later try may get through is tried again quietly
+            self.status.showMessage(f"{session.connection.name}: {error}")
+            self.reconnect_by_itself(session)  # not there yet: tried again quietly (FL-04)
+            self.update_actions()
+            return
+        session.lost_at = None  # the person answers from here on
         if isinstance(error, UnknownServer):
             self._ask_about_the_server(session, error)
+            return
+        if isinstance(error, NoTlsOffered):
+            if self._choose_encryption(session):
+                self._connect(session)
+            else:
+                self.update_actions()  # Reconnect is there again
             return
         if isinstance(error, PasswordExpired):
             if self._ask_for_a_new_password(session):
@@ -866,6 +912,34 @@ class TabsPart(WindowBase):
         session.connection = replace(session.connection, ssh=replace(session.connection.ssh, pinned_host_key=line))
         if self.connection_list is not None:
             self.connection_list.key_pinned(pinned.name, line)  # the window that may be open follows, pages and all (review round 14)
+        return True
+
+    def _choose_encryption(self, session: Session) -> bool:
+        """The server has no TLS and this connection's encryption was never chosen: the person chooses it, once, from what the reference
+        program offers (FL-01, D-118). It is kept with the connection; Implicit TLS takes its own port where the connection had FTP's
+        usual one. False where the person chose nothing, which leaves the connection as it was."""
+        box = QMessageBox(QMessageBox.Icon.Question, _(WINDOW_TITLE), box_text(f"{session.connection.name}: {_(NO_TLS_QUESTION)}"), QMessageBox.StandardButton.Cancel, self)
+        choices: dict[QAbstractButton, str] = {
+            box.addButton(_(NONE_CHOICE), QMessageBox.ButtonRole.AcceptRole): serveroptions.NO_TLS,
+            box.addButton(_(IMPLICIT_CHOICE), QMessageBox.ButtonRole.AcceptRole): serveroptions.IMPLICIT_TLS,
+            box.addButton(_(EXPLICIT_CHOICE), QMessageBox.ButtonRole.AcceptRole): serveroptions.EXPLICIT_TLS,
+        }
+        box.exec()
+        encryption = choices.get(box.clickedButton())
+        if encryption is None:
+            return False
+        port = session.connection.port
+        if encryption == serveroptions.IMPLICIT_TLS and port == DEFAULT_PORTS[FTP]:
+            port = serveroptions.IMPLICIT_PORT
+        session.connection = replace(session.connection, port=port, server=replace(session.connection.server, encryption=encryption))
+        if may_keep(session):
+            try:
+                kept = saved_connections.remember_encryption(session.connection.name, encryption, port)
+            except OSError as error:
+                told(self, _(WINDOW_TITLE), _(ENCRYPTION_NOT_KEPT).format(reason=error.strerror or str(error)))
+                kept = None
+            if kept is not None and self.connection_list is not None:
+                self.connection_list.connection_changed(kept)  # the window that may be open follows
         return True
 
     def _ask_for_a_new_password(self, session: Session) -> bool:

@@ -17,9 +17,11 @@ from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, P
 from chrono_ftp.core.transferoptions import NAME_CASES, RESUME_MODES, TRANSFER_MODES, TransferOptions, rights_valid
 
 # --- Version ------------------------------------------------------------
-__version__ = "settings.py 1.0.67"
+__version__ = "settings.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: How a lost connection is logged in again: during a transfer, when idle, and for how long; the reference program's standards
+#          (FL-04)
 # v1.0.67: Check for updates: daily, weekly, monthly or never, daily at first (D-117)
 # v0.0.61: The UI scaling, 50 % to 200 % in steps of 5 %, and the row height of every list, Compact, Normal or Roomy, checked on load (D-113)
 # v0.0.60: The language the program is shown in, checked on load: an unknown code gives US English (D-112)
@@ -105,6 +107,12 @@ NEVER: str = "never"
 UPDATE_CHECKS: tuple[str, ...] = (DAILY, WEEKLY, MONTHLY, NEVER)
 MOST_MASKS_KEPT: int = 20  # the masks typed last, offered again in every mask field (FD-05, FD-06)
 
+RECONNECT_TRANSFER_SECONDS: int = 5  # the reference program's standards (FL-04)
+RECONNECT_IDLE_SECONDS: int = 9
+RECONNECT_LIMIT_SECONDS: int = 0  # 0: it never stops trying
+MOST_RECONNECT_SECONDS: int = 3600
+MOST_RECONNECT_LIMIT_SECONDS: int = 86_400
+
 
 @dataclass(frozen=True)
 class ToolbarChoices:
@@ -158,6 +166,9 @@ class Settings:
     ui_scale: int = STANDARD_SCALE  # how large the whole program is drawn, in percent (D-113)
     row_height: str = COMPACT  # the room of each row in every list and tree (D-113)
     update_check: str = DAILY  # how often Chrono FTP looks on GitHub for a newer version by itself (D-117)
+    reconnect_transfer_seconds: int = RECONNECT_TRANSFER_SECONDS  # a connection lost during a transfer logs in again after this; 0: never (FL-04)
+    reconnect_idle_seconds: int = RECONNECT_IDLE_SECONDS  # a connection lost while idle logs in again after this; 0: never
+    reconnect_limit_seconds: int = RECONNECT_LIMIT_SECONDS  # how long it keeps trying; 0: without end
 
 
 def remember_mask(history: tuple[str, ...], mask: str) -> tuple[str, ...]:
@@ -205,6 +216,14 @@ def _scan_counts(data: object) -> tuple[tuple[str, int], ...]:
         if len(pair) == 2 and isinstance(pair[0], str) and 0 < len(pair[0]) <= LONGEST_PAIR and isinstance(pair[1], int) and not isinstance(pair[1], bool) and 0 <= pair[1] <= MOST_FILES_COUNTED:
             found.append((pair[0], pair[1]))
     return tuple(found)
+
+
+def reconnect_valid(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= MOST_RECONNECT_SECONDS
+
+
+def reconnect_limit_valid(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= MOST_RECONNECT_LIMIT_SECONDS
 
 
 def keep_done_valid(value: object) -> bool:
@@ -439,6 +458,9 @@ def load() -> Settings:
         ui_scale=number("ui_scale", scale_valid, STANDARD_SCALE),
         row_height=choice("row_height", ROW_HEIGHTS, COMPACT),
         update_check=choice("update_check", UPDATE_CHECKS, DAILY),
+        reconnect_transfer_seconds=number("reconnect_transfer_seconds", reconnect_valid, RECONNECT_TRANSFER_SECONDS),
+        reconnect_idle_seconds=number("reconnect_idle_seconds", reconnect_valid, RECONNECT_IDLE_SECONDS),
+        reconnect_limit_seconds=number("reconnect_limit_seconds", reconnect_limit_valid, RECONNECT_LIMIT_SECONDS),
     )
 
 

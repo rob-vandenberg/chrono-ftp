@@ -11,9 +11,9 @@ from pathlib import Path
 
 from chrono_ftp.config import parts
 from chrono_ftp.connections.base import LOCAL_READ_TEXT, LOCAL_WRITE_TEXT, OLD_SUFFIX, RemoteConnection, RemoteEntry, joined, parent_of
-from chrono_ftp.core.connection import Connection
+from chrono_ftp.core.connection import FTP, Connection
 from chrono_ftp.core.transferoptions import RESUME_OFF, TransferOptions
-from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, LoginRefused, NoMoreLogins, RemoteActionFailed
+from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionLost, LoginRefused, NoMoreLogins, NotReached, RemoteActionFailed, TransferInterrupted
 from chrono_ftp.transfers.filebyfile import FileWay, Shown, end_pause_notes, readable, undo_broken_appends
 from chrono_ftp.transfers.job import PART_SUFFIX, Job, Meter, State, Stopped
 from chrono_ftp.transfers.options import BATCH_CHOICES, Action, Answer, Choice, Conflict, resumable
@@ -24,9 +24,11 @@ from chrono_ftp.transfers.schedule import AT_ONCE, FEWEST_AT_ONCE, HELD_NEXT, HE
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "queue.py 0.0.66"
+__version__ = "queue.py 1.0.72"
 
 # --- Version history ----------------------------------------------------
+# v1.0.72: A connection lost during a transfer is logged in again after the seconds Settings names, as often as needed within its time
+#          limit, and the transfer goes on from what arrived (FL-04)
 # v0.0.66: A list of notes is typed as plain texts, as _ now gives a Text (D-115)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -89,6 +91,7 @@ LINE: tuple[State, ...] = (State.WAITING, State.PAUSED)  # the jobs that are sti
 ENDED: tuple[State, ...] = (State.DONE, State.FAILED, State.STOPPED)
 KINDS_MARK: str = "//"  # between the folders and the rest in find's answer: no path find writes can be this
 KEEPALIVE_SECONDS: float = 20.0  # while a question waits: under the idle limit of the servers that have the shortest
+RECONNECTING_TEXT: str = N_("The connection was lost. Connecting again…")
 CHANGED_ASIDE_TEXT: str = N_("{name} changed on the server just before it was replaced, so that version was kept as {kept}, next to the new one.")
 DATES_TEXT: str = N_("The server kept its own date for {count} of these items.")
 NOTES: dict[str, Plural] = {  # what a transfer that went well has to tell, for one and for more (OR-23)
@@ -423,6 +426,8 @@ class TransferQueue:
         self.start_by_themselves: bool = True  # off: an added job is paused until the person starts it
         self.keep_done_seconds: float = KEEP_DONE_SECONDS  # a job that was done leaves the list this long after
         self.pause_on_error: bool = False  # on: a failed job pauses every job still waiting, instead of going on with the next
+        self.reconnect_seconds: float = 0.0  # a connection lost during a transfer is logged in again after this long; 0: never (FL-04)
+        self.reconnect_limit_seconds: float = 0.0  # it stops trying this long after it was lost; 0: it never stops trying
         self.at_once: int = FEWEST_AT_ONCE  # how many jobs run at the same time; the window sets the one of Settings
         self._jobs: list[Job] = []
         self._lock: threading.RLock = threading.RLock()  # the list and the states the person changes
@@ -648,6 +653,12 @@ class TransferQueue:
         for job in self.jobs:
             if job.state in ENDED and not job.delete_asked:
                 self.delete(job)
+
+    def reconnecting(self, after_seconds: float, limit_seconds: float) -> None:
+        """How a connection lost during a transfer is logged in again (FL-04): after_seconds 0 never; limit_seconds 0 without end."""
+        with self._lock:
+            self.reconnect_seconds = max(0.0, after_seconds)
+            self.reconnect_limit_seconds = max(0.0, limit_seconds)
 
     def settings(self, start_by_themselves: bool, keep_done_seconds: float, pause_on_error: bool, at_once: int | None = None) -> None:
         """at_once: how many jobs run at the same time (None: as it is). Fewer lets the running ones end, it never stops one; more starts
@@ -931,7 +942,7 @@ class TransferQueue:
             if isinstance(job.side, SideJob):
                 self._side_work(job, job.side)  # a delete, a move, a date set or a copy on this computer (FF-10)
             else:
-                self._transfer(job)
+                self._transfer_reconnecting(job)
         except Stopped:
             state = State.STOPPED
         except NoRoom:
@@ -979,6 +990,60 @@ class TransferQueue:
             self._report(item)
         if gone:
             self._report_removed(job)
+
+    def _transfer_reconnecting(self, job: Job) -> None:
+        """The transfer; a connection lost on the way is logged in again and the transfer goes on from what arrived, as a resume does
+        (FL-04). Over FTP every run logs in by itself; over SSH it runs on a login of its own until the job ends, so the tab's own
+        connection is left to the tab."""
+        tab_remote = job.remote
+        own: RemoteConnection | None = None
+        lost_at: float | None = None
+        done_at_loss = 0
+        try:
+            while True:
+                try:
+                    self._transfer(job)
+                    return
+                except (ConnectionLost, TransferInterrupted) as error:  # FTP: a data connection that broke off (a drop of the network)
+                    if self.reconnect_seconds <= 0:
+                        raise
+                    if isinstance(error, TransferInterrupted) and job.done <= done_at_loss:
+                        raise  # a data connection that breaks before getting any further (a firewall, a wrong passive setting) does so every time
+                    if lost_at is None or job.done > done_at_loss:
+                        lost_at = time.monotonic()  # a new loss: the run before it got further, so the limit counts from now
+                    done_at_loss = job.done  # every run counts what it continues from again: only more than this is progress
+                    fresh = self._log_in_again(job, tab_remote, lost_at, error)
+                    if job.connection.protocol == FTP:
+                        fresh.close()  # it only showed that the server takes a login again: each run logs in by itself
+                    else:
+                        if own is not None:
+                            own.close()
+                        own = job.remote = fresh
+                    job.resuming = True  # what arrived stays and the transfer goes on from it
+        finally:
+            if own is not None:
+                job.remote = tab_remote
+                own.close()
+
+    def _log_in_again(self, job: Job, tab_remote: RemoteConnection, lost_at: float, error: ConnectionLost | TransferInterrupted) -> RemoteConnection:
+        """A new login for a job whose connection was lost, tried every reconnect_seconds until it works, the time limit passes (the loss
+        is then the job's failure), the login is refused (no waiting changes that) or the job is stopped."""
+        try:
+            while True:
+                limit = self.reconnect_limit_seconds
+                if limit and time.monotonic() - lost_at >= limit:
+                    raise error
+                job.message = _(RECONNECTING_TEXT)
+                self._report(job)
+                if job.stop_asked.wait(self.reconnect_seconds):
+                    raise Stopped
+                try:
+                    return tab_remote.another_login()
+                except (NotReached, NoMoreLogins):
+                    continue  # not there yet, or no more logins for now: tried again; any other refusal (a password, a changed certificate)
+                    # fails the job with its own reason, as no waiting changes it
+        finally:
+            job.message = ""
 
     def _asker(self, job: Job, meter: Meter) -> Callable[[Conflict], Answer]:
         def ask(conflict: Conflict) -> Answer:
