@@ -27,9 +27,10 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionL
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ftp.py 1.0.72"
+__version__ = "ftp.py 1.0.73"
 
 # --- Version history ----------------------------------------------------
+# v1.0.73: Keepalive Off still checks every 30 seconds whether the connection is there (Q150); MLSD links are resolved (Q151)
 # v1.0.72: The FTP and server options of the connection (FL, D-118, D-119): None, Implicit or Explicit TLS, and a server without TLS for
 #          a connection whose encryption is not chosen yet raises NoTlsOffered, so the person chooses; Explicit TLS tries AUTH TLS, then
 #          AUTH SSL, and never goes on without it; active or passive mode with the passive address and the ports of an active one;
@@ -694,11 +695,14 @@ class FtpConnection(RemoteConnection):
 
     @override
     def keep_alive(self) -> None:
-        """The keepalive of the connection (FL-03): off says nothing; a dummy command is NOOP, a listing reads the current folder again,
-        each only once the control connection has been quiet for the interval. A busy connection is alive."""
+        """The keepalive of the connection (FL-03): a dummy command is NOOP, a listing reads the current folder again, each only once the
+        control connection has been quiet for the interval. Off sends no keepalive, yet still asks with one NOOP every 30 seconds whether
+        the connection is there, as Chrono FTP always did, so an idle drop is seen (the owner, Q150). A busy connection is alive."""
         kind, seconds = serveroptions.keepalive_of(self.options, True)
+        if kind == serveroptions.KEEPALIVE_OFF:
+            kind, seconds = serveroptions.FTP_KEEPALIVE  # the check of whether it is there, never more often
         session = self._ftp
-        if kind == serveroptions.KEEPALIVE_OFF or session is None or not isinstance(session, _LoggedFtp):
+        if session is None or not isinstance(session, _LoggedFtp):
             return
         if time.monotonic() - session.last_said < seconds:
             return
@@ -764,6 +768,13 @@ class FtpConnection(RemoteConnection):
             return self._list_with_list(path)
         shift = self._exact_difference()
         entries = [self._shifted(entry, shift) for name, facts in found if (entry := entry_from(name, facts)) is not None]
+        if self.options.resolve_links and any(entry.is_link and not entry.is_folder for entry in entries):
+            with self._lock:  # MLSD tells a link, never where it leads: CWD answers whether that is a folder, as for LIST (FL-07, Q151)
+                try:
+                    session = self._session()
+                    entries = [self._resolved_link(session, path, entry) if entry.is_link and not entry.is_folder else entry for entry in entries]
+                except LOST_ERRORS as error:
+                    raise ConnectionLost(_(LOST_TEXT)) from error
         left_out = [name for name, facts in found if facts.get("type", "").lower() not in ("cdir", "pdir") and name not in (".", "..") and not safe_name(name)]
         log_listing(self.log, entries, left_out)
         return entries, left_out
@@ -853,7 +864,7 @@ class FtpConnection(RemoteConnection):
         return None
 
     def _resolved_link(self, session: ftplib.FTP, folder: str, entry: RemoteEntry) -> RemoteEntry:
-        """Whether a link of a LIST reply leads to a folder: CWD into it answers that, and the folder before is taken up again (FL-07)."""
+        """Whether a link of a LIST or MLSD reply leads to a folder: CWD into it answers that, and the folder before is taken up again (FL-07)."""
         try:
             before = session.pwd()
         except ftplib.Error:

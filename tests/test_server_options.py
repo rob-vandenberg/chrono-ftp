@@ -18,16 +18,17 @@ from chrono_ftp.connections.base import RemoteEntry
 from chrono_ftp.connections.ftp import FtpConnection, _LoggedFtp
 from chrono_ftp.core import serveroptions
 from chrono_ftp.core.connection import FTP, SFTP, Connection
-from chrono_ftp.core.errors import ConnectionFailed, NoTlsOffered, RemoteActionFailed
+from chrono_ftp.core.errors import ConnectionFailed, ConnectionLost, NoTlsOffered, RemoteActionFailed
 from chrono_ftp.core.serveroptions import STANDARD, ServerOptions
 from chrono_ftp.engine import sizes
 from chrono_ftp.transfers import filebyfile
 from tests.fakeservers import PASSWORD, USER, ftp_server, self_signed_certificate
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_server_options.py 1.0.72"
+__version__ = "test_server_options.py 1.0.73"
 
 # --- Version history ----------------------------------------------------
+# v1.0.73: Keepalive Off still checks every 30 seconds (Q150); MLSD links are resolved (Q151)
 # v1.0.72: Initial: the standards of the file reader held to those of ServerOptions, the file, the LIST reader, encryption, LIST
 #          instead of MLSD, the time difference, the keepalive and links to folders (FL-01 to FL-07)
 
@@ -177,16 +178,20 @@ def test_a_time_difference_of_ones_own_is_added_to_the_times_shown_and_taken_off
     assert int(file.stat().st_mtime) == 1_700_000_000
 
 
-def test_an_ftp_keepalive_says_nothing_when_off_or_not_yet_due_and_a_noop_when_due(tmp_path: Path) -> None:
+def test_an_ftp_keepalive_says_nothing_before_it_is_due_and_off_only_checks_every_30_seconds(tmp_path: Path) -> None:
     noops: list[bool] = []
     with ftp_server(tmp_path, noop_heard=lambda: noops.append(True)) as port:
-        off = FtpConnection(settings(port, replace(STANDARD, keepalive=serveroptions.KEEPALIVE_OFF)), PASSWORD)
+        off = FtpConnection(settings(port, replace(STANDARD, keepalive=serveroptions.KEEPALIVE_OFF, keepalive_seconds=5)), PASSWORD)
         off.connect()
         assert isinstance(off._ftp, _LoggedFtp)
-        off._ftp.last_said = 0.0
+        off._ftp.last_said = time.monotonic() - 10
+        off.keep_alive()  # off: no keepalive after its 5 seconds, only the check after 30 (Q150)
+        assert noops == []
+        off._ftp.last_said = time.monotonic() - 31
         off.keep_alive()
         off.close()
-        assert noops == []
+        assert noops == [True]
+        noops.clear()
         due = FtpConnection(settings(port, replace(STANDARD, keepalive_seconds=60)), PASSWORD)
         due.connect()
         due.keep_alive()  # it just logged in: not due yet
@@ -361,3 +366,29 @@ class _Linked:
 def test_two_folders_that_link_to_each_other_are_walked_once(path: str, follows: bool) -> None:
     way = SimpleNamespace(job=SimpleNamespace(upload=False, remote_path="/jobs/a"), connection=_Linked())
     assert filebyfile.FileWay._may_follow(cast(filebyfile.FileWay, way), path) is follows
+
+
+def test_with_keepalive_off_an_idle_ftp_connection_that_dropped_is_found_gone(tmp_path: Path) -> None:
+    """Off sends no keepalive, yet the check every 30 seconds still finds a connection the server closed, so the tab turns grey (Q150)."""
+    with ftp_server(tmp_path, drops_at_noop=True) as port:
+        connection = FtpConnection(settings(port, replace(STANDARD, keepalive=serveroptions.KEEPALIVE_OFF)), PASSWORD)
+        connection.connect()
+        assert isinstance(connection._ftp, _LoggedFtp)
+        connection._ftp.last_said = time.monotonic() - 31
+        with pytest.raises(ConnectionLost):
+            connection.keep_alive()
+        connection.close()
+
+
+@pytest.mark.posix_rights
+@pytest.mark.parametrize("resolve", [True, False])
+def test_mlsd_shows_a_link_to_a_folder_as_a_folder_where_links_are_resolved(tmp_path: Path, resolve: bool) -> None:
+    """MLSD tells that a name is a link, never where it leads: the connection finds out, as it does for LIST (FL-07, Q151)."""
+    (tmp_path / "real").mkdir()
+    (tmp_path / "link").symlink_to("real")
+    with ftp_server(tmp_path, links_as_links=True) as port:
+        connection = FtpConnection(settings(port, replace(STANDARD, resolve_links=resolve)), PASSWORD)
+        connection.connect()
+        link = {entry.name: entry for entry in connection.list_folder("/")}["link"]
+        connection.close()
+    assert link.is_link and link.is_folder is resolve

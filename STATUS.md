@@ -2,6 +2,8 @@
 
 ## Now
 
+Version 1.0.73: the owner's answers on block FL (12 December 2026, D-118, D-119). A keepalive set to Off on FTP sends no keepalive, yet still checks every 30 seconds whether the connection is there, so an idle drop turns the tab grey and logs in again by itself. A link in an MLSD listing is resolved as one in a LIST listing is: a link to a folder opens as a folder, and following links to folders works on MLSD servers. Next: the owner's choice (FN or FO).
+
 Version 1.0.72: FTP and server details, block FL (11 December 2026, D-118, D-119). In the connections window, the pages FTP and Server: encryption None, Implicit TLS (port 990) or Explicit TLS, and a connection whose encryption is not chosen tries TLS first and asks the person once when the server has none; passive or active mode with the passive address and the ports of active mode; MLSD automatic, on or off, with LIST read where it is not used, and LIST -a; ACCT; TLS session reuse, the lowest and highest TLS version and a client certificate; UTF-8 for names automatic, on or off (Latin-1); a keepalive per connection for SSH and FTP; the server's time difference, automatic or set; links resolved or not, and links to folders followed for downloads and folder sizes, never for a delete. Settings > Connections: reconnect during a transfer after 5 seconds, an idle connection after 9, and for how long to keep trying (without end at first). Next: the owner's choice (FN or FO).
 
 Version 1.0.71: the application icon is `art/chrono-ftp.svg` (G-51); every build makes the package's copy and the Windows icon from it, so the program no longer shows an older icon.
