@@ -8,9 +8,11 @@ from chrono_ftp.engine.hold import hold_command
 from chrono_ftp.core.language import _, N_, Later
 
 # --- Version ------------------------------------------------------------
-__version__ = "terminal.py 0.0.65"
+__version__ = "terminal.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The command line of the console: it runs in the console's folder, with what it says on both streams, and tells the folder
+#          it ended in, so a cd holds for the next command (FO-02, FO-03)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.57: ssh runs under the program's own hold, so a login that fails leaves its window open with the reason (D-109)
@@ -88,3 +90,19 @@ def shell_start(folder: str) -> str:
         return 'exec "$SHELL" -l'
     quoted = shlex.quote(folder)
     return f"cd {quoted} || echo {shlex.quote(_(CANT_ENTER_TEXT))} {quoted}; exec \"$SHELL\" -l"
+
+
+CONSOLE_FOLDER_MARK: str = "@@chrono-ftp-folder@@"  # the last line of a console command: the folder it ended in (FO-02)
+
+
+def console_command(folder: str, typed: str) -> str:
+    """What the console runs for a typed command: in its folder, with the errors among the output, and the folder it ended in told last,
+    so a cd holds for the next command although each command has a channel of its own. A folder that is gone runs nothing: the shell's
+    own words say so, and no folder is told, so the console stays where it was. The folder goes through shlex.quote (OR-19)."""
+    return f"if cd {shlex.quote(folder)} 2>&1; then {{ {typed}\n}} 2>&1; printf '%s%s\\n' {shlex.quote(CONSOLE_FOLDER_MARK)} \"$(pwd)\"; fi"
+
+
+def console_line(line: str) -> tuple[str, str | None]:
+    """One line of a console command's output: the text to show, and the folder it ended in where this is the last line."""
+    shown, mark, folder = line.partition(CONSOLE_FOLDER_MARK)
+    return (shown, folder) if mark else (line, None)

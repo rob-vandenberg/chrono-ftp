@@ -3,7 +3,7 @@ and Server (keepalive, time difference, names and links). What the options are i
 
 from collections.abc import Callable, Sequence
 
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLineEdit, QPushButton, QSpinBox, QTabWidget, QWidget
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLineEdit, QPlainTextEdit, QPushButton, QSpinBox, QTabWidget, QWidget
 
 from chrono_ftp.core import serveroptions
 from chrono_ftp.core.connection import HIGHEST_PORT
@@ -12,9 +12,10 @@ from chrono_ftp.core.serveroptions import ServerOptions
 from chrono_ftp.ui.sshoptionspages import BROWSE_TEXT, scrolled_page
 
 # --- Version ------------------------------------------------------------
-__version__ = "serveroptionspages.py 1.0.72"
+__version__ = "serveroptionspages.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The commands after login and the recycle folder on the page Server (FO-05)
 # v1.0.72: Initial: the pages FTP and Server of the connection window (FL-01 to FL-07, D-118)
 
 FTP_PAGE: str = N_("FTP")
@@ -74,6 +75,11 @@ RESOLVE_TIP: str = N_("Asks where each link leads, so a link to a folder opens a
 FOLLOW_TEXT: str = N_("Follow links to folders")
 FOLLOW_TIP: str = N_("A download and a folder size go into a link to a folder. A delete or a change of rights never does.")
 TIME_STEP_MINUTES: int = 15
+LOGIN_COMMANDS_LABEL: str = N_("Commands after login")
+LOGIN_COMMANDS_TIP: str = N_("One command a line, run in this order right after each login: shell commands on SSH, FTP commands on FTP (such as SITE UMASK 022). One that fails is written to the session log and stops nothing.")
+RECYCLE_LABEL: str = N_("Recycle folder on the server")
+RECYCLE_TIP: str = N_("Empty: Delete deletes. Otherwise what is deleted, or replaced by an upload, moves into this folder; a folder without a / first lies in the home folder. It is made when it is missing. Deleting inside it deletes for real.")
+LOGIN_COMMAND_LINES: int = 4
 
 
 def _words(choices: Sequence[str], said: dict[str, str]) -> QComboBox:
@@ -133,6 +139,11 @@ class ServerOptionsPages:
         self.utf8 = _words(serveroptions.THREE_WAY, UTF8_WORDS)
         self.resolve_links = QCheckBox(_(RESOLVE_TEXT))
         self.follow_folder_links = QCheckBox(_(FOLLOW_TEXT))
+        self.login_commands = QPlainTextEdit()
+        self.login_commands.setTabChangesFocus(True)
+        self.login_commands.setFixedHeight(self.login_commands.fontMetrics().lineSpacing() * LOGIN_COMMAND_LINES + 2 * self.login_commands.frameWidth() + 8)
+        self.recycle_folder = QLineEdit()
+        self.recycle_folder.setMaxLength(serveroptions.LONGEST_PATH)
         self.own_tips: dict[QWidget, str] = {
             self.encryption: _(ENCRYPTION_TIP),
             self.passive: _(PASSIVE_TIP),
@@ -148,6 +159,8 @@ class ServerOptionsPages:
             self.utf8: _(UTF8_TIP),
             self.resolve_links: _(RESOLVE_TIP),
             self.follow_folder_links: _(FOLLOW_TIP),
+            self.login_commands: _(LOGIN_COMMANDS_TIP),
+            self.recycle_folder: _(RECYCLE_TIP),
         }
         for field, tip in self.own_tips.items():
             field.setToolTip(tip)
@@ -213,6 +226,8 @@ class ServerOptionsPages:
         form.addRow(_(TIME_LABEL), self.time_minutes)
         form.addRow("", self.resolve_links)
         form.addRow("", self.follow_folder_links)
+        form.addRow(_(LOGIN_COMMANDS_LABEL), self.login_commands)
+        form.addRow(_(RECYCLE_LABEL), self.recycle_folder)
         return scrolled_page(page)
 
     # --- what the window asks of it -------------------------------------
@@ -224,8 +239,9 @@ class ServerOptionsPages:
             mark.toggled.connect(self._told)
         for number in (self.port_lowest, self.port_highest, self.keepalive_seconds, self.time_minutes):
             number.valueChanged.connect(self._told)
-        for field in (self.account, self.client_certificate):
+        for field in (self.account, self.client_certificate, self.recycle_folder):
             field.textChanged.connect(self._told)
+        self.login_commands.textChanged.connect(self._told)
         self.encryption.activated.connect(self._encryption_picked)
         self.time_automatic.toggled.connect(self._grey)
         self.keepalive.currentIndexChanged.connect(self._grey)
@@ -276,6 +292,8 @@ class ServerOptionsPages:
         _show(self.utf8, options.utf8)
         self.resolve_links.setChecked(options.resolve_links)
         self.follow_folder_links.setChecked(options.follow_folder_links)
+        self.login_commands.setPlainText("\n".join(options.login_commands))
+        self.recycle_folder.setText(options.recycle_folder)
         self._grey()
 
     def encryption_shown(self, encryption: str) -> None:
@@ -312,7 +330,14 @@ class ServerOptionsPages:
             utf8=_chosen(self.utf8, serveroptions.AUTO),
             resolve_links=self.resolve_links.isChecked(),
             follow_folder_links=self.follow_folder_links.isChecked(),
+            login_commands=self.typed_login_commands(),
+            recycle_folder=self.recycle_folder.text().strip(),
         )
+
+    def typed_login_commands(self) -> tuple[str, ...]:
+        """One command a line, empty lines left out; at most as many, and as long, as the connection list keeps (OR-15)."""
+        lines = [line.strip() for line in self.login_commands.toPlainText().splitlines() if line.strip()]
+        return tuple(line[:serveroptions.LONGEST_LOGIN_COMMAND] for line in lines[:serveroptions.MOST_LOGIN_COMMANDS])
 
     def set_usable(self, is_ftp: bool) -> None:
         """The FTP fields are greyed with their reason on an SSH connection (OR-7, OR-20); the keepalive offers what the protocol has."""

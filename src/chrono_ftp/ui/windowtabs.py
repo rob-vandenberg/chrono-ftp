@@ -38,9 +38,10 @@ from chrono_ftp.ui.plaintext import asked, box_text, told
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtabs.py 1.0.72"
+__version__ = "windowtabs.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: A closed tab closes its console and stops keeping its remote folder up to date (FO-02, FO-06)
 # v1.0.72: An FTP server without TLS, for a connection whose encryption is not chosen yet, asks the person to choose it once: None,
 #          Implicit TLS or Explicit TLS; the choice is kept with the connection and the login goes on with it (FL-01, D-118)
 # v0.0.65: The connections window gets its size and place as every window does (D-114); texts looked up where they are shown (D-115)
@@ -1073,6 +1074,8 @@ class TabsPart(WindowBase):
         self._connect(session)
 
     def _let_go_of(self, session: Session) -> None:
+        self._end_commands_of(session)  # its console (FO-02)
+        self._end_keeping_of(session)  # and its keeper (FO-06)
         self._stop_counts(lambda counted: counted is session)  # silently: nobody waits for those sizes any more
         remote = session.remote
         session.worker.finish_with(remote.close if remote is not None else lambda: None)

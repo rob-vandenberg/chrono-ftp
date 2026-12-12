@@ -11,9 +11,10 @@ from chrono_ftp.core.serveroptions import ServerOptions
 from chrono_ftp.core.sshoptions import STANDARD, SshOptions
 
 # --- Version ------------------------------------------------------------
-__version__ = "connections.py 1.0.72"
+__version__ = "connections.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The commands after login and the recycle folder of a connection are read and written, every one checked (FO-05)
 # v1.0.72: The FTP and server options of a connection are kept and read back as the SSH options are: an older file holds none and
 #          loads as it did, and only an option a person changed is written (FL, OR-15)
 # v0.0.54: The settings folder is the one this computer keeps settings in, asked of core/platforms (FW-02)
@@ -166,6 +167,7 @@ def _ssh_from(entry: object) -> SshOptions | None:
 _SERVER_TEXTS: dict[str, int] = {  # each free-text option, with the longest the file may hold of it (OR-15)
     "account": serveroptions.LONGEST_ACCOUNT,
     "client_certificate": serveroptions.LONGEST_PATH,
+    "recycle_folder": serveroptions.LONGEST_PATH,
 }
 _SERVER_CHOICES: dict[str, tuple[tuple[str, ...], str]] = {  # each option that is one of a few words, with those words and its standard
     "encryption": (serveroptions.ENCRYPTIONS, serveroptions.NOT_CHOSEN),
@@ -224,6 +226,12 @@ def _server_from(entry: object) -> ServerOptions | None:
         if not isinstance(mark, bool):
             return None
         found[field] = mark
+    commands = values.get("login_commands", [])
+    if not isinstance(commands, list) or len(cast(list[object], commands)) > serveroptions.MOST_LOGIN_COMMANDS:
+        return None
+    for command in cast(list[object], commands):
+        if not isinstance(command, str) or not command or len(command) > serveroptions.LONGEST_LOGIN_COMMAND or "\n" in command or "\r" in command:
+            return None
     return ServerOptions(
         encryption=cast(str, found["encryption"]),
         passive=cast(bool, found["passive"]),
@@ -244,6 +252,8 @@ def _server_from(entry: object) -> ServerOptions | None:
         utf8=cast(str, found["utf8"]),
         resolve_links=cast(bool, found["resolve_links"]),
         follow_folder_links=cast(bool, found["follow_folder_links"]),
+        login_commands=tuple(cast(list[str], commands)),
+        recycle_folder=cast(str, found["recycle_folder"]),
     )
 
 
@@ -448,7 +458,7 @@ def save(connections: Sequence[Connection]) -> None:
         if changed:
             values["ssh"] = changed  # only what the person really changed, so a connection with no SSH options of its own writes none
         server = cast(dict[str, object], values.pop("server", {}))
-        changed = {field: value for field, value in server.items() if value != getattr(serveroptions.STANDARD, field)}
+        changed = {field: list(value) if isinstance(value, tuple) else value for field, value in server.items() if value != getattr(serveroptions.STANDARD, field)}
         if changed:
             values["server"] = changed  # the same for the FTP and server options (FL)
         kept.append(values)

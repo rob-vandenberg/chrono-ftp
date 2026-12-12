@@ -14,6 +14,7 @@ from chrono_ftp.core.colours import DARK, FOLLOW_DESKTOP, LIGHT
 from chrono_ftp.core.masks import LONGEST_MASK
 from chrono_ftp.core.logrules import DEBUG, DETAILED, LEAST_SIZE_MEGABYTES, MOST_KEPT, MOST_SIZE_MEGABYTES, NORMAL, OFF
 from chrono_ftp.ui.colourrules import ColourRulesEditor
+from chrono_ftp.ui.commandsettings import CommandsEditor
 from chrono_ftp.ui.editorsettings import EditorsEditor
 from chrono_ftp.ui.queueview import AT_ONCE_TEXT, AT_ONCE_TIP
 from chrono_ftp.ui.presetseditor import PresetsEditor
@@ -23,9 +24,10 @@ from chrono_ftp.core.language import _, N_, translated
 from chrono_ftp.ui.scaling import scaled, valid_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 1.0.74"
+__version__ = "settingsdialog.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The page Commands, after Editors: the custom commands (FO-04)
 # v1.0.74: Editors: the editors per file type, each a mask and a program (FN-03)
 # v1.0.72: Connections: how a lost connection logs in again, during a transfer and when idle, and for how long (FL-04)
 # v1.0.67: General: Check for updates, daily, weekly, monthly or never (D-117)
@@ -56,7 +58,7 @@ __version__ = "settingsdialog.py 1.0.74"
 # v0.0.5: Initial: where the folder tree is (the owner)
 
 WINDOW_TITLE: str = N_("Settings")
-PAGES: tuple[str, ...] = (N_("General"), N_("Panels"), N_("Colours"), N_("Transfers"), N_("Presets"), N_("Queue"), N_("Connections"), N_("Editors"), N_("Confirmations"), N_("Log"))
+PAGES: tuple[str, ...] = (N_("General"), N_("Panels"), N_("Colours"), N_("Transfers"), N_("Presets"), N_("Queue"), N_("Connections"), N_("Editors"), N_("Commands"), N_("Confirmations"), N_("Log"))
 NEVER_TEXT: str = N_("Never")
 WITHOUT_END_TEXT: str = N_("Without end")
 RECONNECT_TRANSFER_TEXT: str = N_("Reconnect during a transfer after")
@@ -78,7 +80,7 @@ REFRESH_TIP: str = N_("The server's folder on the right is read again this often
 COLUMNS_TIP: str = N_("On: each tab keeps its own sort order and column widths. The folders are kept per tab always.")
 CLOSE_TAB_TEXT: str = N_("Ask before closing a tab whose transfers are not finished")
 DELETE_TEXT: str = N_("Ask before deleting")
-DELETE_TIP: str = N_("On this computer files go to the Trash; on a server they are gone for good.")
+DELETE_TIP: str = N_("On this computer files go to the Trash; on a server they are gone for good, unless the connection has a recycle folder on its page Server.")
 DROP_TEXT: str = N_("Ask before a dragged file is transferred")
 DROP_TIP: str = N_("The transfer window shows first, or a short question where that window is switched off on the Transfers page.")
 LOG_LEVEL_LABELS: dict[int, str] = {OFF: N_("Off"), NORMAL: N_("Normal: each request and answer"), DETAILED: N_("Detailed: also every line of each answer"), DEBUG: N_("Debug: also the connection itself")}
@@ -282,6 +284,11 @@ class SettingsDialog(QDialog):
         editors = QVBoxLayout()
         editors.addWidget(self.editors)
 
+        # Commands (FO-04)
+        self.commands = CommandsEditor(settings.commands)
+        commands = QVBoxLayout()
+        commands.addWidget(self.commands)
+
         # Transfers
         self.transfer_options = TransferOptionsForm(history=settings.mask_history)
         self.transfer_options.set_options(settings.transfer_options)  # the defaults hold for every connection: nothing is greyed here
@@ -366,7 +373,7 @@ class SettingsDialog(QDialog):
         log.addRow(_("Older logs kept"), self.logs_kept)
         log.addRow(_("Written to"), self.log_place)
 
-        for layout in (general, panels, colour_page, transfers, presets, queue, reconnecting, editors, confirmations, log):
+        for layout in (general, panels, colour_page, transfers, presets, queue, reconnecting, editors, commands, confirmations, log):
             page = QWidget()
             holder = QVBoxLayout(page)
             box = QGroupBox(_(PAGES[self.pages.count()]))
@@ -495,6 +502,7 @@ class SettingsDialog(QDialog):
             logs_kept=self.logs_kept.value(),
             file_colours=self.file_colours.chosen(),
             editors=self.editors.chosen(),
+            commands=self.commands.chosen(),
             thumbnail_megabytes=self.thumbnail_size.value(),
             thumbnail_mask=self.thumbnail_mask.text().strip(),
             two_pane_selection=self.two_pane.isChecked(),

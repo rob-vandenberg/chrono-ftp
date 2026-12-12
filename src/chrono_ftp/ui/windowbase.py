@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QFileSystemWatcher, QTimer
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QSpinBox, QSplitter, QStatusBar, QToolBar, QToolButton, QWidget
+from PySide6.QtWidgets import QComboBox, QInputDialog, QPushButton, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QSpinBox, QSplitter, QStatusBar, QToolBar, QToolButton, QWidget
 
 from chrono_ftp.config.bookmarks import Places
 from chrono_ftp.config.settings import Settings
@@ -15,8 +15,12 @@ from chrono_ftp.core.transferoptions import TransferOptions
 from chrono_ftp.engine.jobs import Worker
 from chrono_ftp.transfers.options import Answers
 from chrono_ftp.transfers.queue import Job, TransferQueue
+from chrono_ftp.transfers.sidework import SideJob
 from chrono_ftp.ui.afterqueue import Countdown, Power
 from chrono_ftp.ui.bridge import Bridge
+from chrono_ftp.ui.consolewindow import ConsoleWindow
+from chrono_ftp.engine.keeping import Change
+from chrono_ftp.ui.keeper import Keeper
 from chrono_ftp.ui.connectionlist import ConnectionList, StoresFollowed
 from chrono_ftp.ui.localside import LocalSide
 from chrono_ftp.ui.queueview import QueuePanel, QueueView
@@ -30,9 +34,10 @@ from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowbase.py 1.0.74"
+__version__ = "windowbase.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The consoles, the command line and the keepers of the tabs; the console is an action of a shell (FO-02, FO-03, FO-06)
 # v1.0.74: Find Files is no longer an action of a shell only (FN-01); Edit With, Open With and the end of an editor (FN-02, FN-03)
 # v1.0.72: An idle connection is asked for its keepalive every 5 seconds, and says something only when it is due (FL-03);
 #          reconnect_by_itself (FL-04)
@@ -82,7 +87,7 @@ START_HEIGHT: int = 800
 EMPTY_TAB_BAR_LINES: int = 2  # the row of the tabs keeps this height in lines, with or without tabs
 HIGHEST_LIMIT: int = 1_000_000
 CHECK_MILLISECONDS: int = 5_000  # how often an idle connection is asked for its keepalive, which says something only when it is due (FL-03, OR-3)
-SHELL_ACTIONS: tuple[str, ...] = ("terminal",)  # hidden on FTP, greyed on SFTP without a shell (D-027); Find works everywhere (FN-01)
+SHELL_ACTIONS: tuple[str, ...] = ("terminal", "console")  # hidden on FTP, greyed on SFTP without a shell (D-027); Find works everywhere (FN-01)
 LOCAL_MENU: tuple[str, ...] = ("upload", "local_edit", "local_rename", "local_delete", "local_new", "local_new_file", "local_link", "local_properties", "local_explore")
 REMOTE_MENU: tuple[str, ...] = ("download", "edit", "rename", "move", "duplicate", "copy_to", "delete", "new_folder", "new_file", "link", "properties")
 CLOCK_MILLISECONDS: int = 1000
@@ -163,6 +168,14 @@ class WindowBase(QMainWindow):
     copied: CopiedFiles | None  # what Ctrl+C copied, for a Ctrl+V in another tab (FI-03)
     relayed: dict[int, Relay]  # by job: the copies on their way from one server to another through this computer (FI-03)
     opening_workspace: bool  # a workspace is being opened: its own order of the tabs wins over the remembered one (FI-02)
+    consoles: dict[Session, ConsoleWindow]  # the open console of each tab (FO-02)
+    command_line: QComboBox  # the command line under the two sides (FO-03)
+    command_row: QWidget
+    keeping_label: QLabel  # the mark in the status bar while the tab on the screen keeps its remote folder up to date (FO-06)
+    keeping_stop: QPushButton
+    keeping_waiting: dict[Session, list[Change]]  # changes made while the tab's connection was being made again (FO-06)
+    keeping_jobs: dict[int, Session]  # by job: the changes a keeper sent, so one that failed can stop it
+    keepers: dict[Session, Keeper]  # the local folder each tab keeps its remote folder up to date with (FO-06)
 
     def _ask_text(self, title: str, label: str, start: str = "") -> str | None:
         text, given = QInputDialog.getText(self, title, label, QLineEdit.EchoMode.Normal, start)
@@ -290,6 +303,27 @@ class WindowBase(QMainWindow):
         raise NotImplementedError
 
     def _move_into(self, session: Session, folder: str, chosen: list[RemoteEntry], target: str) -> None:
+        raise NotImplementedError
+
+    def _end_commands_of(self, session: Session) -> None:
+        raise NotImplementedError
+
+    def _end_keeping_of(self, session: Session) -> None:
+        raise NotImplementedError
+
+    def _keeping_job_changed(self, job: Job) -> None:
+        raise NotImplementedError
+
+    def _add_side_job(self, session: Session, side: SideJob) -> Job | None:
+        raise NotImplementedError
+
+    def _update_command_line(self) -> None:
+        raise NotImplementedError
+
+    def _update_keeping(self) -> None:
+        raise NotImplementedError
+
+    def _add_commands_items(self, menu: QMenu, side: str) -> None:
         raise NotImplementedError
 
     def _add_job(self, session: Session, local: str, remote_path: str, upload: bool, name: str, options: TransferOptions | None = None, answers: Answers | None = None, by_itself: bool = False) -> Job | None:

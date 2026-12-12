@@ -66,10 +66,10 @@ def test_the_settings_window_has_its_pages_and_keeps_every_choice(qtbot: QtBot) 
     chosen = saved_settings.Settings(tree_place=saved_settings.TREE_ABOVE, show_hidden=False, transfers_at_once=3, last_connection="Shop", confirm_delete=False, double_click=saved_settings.TRANSFER, refresh_seconds=60, columns_per_tab=True, log_level=NORMAL, log_size_megabytes=7, logs_kept=1, reconnect_transfer_seconds=0, reconnect_idle_seconds=30, reconnect_limit_seconds=600)
     dialog = SettingsDialog(chosen)
     qtbot.addWidget(dialog)
-    assert [dialog.page_list.item(row).text() for row in range(dialog.page_list.count())] == ["General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Connections", "Editors", "Confirmations", "Log"]
-    assert list(PAGES) == ["General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Connections", "Editors", "Confirmations", "Log"]
+    assert [dialog.page_list.item(row).text() for row in range(dialog.page_list.count())] == ["General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Connections", "Editors", "Commands", "Confirmations", "Log"]
+    assert list(PAGES) == ["General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Connections", "Editors", "Commands", "Confirmations", "Log"]
     dialog.show_page("Confirmations")
-    assert dialog.pages.currentIndex() == 8
+    assert dialog.pages.currentIndex() == 9
     assert dialog.chosen() == chosen  # unchanged, every value comes back as it was, also the last connection it does not show
 
 

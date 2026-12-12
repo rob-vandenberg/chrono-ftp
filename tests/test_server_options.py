@@ -48,7 +48,7 @@ def test_every_standard_of_the_file_reader_is_the_standard_of_the_option_itself(
     for name, standard in store._SERVER_MARKS.items():
         assert standard == getattr(STANDARD, name), name
     named = set(store._SERVER_TEXTS) | set(store._SERVER_CHOICES) | set(store._SERVER_NUMBERS) | set(store._SERVER_MARKS)
-    assert named == set(STANDARD.__dataclass_fields__)
+    assert named | {"login_commands"} == set(STANDARD.__dataclass_fields__)  # the list of commands is read on its own (FO-05)
 
 
 def test_a_connection_without_options_of_its_own_writes_none_and_one_with_them_comes_back_as_it_was() -> None:

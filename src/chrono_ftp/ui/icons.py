@@ -9,9 +9,10 @@ from PySide6.QtSvg import QSvgRenderer
 from chrono_ftp.core import colours
 
 # --- Version ------------------------------------------------------------
-__version__ = "icons.py 1.0.71"
+__version__ = "icons.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: dialog-scripts, for the custom commands (FO-04)
 # v1.0.71: The application icon is art/chrono-ftp.svg (G-51): every build makes the package's copy and the Windows icon from it; from the source the program takes art/chrono-ftp.svg itself
 # v0.0.65: The Breeze icons of the buttons of dialog boxes and the marks of message boxes, on Linux (D-114)
 # v0.0.49: An icon draws itself in the colour of the text of the moment, so a change of look leaves no icon behind in the old look;
@@ -32,6 +33,7 @@ _ART_ICON: Path = Path(__file__).resolve().parents[3] / "art" / "chrono-ftp.svg"
 # The program icon: art/chrono-ftp.svg when run from the source, else the copy every build makes from it into the package.
 APPLICATION_ICON_FILE: Path = _ART_ICON if _ART_ICON.is_file() else Path(__file__).resolve().parent / "resources" / "chrono-ftp.svg"
 ICON_NAMES: tuple[str, ...] = (
+    "dialog-scripts",
     "view-preview",
     "documentinfo",
     "view-list-text",

@@ -26,6 +26,8 @@ from chrono_ftp.ui.queueview import HEIGHT as QUEUE_HEIGHT
 from chrono_ftp.ui.remoteside import RemoteSide
 from chrono_ftp.ui.session import MAY_NOT_KEEP_TEXT, may_keep
 from chrono_ftp.ui.tabbar import ConnectionTabBar
+from chrono_ftp.ui.windowcommands import CommandsPart
+from chrono_ftp.ui.windowkeeping import KeepingPart
 from chrono_ftp.ui.windowbase import CENTRE_MARGIN, CHECK_MILLISECONDS, CLOCK_MILLISECONDS, EDIT_SETTLE_MILLISECONDS, EMPTY_TAB_BAR_LINES, GENERAL_ICON_SIZE, HIGHEST_LIMIT, LOCK_SIZE, QUEUE_LINGER_MILLISECONDS, SHELL_ACTIONS, START_HEIGHT, START_WIDTH, WINDOW_TITLE
 from chrono_ftp.ui.windowedit import EditPart
 from chrono_ftp.ui.windowfolders import FoldersPart
@@ -49,9 +51,10 @@ from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import scale_margins, scale_spacing, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 1.0.74"
+__version__ = "mainwindow.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: Console, Keep Up to Date and Commands beside Terminal on the toolbar, and the command line under the sides (FO-02 to FO-06)
 # v1.0.74: Find Files is there on every connection (FN-01)
 # v1.0.67: F1 opens the About window of every Chrono program; the updates are looked for by themselves and from About, and a download stops
 #          when Chrono FTP closes (D-116, D-117)
@@ -114,10 +117,13 @@ LIMIT_TIP: str = N_("The highest speed of all transfers together: the running it
 UNFINISHED_TEXTS: Plural = Plural("{count} transfer is not finished.", "{count} transfers are not finished.")
 
 
+NO_CONSOLE_TEXT: str = N_("The console needs a shell on the server, which this login has not.")
+NOT_CONNECTED_TEXT: str = N_("Connect first.")
+ALREADY_KEEPING_TEXT: str = N_("This tab already keeps its remote folder up to date: Stop is in the status bar.")
 TERMINAL_NOT_THIS_WAY: str = N_("The terminal opens with the SSH program of this computer, which can't be told the way in this connection uses (its proxy, its jump host, the address it goes out from, or the host key it trusts). Open a terminal yourself, or clear those on the SSH pages of this connection.")
 
 
-class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, QueuePart, LocalPart, ServerPart, SynchronizePart, PropertiesPart, TransfersPart, NavigationPart, ProgramPart, LooksPart, SelectionPart, SizesPart, PastePart):
+class MainWindow(CommandsPart, KeepingPart, LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, QueuePart, LocalPart, ServerPart, SynchronizePart, PropertiesPart, TransfersPart, NavigationPart, ProgramPart, LooksPart, SelectionPart, SizesPart, PastePart):
     """The window: this computer on the left, the server on the right (OR-1), built from one part per group of actions (D-041)."""
 
     def __init__(self) -> None:
@@ -185,7 +191,14 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self.queue_closed = False  # closed by hand during these transfers: it stays closed until they end, unless one fails
         self.body = QSplitter(Qt.Orientation.Vertical)  # the separator above the queue
         self.body.setChildrenCollapsible(False)
-        self.body.addWidget(self.sides)
+        self.consoles = {}
+        self.keepers = {}
+        above_queue = QWidget()  # the two sides, and the command line under them (FO-03)
+        above = QVBoxLayout(above_queue)
+        above.setContentsMargins(0, 0, 0, 0)
+        above.addWidget(self.sides, 1)
+        above.addWidget(self._build_command_line())
+        self.body.addWidget(above_queue)
         self.body.addWidget(self.queue_panel)
         self.body.setStretchFactor(0, 1)
         self.body.setStretchFactor(1, 0)
@@ -207,6 +220,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self.actions_by_name = {}
         self.limit = QSpinBox()
         self._build_toolbar()
+        self._build_keeping()
         self._build_navigation()
         self.new_tab_button.clicked.connect(self.show_connection_list)
         self.all_tabs_button.clicked.connect(self.show_tabs_menu)
@@ -329,6 +343,9 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             ("compare", _("Synchronize"), "folder-sync", "", self.compare),
             ("search", _("Find Files"), "edit-find", "", self.search),
             ("terminal", _("Terminal"), "utilities-terminal", "", self.open_terminal),
+            ("console", _("Console"), "view-list-text", "", self.open_console),
+            ("keep", _("Keep Up to Date"), "view-refresh", "", self.keep_up_to_date),
+            ("commands", _("Commands"), "dialog-scripts", "", self.show_commands_menu),
             ("reconnect", _("Reconnect"), "network-connect", "", self.reconnect),
             ("queue", _("Queue"), "view-task", "", self.toggle_queue),
             ("stop_all", _("Stop All"), "process-stop", "", self.stop_transfers),
@@ -423,6 +440,8 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         own_login = session is not None and session.connection.protocol == SFTP and sshoptions.needs_its_own_login(session.connection.ssh)
         reasons = {
             "terminal": _(TERMINAL_NOT_THIS_WAY) if own_login and alive and capabilities.shell and terminal_available() else "" if terminal_available() else _(NO_TERMINAL_TEXT),
+            "console": "" if alive and capabilities.shell else _(NO_CONSOLE_TEXT) if alive else _(NOT_CONNECTED_TEXT),
+            "keep": _(ALREADY_KEEPING_TEXT) if session is not None and session in self.keepers else "" if alive else _(NOT_CONNECTED_TEXT),
             "duplicate": why_no_copy,
             "copy_to": why_no_copy,
             "link": why_no_link,
@@ -455,6 +474,9 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             "delete": alive and selected,
             "search": alive,  # with find on the server, or by walking the listings (FN-01)
             "terminal": alive and capabilities.shell and terminal_available() and not own_login,
+            "console": alive and capabilities.shell,  # FO-02
+            "keep": alive and session is not None and session not in self.keepers and bool(self.local_side.folder) and bool(self.remote_side.folder),  # FO-06
+            "commands": True,  # each command is greyed in its menu with its own reason (FO-04)
             "refresh": alive,
             "reconnect": session is not None and not session.alive and not session.connecting,
             "settings": True,
@@ -477,6 +499,8 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
                 action.setToolTip(reasons[name] if reasons[name] and not enabled[name] else action.text().removesuffix("…"))  # greyed with its reason (OR-20)
         self.all_tabs_button.setEnabled(bool(self.sessions))  # greyed with its reason, never hidden (OR-20)
         self.all_tabs_button.setToolTip(_(ALL_TABS_TIP) if self.sessions else _(NO_TAB_OPEN_TEXT))
+        self._update_command_line()
+        self._update_keeping()
         self.update_queue_actions()
         self._update_selection_actions()
         self._update_paste_actions()

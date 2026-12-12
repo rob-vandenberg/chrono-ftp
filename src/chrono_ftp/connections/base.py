@@ -1,4 +1,5 @@
 import hashlib
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
@@ -15,9 +16,11 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, LocalActionFa
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "base.py 1.0.74"
+__version__ = "base.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The recycle folder on the server: a delete and an overwrite move what was there into it, the folder made where missing and
+#          the time added to a name that is taken there; the commands after login, run and logged the same way on SSH and FTP (FO-05)
 # v1.0.74: run_streamed: a command whose output comes record by record; server_time: a time of find as the listings show it (FN-01)
 # v1.0.72: follows_folder_links: whether a download and a folder size go into a link to a folder (FL-07)
 # v1.0.72: keep_alive: what the window asks of an idle connection now and then; it says something only when its keepalive is due (FL-03)
@@ -77,6 +80,8 @@ FIND_PRINTF: str = "find-printf"  # the tool name of a find that prints the size
 KeepGoing = Callable[[], bool]  # asked before every block: False stops the work at once
 Progress = Callable[[int], None]  # bytes done since the last call; it may raise to stop the transfer
 Limit = int | Callable[[], int]  # KB per second, 0 for none; a function is asked again for every block, so a change takes effect at once
+RECYCLE_STAMP: str = "%Y-%m-%d %H-%M-%S"  # added to a name the recycle folder holds already (FO-05)
+HOLDS_RECYCLE_TEXT: str = N_("This folder holds the recycle folder {folder}, so it can't be moved into it. Delete what is in it, or choose another recycle folder on the Server page of the connection.")
 LIMIT_STEP_SECONDS: float = 0.2  # a pause for the limit is cut in steps this long, so a stop or a new limit is never kept waiting
 
 
@@ -332,6 +337,46 @@ def normalized(path: str) -> str:
     return "/" + joined_parts if path.startswith("/") else joined_parts or "."
 
 
+def recycled_name(name: str, taken: Callable[[str], bool], moment: float) -> str:
+    """The name a file gets in the recycle folder: its own, or, where that is taken, with the time added before its extension (FO-05)."""
+    if not taken(name):
+        return name
+    stamp = time.strftime(RECYCLE_STAMP, time.localtime(moment))
+    stem, dot, extension = name.rpartition(".")
+    stem, extension = (stem, dot + extension) if dot and stem else (name, "")
+    candidate, number = f"{stem} ({stamp}){extension}", 2
+    while taken(candidate):  # two in the same second
+        candidate, number = f"{stem} ({stamp} {number}){extension}", number + 1
+    return candidate
+
+
+def recycle_folder_path(typed: str, home: str) -> str:
+    """The recycle folder as a full path: one typed without a slash first lies in the home folder; empty where there is none (FO-05)."""
+    folder = typed.strip()
+    if not folder:
+        return ""
+    return normalized(folder if folder.startswith("/") else joined(home or "/", folder))
+
+
+def in_recycle_folder(path: str, folder: str) -> bool:
+    """Whether path is the recycle folder or lies in it: deleting there deletes for real, which is how the folder is emptied (FO-05)."""
+    path = normalized(path)
+    return bool(folder) and (path == folder or path.startswith(folder.rstrip("/") + "/"))
+
+
+def run_login_commands(log: SessionLog, commands: Sequence[str], run_one: Callable[[str], str]) -> None:
+    """The commands after login, in their order (FO-05). run_one gives the server's complaint, empty when it agreed; a command that fails
+    is written to the session log and stops nothing, not the login and not the commands after it."""
+    for command in commands:
+        log.asked(f"command after login: {command}")
+        try:
+            complaint = run_one(command)
+        except (ChronoFtpError, OSError, EOFError, ValueError) as error:
+            complaint = str(error) or type(error).__name__
+        if complaint:
+            log.failed(f"the command after login failed: {complaint}")
+
+
 def parent_of(path: str) -> str:
     return str(PurePosixPath(path).parent)
 
@@ -343,6 +388,7 @@ class RemoteConnection(ABC):
     encrypted: bool = True  # False only for FTP without TLS, which the person chose (OR-19)
     log: SessionLog = QUIET  # what is asked and answered, where the person switched the log on (FP-02)
     password_changed_at_login: bool = False  # the server said the password had expired and took the new one at the login (FK-06)
+    recycle_folder: str = ""  # as the person typed it on the Server page; empty: a delete deletes (FO-05)
 
     @abstractmethod
     def connect(self) -> None: ...
@@ -499,10 +545,36 @@ class RemoteConnection(ABC):
             aside = self.fresh_details(kept)
             if aside is not None and not _same_file(aside, old):
                 return Swapped.CHANGED
-            self.delete(kept, False)
+            if not self.recycle(kept, target.rsplit("/", 1)[-1]):  # the old file goes to the recycle folder, where there is one (FO-05)
+                self.delete(kept, False)
         except RemoteActionFailed:  # also a connection that broke off just now: the new file stands all the same
             return Swapped.NOT_REMOVED
         return Swapped.REMOVED
+
+    def recycle_path(self) -> str:
+        """The recycle folder as a full path, empty where there is none (FO-05)."""
+        return recycle_folder_path(self.recycle_folder, self.home() if self.recycle_folder.strip() and not self.recycle_folder.strip().startswith("/") else "")
+
+    def recycle(self, path: str, name: str = "") -> bool:
+        """What is at path moves into the recycle folder, under name (its own where none is given), with the time added where that is
+        taken there; the folder is made where it is missing. False: there is no recycle folder, or path is in it, so the caller deletes
+        for real; that is how the recycle folder is emptied (FO-05)."""
+        folder = self.recycle_path()
+        path = normalized(path)
+        if not folder or in_recycle_folder(path, folder):
+            return False
+        if folder.startswith(path.rstrip("/") + "/"):
+            raise RemoteActionFailed(_(HOLDS_RECYCLE_TEXT).format(folder=shown_name(folder)))
+        missing: list[str] = []
+        probe = folder
+        while probe not in ("", "/") and self.fresh_details(probe) is None:
+            missing.append(probe)
+            probe = parent_of(probe)
+        for making in reversed(missing):
+            self.make_folder(making)
+        kept = recycled_name(name or path.rsplit("/", 1)[-1], lambda candidate: self.name_taken(joined(folder, candidate)), time.time())
+        self.rename(path, joined(folder, kept))
+        return True
 
     def place_new(self, temporary: str, target: str) -> None:
         """A finished temporary file takes a name nothing has, and never replaces what took that name meanwhile (NameTaken). This

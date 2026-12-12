@@ -21,3 +21,4 @@
 19. [[D-095]] Apply goes through the queue
 20. [[D-096]] Moved files, and two folders on this computer
 21. [[D-120]] Find Files on every connection
+22. [[D-122]] The console, the command line and custom commands

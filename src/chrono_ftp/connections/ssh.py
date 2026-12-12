@@ -20,7 +20,7 @@ from asyncssh.packet import SSHPacket, String, UInt32, UInt64
 
 from chrono_ftp.connections import proxy, sessionlog, sshlogin, trust
 from chrono_ftp.connections.passwordchange import PASSWD_COMMAND, AskedTooOften, PasswordAnswer, PasswordTalk, shown_answer
-from chrono_ftp.connections.base import HOST_KEY_KIND, JUMP_HOST_KIND, FIND_PRINTF, CHECKSUM_ALGORITHMS, NO_CHECKSUM_TEXT, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, size_from, HALF_COPY_LEFT_TEXT, NO_ATOMIC_TEXT, NO_COPY_TEXT, NO_HARD_LINKS_TEXT, NO_PASSWORD_TEXT, LOCAL_READ_TEXT, LOCAL_WRITE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, SHORT_TEXT, Capabilities, CommandResult, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_now, limit_pauses, safe_name
+from chrono_ftp.connections.base import HOST_KEY_KIND, JUMP_HOST_KIND, FIND_PRINTF, CHECKSUM_ALGORITHMS, NO_CHECKSUM_TEXT, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, size_from, HALF_COPY_LEFT_TEXT, NO_ATOMIC_TEXT, NO_COPY_TEXT, NO_HARD_LINKS_TEXT, NO_PASSWORD_TEXT, LOCAL_READ_TEXT, LOCAL_WRITE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, SHORT_TEXT, Capabilities, CommandResult, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_now, limit_pauses, run_login_commands, safe_name
 from chrono_ftp.core import serveroptions, sshoptions
 from chrono_ftp.core.sshoptions import SshOptions
 from chrono_ftp.core.addresses import shortened
@@ -31,9 +31,10 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionL
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ssh.py 1.0.74"
+__version__ = "ssh.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The commands after login run in the shell on every login, and the recycle folder is known (FO-05)
 # v1.0.74: run_streamed hands every record of a find over as it comes; server_time shifts its times as the listings (FN-01)
 # v1.0.72: The keepalive of the connection (off, keepalive messages or a dummy command, at its interval), links resolved or not, and the
 #          time difference the person set added to every time the server gives and taken off a time set there (FL-03, FL-05, FL-07)
@@ -415,6 +416,7 @@ class SshConnection(RemoteConnection):
         self.log = sessionlog.log_for(connection.name, connection.not_saved)
         self.log.hide(password)  # never written, whatever the level (OR-19)
         self.capabilities = Capabilities()
+        self.recycle_folder = connection.server.recycle_folder  # FO-05
         self._loop: asyncio.AbstractEventLoop = asyncio.new_event_loop()
         self._thread: threading.Thread = threading.Thread(target=self._loop.run_forever, daemon=True)
         self._thread.start()
@@ -798,6 +800,15 @@ class SshConnection(RemoteConnection):
         hashes = frozenset(CHECKSUM_ALGORITHMS) if CHECK_FILE_EXTENSIONS & set(hello_extensions(self._sftp)) else frozenset[str]()  # the server says which it used
         # SFTP itself can do these, with or without a shell
         self.capabilities = replace(self._detect(), resume=True, timestamps=True, rights=True, cut=True, durable=durable, server_copy=copies, symlinks=True, hardlinks=hardlinks, atomic_rename=atomic, checksums=hashes)
+        if self.connection.server.login_commands:
+            run_login_commands(self.log, self.connection.server.login_commands, self._login_command)  # FO-05
+
+    def _login_command(self, command: str) -> str:
+        """One command after login, in the shell of the server; without a shell it can't run, which the log says (FO-05)."""
+        if not self.capabilities.shell:
+            return _("This server has no shell to run it in.")
+        result = self.run(command)
+        return "" if result.status == 0 else result.errors.strip() or f"exit status {result.status}"
 
     def _why_it_ended(self, error: Exception) -> str:
         """The server answered and the login ended all the same. It is said as it is known: the server's own reason where it gave one,

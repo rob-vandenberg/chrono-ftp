@@ -17,3 +17,4 @@
 15. [[D-087]] Masks in transfers
 16. [[D-095]] Apply goes through the queue
 17. [[D-099]] Copy and paste files between tabs
+18. [[D-124]] Keeping a remote folder up to date

@@ -30,9 +30,10 @@ from chrono_ftp.transfers.options import Action
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "rsyncway.py 0.0.65"
+__version__ = "rsyncway.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: An upload to a connection with a recycle folder goes file by file, so a file it replaces moves to that folder (FO-05)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.54: Each file of trusted hosts given to rsync's ssh stands between quotes, and a name ssh cannot be told at all leaves
@@ -89,6 +90,8 @@ def rsync_possible(job: Job) -> bool:
     connection Chrono FTP made itself, which honours every one of them (FK, OR-19)."""
     if job.upload and job.options.set_rights:
         return False
+    if job.upload and job.connection.server.recycle_folder.strip():
+        return False  # rsync would write over what is there; file by file moves it to the recycle folder first (FO-05)
     if sshoptions.needs_its_own_login(job.connection.ssh):
         return False  # rsync goes over the system's own ssh, which knows nothing of this connection's way in (FK-03, FK-04, OR-19)
     if not can_be_named_to_ssh(trust.known_hosts_path()):

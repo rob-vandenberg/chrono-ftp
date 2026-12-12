@@ -18,7 +18,7 @@ from typing import BinaryIO, cast, override
 from cryptography import x509
 
 from chrono_ftp.connections import ftplisting, sessionlog, trust
-from chrono_ftp.connections.base import CERTIFICATE_KIND, NO_CHECKSUM_TEXT, KeepGoing, checksum_from, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, HALF_COPY_LEFT_TEXT, NO_COPY_TEXT, GONE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, Capabilities, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_pauses, parent_of, safe_name
+from chrono_ftp.connections.base import CERTIFICATE_KIND, run_login_commands, NO_CHECKSUM_TEXT, KeepGoing, checksum_from, TOO_LARGE_TEXT, FreeSpace, KeepGoing, ServerInfo, log_listing, HALF_COPY_LEFT_TEXT, NO_COPY_TEXT, GONE_TEXT, LocalFile, NAME_TAKEN_TEXT, NO_ROOM_TEXT, NO_TIME_TEXT, NOT_EMPTY_TEXT, Capabilities, Limit, Progress, RemoteConnection, RemoteEntry, UnknownServer, joined, limit_pauses, parent_of, safe_name
 from chrono_ftp.core import serveroptions
 from chrono_ftp.core.addresses import shortened
 from chrono_ftp.core.connection import Connection
@@ -27,9 +27,10 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionL
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ftp.py 1.0.74"
+__version__ = "ftp.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The commands after login are sent as FTP commands on every login, and the recycle folder is known (FO-05)
 # v1.0.74: An MLSD link keeps where it points (os.unix=slink:target), so a walk sees a link back up (FN-01)
 # v1.0.73: Keepalive Off still checks every 30 seconds whether the connection is there (Q150); MLSD links are resolved (Q151)
 # v1.0.72: The FTP and server options of the connection (FL, D-118, D-119): None, Implicit or Explicit TLS, and a server without TLS for
@@ -410,6 +411,7 @@ class FtpConnection(RemoteConnection):
         self._checksum_commands: dict[str, str] = {}  # an older checksum command per algorithm, where FEAT names one
         self._hash_chosen: str = ""  # the algorithm OPTS HASH chose on this control connection
         self.options: serveroptions.ServerOptions = connection.server  # FL
+        self.recycle_folder = connection.server.recycle_folder  # FO-05
         self._mlsd: bool = self.options.mlsd != serveroptions.OFF  # whether listings use MLSD; auto learns it from FEAT and the first refusal
         self._list_all: str = self.options.list_all  # LIST -a: auto until the first listing tells
         self._list_difference: float | None = None if self.options.time_automatic else self.options.time_minutes * 60.0  # LIST times (FL-05)
@@ -568,6 +570,15 @@ class FtpConnection(RemoteConnection):
         self._ftp = session
         self.capabilities = abilities
         self.log.note("logged in, " + ("encrypted with TLS" if self.encrypted else "not encrypted"))
+        run_login_commands(self.log, self.options.login_commands, lambda command: self._login_command(session, command))  # FO-05
+
+    def _login_command(self, session: ftplib.FTP, command: str) -> str:
+        """One command after login, sent as it was typed: FTP has no shell, so these are FTP commands (FO-05, Q162)."""
+        try:
+            self.log.answered(session.sendcmd(command))
+        except ftplib.Error as error:
+            return str(error)
+        return ""
 
     def _login_ended(self, error: BaseException) -> ConnectionFailed:
         """A login that ended: a server that never greeted could not be reached; one that did is told as it is known (D-111, OR-23).

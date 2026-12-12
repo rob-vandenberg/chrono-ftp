@@ -11,7 +11,7 @@ from typing import override
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import QMessageBox
 
-from chrono_ftp.connections.base import joined, parent_of, RemoteConnection, RemoteEntry, safe_name, shown_name
+from chrono_ftp.connections.base import in_recycle_folder, recycle_folder_path, joined, parent_of, RemoteConnection, RemoteEntry, safe_name, shown_name
 from chrono_ftp.core import platforms
 from chrono_ftp.core import masks
 from chrono_ftp.core.errors import ConnectionLost, RemoteActionFailed
@@ -25,9 +25,10 @@ from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowserver.py 1.0.74"
+__version__ = "windowserver.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: With a recycle folder a delete moves what was chosen there, and the question says so (FO-05)
 # v1.0.74: Find Files on every connection, in the new find window: masks with sizes and dates, results as they come, Stop, and Go
 #          to, Download, Edit and Delete for what was found (FN-01)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
@@ -49,6 +50,9 @@ __version__ = "windowserver.py 1.0.74"
 
 MOST_NAMED: int = 20  # found items named in the question before a delete, at most
 MORE_NAMED_TEXT: str = N_("and {count} more")
+RECYCLE_QUESTION_TEXT: str = N_("Move to the recycle folder {recycle} on the server, from {folder}: {names}?")
+REALLY_DELETED_TEXT: str = N_("Deleted for real, as they are the recycle folder or in it: {names}")
+RECYCLE_FOUND_QUESTION_TEXT: str = N_("Move to the recycle folder {recycle} on the server: {names}?")
 
 class _SearchRelay(QObject):
     """What a search finds, on its way from the tab's thread to the Find Files window, for as long as that window is there (FN-01)."""
@@ -110,14 +114,24 @@ class ServerPart(WindowBase):
             return
         session, folder, chosen = screen
         names = ", ".join(fitting(shown_name(entry.name), self) for entry in chosen)
-        if self.settings.confirm_delete and QMessageBox.question(self, _("Delete"), box_text(_("Delete in {folder} on the server: {names}?").format(folder=fitting(shown_name(folder), self), names=names))) != QMessageBox.StandardButton.Yes:
+        recycle = recycle_folder_path(session.connection.server.recycle_folder, session.home_folder)
+        moved = [entry.name for entry in chosen if recycle and not in_recycle_folder(joined(folder, entry.name), recycle)]
+        if moved:  # FO-05: what is in the recycle folder itself, or is that folder, is deleted for real, and the question says which
+            really = [entry.name for entry in chosen if entry.name not in moved]
+            question = _(RECYCLE_QUESTION_TEXT).format(folder=fitting(shown_name(folder), self), names=", ".join(fitting(shown_name(name), self) for name in moved), recycle=fitting(shown_name(recycle), self))
+            if really:
+                question += "\n\n" + _(REALLY_DELETED_TEXT).format(names=", ".join(fitting(shown_name(name), self) for name in really))
+        else:
+            question = _("Delete in {folder} on the server: {names}?").format(folder=fitting(shown_name(folder), self), names=names)
+        if self.settings.confirm_delete and QMessageBox.question(self, _("Delete"), box_text(question)) != QMessageBox.StandardButton.Yes:
             return  # asked unless the person switched it off in Settings, Confirmations (FP-01)
 
         finished: list[str] = []  # a refusal halfway: what went before it is gone all the same
 
         def work(remote: RemoteConnection) -> None:
             for entry in chosen:
-                remote.delete(joined(folder, entry.name), entry.is_folder and not entry.is_link)
+                if not remote.recycle(joined(folder, entry.name)):  # into the recycle folder, where the connection has one (FO-05)
+                    remote.delete(joined(folder, entry.name), entry.is_folder and not entry.is_link)
                 finished.append(entry.name)
 
         self._ask(session, work, self._gone_and_refresh(session, folder, finished), refresh_after_failure=True, on_failure=lambda: self._stop_editing(session, folder, finished))
@@ -203,14 +217,28 @@ class ServerPart(WindowBase):
         window.delete_requested.connect(delete)
         window.show()
 
+    @staticmethod
+    def _named(paths: list[str], window: FindWindow) -> str:
+        """At most MOST_NAMED of them by name, so the box of a large result stays readable."""
+        names = ", ".join(fitting(shown_name(path), window) for path in paths[:MOST_NAMED])
+        if len(paths) > MOST_NAMED:
+            names += " " + _(MORE_NAMED_TEXT).format(count=len(paths) - MOST_NAMED)
+        return names
+
     def _delete_found(self, session: Session, chosen: list[Found], window: FindWindow, forget: Callable[[set[str], set[str]], None]) -> None:
         """Found items deleted, from whatever folders they are in: asked first as every delete is (FP-01), then gone from the results."""
         if not chosen:
             return
-        names = ", ".join(fitting(shown_name(found.path), window) for found in chosen[:MOST_NAMED])  # a large result: the box stays readable
-        if len(chosen) > MOST_NAMED:
-            names += " " + _(MORE_NAMED_TEXT).format(count=len(chosen) - MOST_NAMED)
-        if self.settings.confirm_delete and QMessageBox.question(window, _("Delete"), box_text(_("Delete on the server: {names}?").format(names=names))) != QMessageBox.StandardButton.Yes:
+        recycle = recycle_folder_path(session.connection.server.recycle_folder, session.home_folder)
+        moved = [found.path for found in chosen if recycle and not in_recycle_folder(found.path, recycle)]
+        really = [found.path for found in chosen if found.path not in moved]
+        if moved:  # FO-05: what is in the recycle folder itself is deleted for real, and the question says which
+            question = _(RECYCLE_FOUND_QUESTION_TEXT).format(names=self._named(moved, window), recycle=fitting(shown_name(recycle), window))
+            if really:
+                question += "\n\n" + _(REALLY_DELETED_TEXT).format(names=self._named(really, window))
+        else:
+            question = _("Delete on the server: {names}?").format(names=self._named(really, window))
+        if self.settings.confirm_delete and QMessageBox.question(window, _("Delete"), box_text(question)) != QMessageBox.StandardButton.Yes:
             return
         finished: list[Found] = []  # a refusal halfway: what went before it is gone all the same
         folders: set[str] = set()  # the folders deleted: what was found below them went with them
@@ -221,7 +249,7 @@ class ServerPart(WindowBase):
         def work(remote: RemoteConnection) -> None:
             for found in sorted(chosen, key=lambda item: item.path.count("/")):  # a folder before what is in it
                 whole_folder = found.entry.is_folder and not found.entry.is_link
-                if not below_deleted(found.path):
+                if not below_deleted(found.path) and not remote.recycle(found.path):  # FO-05
                     remote.delete(found.path, whole_folder)
                 if whole_folder:
                     folders.add(found.path)

@@ -22,9 +22,10 @@ from chrono_ftp.ui.settingsdialog import SettingsDialog
 from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, HIGHEST_QUEUE_HEIGHT, LOCAL_MENU, REMOTE_MENU, SETTINGS_NOT_KEPT_TEXT, WindowBase
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlayout.py 1.0.74"
+__version__ = "windowlayout.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: Commands ▸ in both right-click menus (FO-04)
 # v1.0.74: Edit With and Open With at the end of the right-click menu of both sides (FN-03)
 # v0.0.65: Every other window's size and place are kept in window.json with the main window's, the connections window's too; texts looked
 #          up where they are shown (D-114, D-115)
@@ -122,6 +123,7 @@ class LayoutPart(WindowBase):
         paths = self.local_side.selected_paths()
         one = paths[0] if len(paths) == 1 and os.path.isfile(paths[0]) else None
         add_open_menus(menu, self.settings.editors, os.path.basename(one) if one is not None else None, lambda command, _follow: self._open_local_with(one or "", command), self)  # FN-03
+        self._add_commands_items(menu, LOCAL)  # FO-04
         open_menu(menu, self.local_side.file_list.mapToGlobal(place))
         menu.deleteLater()
 
@@ -135,6 +137,7 @@ class LayoutPart(WindowBase):
             add_open_menus(menu, self.settings.editors, one.name, lambda command, follow: self._edit_entry(session, folder, one.name, command, follow), self)  # FN-03
         else:
             add_open_menus(menu, self.settings.editors, None, lambda _command, _follow: None, self)
+        self._add_commands_items(menu, REMOTE)  # FO-04
         open_menu(menu, self.remote_side.file_list.mapToGlobal(place))
         menu.deleteLater()
 

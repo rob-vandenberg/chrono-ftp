@@ -15,9 +15,10 @@ from chrono_ftp.transfers.job import Job, Stopped
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "sidework.py 0.0.65"
+__version__ = "sidework.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: A delete on the server moves to the recycle folder, where the connection has one (FO-05)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.43: Initial: the deletes, moves, dates and local copies of Apply, each as one item of the queue (FF-10, D-095)
@@ -88,7 +89,8 @@ def _make_remote_folders(connection: RemoteConnection, path: str) -> None:
 
 def _on_the_server(connection: RemoteConnection, work: SideWork, step: Step) -> None:
     if work == SideWork.DELETE:
-        connection.delete(step.path, step.is_folder)
+        if not connection.recycle(step.path):  # FO-05
+            connection.delete(step.path, step.is_folder)
         return
     if work == SideWork.TOUCH:
         if step.moment is not None:

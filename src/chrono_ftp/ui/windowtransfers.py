@@ -26,9 +26,10 @@ from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowtransfers.py 0.0.65"
+__version__ = "windowtransfers.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The end of a job tells Keep Remote Folder Up to Date of a change it sent (FO-06)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: A job that ended may be a copy on its way from one server to another, which then goes on (FI-03)
@@ -376,6 +377,7 @@ class TransfersPart(WindowBase):
         self._follow_queue(job)
         self._edit_job_ended(job)
         self._relay_job_ended(job)  # a copy on its way from one server to another (FI-03)
+        self._keeping_job_changed(job)  # a change sent by Keep Remote Folder Up to Date (FO-06)
         if job.state == State.RUNNING:
             self.ends_shown.discard(id(job))  # a retry or a resume: its next end is news again
         ended = job.state in ENDED

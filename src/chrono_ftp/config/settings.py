@@ -13,14 +13,17 @@ from chrono_ftp.core.filecolours import MOST_RULES, ColourRule, colour_valid
 from chrono_ftp.core.logrules import KEPT, OFF, SIZE_MEGABYTES, kept_valid, level_valid, size_valid
 from chrono_ftp.core.masks import LONGEST_MASK, problem
 from chrono_ftp.core.synchronizing import Criterion, Direction, Mode, Options as SyncOptions, MOST_SCAN_COUNTS, LONGEST_PAIR, MOST_FILES_COUNTED
+from chrono_ftp.core.customcommands import MOST_COMMANDS, CustomCommand, command_valid
 from chrono_ftp.core.editors import MOST_EDITORS, STANDARD_EDITORS, SYSTEM_DEFAULT, Editor, editor_valid
 from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, Preset, PresetRules
 from chrono_ftp.core.transferoptions import NAME_CASES, RESUME_MODES, TRANSFER_MODES, TransferOptions, rights_valid
 
 # --- Version ------------------------------------------------------------
-__version__ = "settings.py 1.0.74"
+__version__ = "settings.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: The custom commands, none at first (FO-04), and the options of keeping a remote folder up to date: synchronize first and
+#          continue on error off, at most 1,000 folders watched (FO-06, Q163)
 # v1.0.74: The editors per file type, text and images at first, both the system's default program (FN-03)
 # v1.0.72: How a lost connection is logged in again: during a transfer, when idle, and for how long; the reference program's standards
 #          (FL-04)
@@ -125,6 +128,10 @@ class ToolbarChoices:
     text_under: tuple[str, ...] = ()  # "toolbar/button": the buttons with their text under the icon
 
 
+KEEP_MOST_FOLDERS: int = 1000  # the most folders keeping a remote folder up to date watches at first (FO-06, Q163)
+FEWEST_KEPT_FOLDERS: int = 1
+MOST_KEPT_FOLDERS: int = 100000
+
 @dataclass(frozen=True)
 class Settings:
     tree_place: str = TREE_LEFT
@@ -172,6 +179,10 @@ class Settings:
     reconnect_transfer_seconds: int = RECONNECT_TRANSFER_SECONDS  # a connection lost during a transfer logs in again after this; 0: never (FL-04)
     reconnect_idle_seconds: int = RECONNECT_IDLE_SECONDS  # a connection lost while idle logs in again after this; 0: never
     reconnect_limit_seconds: int = RECONNECT_LIMIT_SECONDS  # how long it keeps trying; 0: without end
+    commands: tuple[CustomCommand, ...] = ()  # the custom commands, in the order the person keeps them (FO-04)
+    keep_synchronize_first: bool = False  # keeping a remote folder up to date first makes it like the local one (FO-06)
+    keep_continue_on_error: bool = False  # a change that can't be sent stops the keeping, unless this is on
+    keep_most_folders: int = KEEP_MOST_FOLDERS  # the most folders watched, the local folder's own included (Q163)
 
 
 def remember_mask(history: tuple[str, ...], mask: str) -> tuple[str, ...]:
@@ -274,6 +285,23 @@ def _editors(data: object) -> tuple[Editor, ...]:
         if isinstance(mask, str) and isinstance(command, str) and editor_valid(mask, command):
             found.append(Editor(mask, command))
     return tuple(found)
+
+
+def _commands(data: object) -> tuple[CustomCommand, ...]:
+    """Each custom command on its own: a damaged one is left out, the others stay in their order (OR-15)."""
+    found: list[CustomCommand] = []
+    for item in cast(list[object], data)[:MOST_COMMANDS] if isinstance(data, list) else []:
+        if not isinstance(item, dict):
+            continue
+        values = cast(dict[str, object], item)
+        name, line, on_server, output = values.get("name"), values.get("line"), values.get("on_server"), values.get("output")
+        if command_valid(name, line, on_server, output):
+            found.append(CustomCommand(cast(str, name), cast(str, line), cast(bool, on_server), cast(str, output)))
+    return tuple(found)
+
+
+def keep_most_folders_valid(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and FEWEST_KEPT_FOLDERS <= value <= MOST_KEPT_FOLDERS
 
 
 def _names(data: object) -> tuple[str, ...]:
@@ -479,6 +507,10 @@ def load() -> Settings:
         reconnect_transfer_seconds=number("reconnect_transfer_seconds", reconnect_valid, RECONNECT_TRANSFER_SECONDS),
         reconnect_idle_seconds=number("reconnect_idle_seconds", reconnect_valid, RECONNECT_IDLE_SECONDS),
         reconnect_limit_seconds=number("reconnect_limit_seconds", reconnect_limit_valid, RECONNECT_LIMIT_SECONDS),
+        commands=_commands(data.get("commands")),
+        keep_synchronize_first=flag("keep_synchronize_first", False),
+        keep_continue_on_error=flag("keep_continue_on_error", False),
+        keep_most_folders=number("keep_most_folders", keep_most_folders_valid, KEEP_MOST_FOLDERS),
     )
 
 

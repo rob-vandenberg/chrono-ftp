@@ -1,9 +1,10 @@
 from dataclasses import dataclass
 
 # --- Version ------------------------------------------------------------
-__version__ = "serveroptions.py 1.0.72"
+__version__ = "serveroptions.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: Commands run right after login, and a recycle folder on the server for what is deleted or overwritten (FO-05)
 # v1.0.72: Initial: the FTP and server options of one connection, each with the standard that keeps a connection working exactly as it
 #          did before this version, apart from the encryption question (FL-01 to FL-07, D-118)
 
@@ -51,6 +52,10 @@ MOST_MINUTES: int = 24 * 60
 LONGEST_ACCOUNT: int = 255
 LONGEST_PATH: int = 4096
 
+# FO-05: commands after login, and the recycle folder
+MOST_LOGIN_COMMANDS: int = 50
+LONGEST_LOGIN_COMMAND: int = 1000
+
 
 @dataclass(frozen=True)
 class ServerOptions:
@@ -83,6 +88,9 @@ class ServerOptions:
     # FL-07: links (SSH and FTP)
     resolve_links: bool = True  # what a link leads to is asked, so a link to a folder opens as a folder
     follow_folder_links: bool = False  # a download and a folder size go into a link to a folder; never a delete or a change of rights
+    # FO-05: commands after login (shell commands on SSH, FTP commands on FTP), and the recycle folder on the server
+    login_commands: tuple[str, ...] = ()
+    recycle_folder: str = ""  # empty: a delete deletes; else what is deleted or overwritten moves into this folder
 
 
 STANDARD: ServerOptions = ServerOptions()

@@ -53,9 +53,10 @@ from chrono_ftp.ui.windowbase import WindowBase
 from chrono_ftp.core.language import _, N_, Plural
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowsynchronize.py 0.0.65"
+__version__ = "windowsynchronize.py 1.0.75"
 
 # --- Version history ----------------------------------------------------
+# v1.0.75: _add_side_job is shared with Keep Remote Folder Up to Date (FO-06)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: What a run on this computer says at its end comes from ui/startabort.py, shared with the paste of files (D-099)
@@ -377,6 +378,7 @@ class SynchronizePart(WindowBase):
                 gathered.setdefault((SideWork.COPY, row.action == Action.COPY_THERE), []).append(Step(source, target, is_folder=row.is_folder))
         return [SideJob(work, there, tuple(steps)) for (work, there), steps in gathered.items() if steps]
 
+    @override
     def _add_side_job(self, session: Session, side: SideJob) -> Job | None:
         remote = session.remote
         if remote is None:
