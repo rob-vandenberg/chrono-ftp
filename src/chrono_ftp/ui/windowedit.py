@@ -2,7 +2,7 @@
 
 import os
 import shutil
-import tempfile
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from typing import override
@@ -11,17 +11,21 @@ from PySide6.QtWidgets import QMessageBox
 
 from chrono_ftp.connections.base import joined, RemoteConnection, shown_name
 from chrono_ftp.core.transferoptions import plain
-from chrono_ftp.engine.cleanup import EDIT_FOLDER_PREFIX
+from chrono_ftp.core.editors import SYSTEM_DEFAULT, command_for, program_name
+from chrono_ftp.engine.editing import HANDED_OVER_SECONDS, mirrored_copy, start_program
 from chrono_ftp.transfers.queue import Job, State
 from chrono_ftp.ui.session import EditedFile, is_at_or_below, login_of, no_progress, same_server, Session
-from chrono_ftp.ui.windowbase import EDIT_WAIT_TRIES, NOT_OPENABLE_TEXT, WINDOW_TITLE, WindowBase
+from chrono_ftp.ui.windowbase import EDIT_WAIT_TRIES, NOT_OPENABLE_TEXT, NOT_STARTED_TEXT, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import asked, box_text, fitting, told, wrapped
 from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowedit.py 0.0.65"
+__version__ = "windowedit.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: Edit opens the copy with the editor of Settings, Editors that fits, or the program chosen in Edit With and Open With; the
+#          copy's folder mirrors the server path; the end of a program Chrono FTP started ends the editing once the last save is on
+#          the server (FN-02, FN-03)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.41: A save goes byte for byte under its own name, whatever the transfer settings say of masks, text and names (FD-01 to FD-03)
@@ -36,6 +40,27 @@ __version__ = "windowedit.py 0.0.65"
 #          unsent changes is shown whole, over several lines, and unbroken in the box's details, to copy
 # v0.0.11: Initial: moved here from mainwindow.py, unchanged (D-041)
 
+
+
+def _stamp(path: str) -> tuple[int, int] | None:
+    """A file's time and size, to see whether it changed; None where it is not there."""
+    try:
+        status = os.stat(path)
+    except OSError:
+        return None
+    return status.st_mtime_ns, status.st_size
+
+
+def _remove_empty_folders(folder: str, top: str) -> None:
+    """The empty folders from folder up to top, top included: something else in one, perhaps the program's own copy, keeps it."""
+    while True:
+        try:
+            os.rmdir(folder)
+        except OSError:
+            return
+        if os.path.normpath(folder) == os.path.normpath(top):
+            return
+        folder = os.path.dirname(folder)
 
 
 class EditPart(WindowBase):
@@ -70,13 +95,11 @@ class EditPart(WindowBase):
         for copy in copies:
             edited = self.edited.pop(copy, None)
             self.edit_watcher.removePath(copy)
+            temporary = edited.temporary if edited is not None and edited.temporary else os.path.dirname(copy)
             if edited is None or not edited.pending:
-                shutil.rmtree(os.path.dirname(copy), ignore_errors=True)
+                shutil.rmtree(temporary, ignore_errors=True)
             elif not os.path.lexists(copy):
-                try:
-                    os.rmdir(os.path.dirname(copy))
-                except OSError:
-                    pass  # something else is in it, perhaps the program's own copy: it stays
+                _remove_empty_folders(os.path.dirname(copy), temporary)
 
     def edit(self) -> None:
         """A copy goes to a temporary folder and opens in the person's own program; every save goes back to the server."""
@@ -85,21 +108,22 @@ class EditPart(WindowBase):
             self._edit_entry(screen[0], screen[1], screen[2][0].name)
 
     @override
-    def _edit_entry(self, session: Session, folder: str, name: str) -> None:
+    def _edit_entry(self, session: Session, folder: str, name: str, command: str | None = None, follow: bool = True) -> None:
+        """command: the program to open it with; None: the first editor of Settings, Editors whose mask fits (FN-03). follow: whether
+        the end of that program ends the editing (FN-02); never for Windows' own Open With, which ends once a program is chosen."""
         if shown_name(name) != name:
             QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(NOT_OPENABLE_TEXT)))
             return
         already = next((copy for copy, edited in self.edited.items() if same_server(edited.session, session) and edited.folder == folder and edited.name == name), None)
         if already is not None and self.edited[already].pending:
-            self._open_local_file(already)  # its changes are not on the server yet: a fresh copy would lose them
+            self._open_copy(already, command, follow)  # its changes are not on the server yet: a fresh copy would lose them
             return
         place = (*login_of(session), folder, name)
         if not session.alive or place in self.fetching:
             return
         self.fetching.add(place)
         saves_before = self.edited[already].saves if already is not None else 0
-        temporary = tempfile.mkdtemp(prefix=EDIT_FOLDER_PREFIX)
-        copy = os.path.join(temporary, name)
+        temporary, copy = mirrored_copy(session.connection.host, folder, name)  # its folders tell the editor where it comes from (FN-02)
 
         def fetch(connection: RemoteConnection) -> None:
             connection.download(joined(folder, name), copy, no_progress)
@@ -112,13 +136,13 @@ class EditPart(WindowBase):
             if already is not None and already in self.edited:
                 if self.edited[already].pending or self.edited[already].saves != saves_before:  # saved during the download: that copy is the newest
                     shutil.rmtree(temporary, ignore_errors=True)
-                    self._open_local_file(already)
+                    self._open_copy(already, command, follow)
                     return
                 self._forget_edits([already])  # all of it reached the server, and the file may have changed there since
                 self.status.showMessage(_("Fresh copy of {name} opened. A window with the earlier copy no longer sends to the server").format(name=shown_name(name)))
-            self.edited[copy] = EditedFile(session, folder, name)
+            self.edited[copy] = EditedFile(session, folder, name, temporary=temporary, seen=_stamp(copy))
             self.edit_watcher.addPath(copy)
-            self._open_local_file(copy)
+            self._open_copy(copy, command, follow)
 
         def not_fetched() -> None:
             self.fetching.discard(place)
@@ -126,9 +150,44 @@ class EditPart(WindowBase):
 
         self._ask(session, fetch, opened, on_failure=not_fetched)
 
+    def _open_copy(self, copy: str, command: str | None, follow: bool) -> None:
+        """The copy opens in its program: the system's default program, which Chrono FTP can't follow, or a program it starts itself and
+        follows, so its end ends the editing once the last save is on the server (FN-02)."""
+        edited = self.edited.get(copy)
+        name = edited.name if edited is not None else os.path.basename(copy)
+        wanted = command_for(self.settings.editors, name) if command is None else command
+        if wanted == SYSTEM_DEFAULT:
+            self._open_local_file(copy)
+            return
+        process = start_program(wanted, copy)
+        if process is None:
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(NOT_STARTED_TEXT).format(program=shown_name(program_name(wanted)))))
+            return
+        if edited is not None and follow:
+            edited.process, edited.started, edited.closed, edited.saves_at_start = process, time.monotonic(), False, edited.saves
+
+    @override
+    def _editors_ended(self) -> None:
+        """Asked every second: a program Chrono FTP started for a copy that has ended ends its editing, once its last save is on the
+        server. One that ended at once, or without one save, handed the file to a window of it that was already open: that one is watched
+        on, as the system's default program is."""
+        for copy, edited in list(self.edited.items()):
+            process = edited.process
+            if process is None or process.poll() is None:
+                continue
+            edited.process = None
+            if _stamp(copy) != edited.seen:
+                self._edited_file_changed(copy)  # saved as it closed, and the watcher has not said so yet: that save goes first
+            if time.monotonic() - edited.started < HANDED_OVER_SECONDS or edited.saves == edited.saves_at_start:
+                continue  # handed over, perhaps by a slow launcher: the window it went to may still save
+            edited.closed = True
+            if not edited.pending:
+                self._forget_edits([copy])
+
     def _edited_file_changed(self, copy: str) -> None:
         edited = self.edited.get(copy)
         if edited is not None:
+            edited.seen = _stamp(copy)
             edited.unsent = True
             edited.saves += 1
             edited.held = False
@@ -207,6 +266,8 @@ class EditPart(WindowBase):
             self.edit_settle.start()  # saved again in the meantime: that save is a new one, whatever happened to this send
             return
         if job.state == State.DONE:
+            if edited.closed:
+                self._forget_edits([next(path for path, item in self.edited.items() if item is edited)])  # its program ended: the copy goes
             return
         edited.unsent = True  # closing asks first
         edited.held = True

@@ -20,3 +20,4 @@
 18. [[D-094]] Synchronize may delete, and says so first
 19. [[D-095]] Apply goes through the queue
 20. [[D-096]] Moved files, and two folders on this computer
+21. [[D-120]] Find Files on every connection

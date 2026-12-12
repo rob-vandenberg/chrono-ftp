@@ -30,9 +30,10 @@ from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowbase.py 1.0.72"
+__version__ = "windowbase.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: Find Files is no longer an action of a shell only (FN-01); Edit With, Open With and the end of an editor (FN-02, FN-03)
 # v1.0.72: An idle connection is asked for its keepalive every 5 seconds, and says something only when it is due (FL-03);
 #          reconnect_by_itself (FL-04)
 # v0.0.65: The connections window's own place in window.json is gone: windowkinds keeps every window's (D-114); texts looked up where they
@@ -81,7 +82,7 @@ START_HEIGHT: int = 800
 EMPTY_TAB_BAR_LINES: int = 2  # the row of the tabs keeps this height in lines, with or without tabs
 HIGHEST_LIMIT: int = 1_000_000
 CHECK_MILLISECONDS: int = 5_000  # how often an idle connection is asked for its keepalive, which says something only when it is due (FL-03, OR-3)
-SHELL_ACTIONS: tuple[str, ...] = ("search", "terminal")  # hidden on FTP, greyed on SFTP without a shell (D-027)
+SHELL_ACTIONS: tuple[str, ...] = ("terminal",)  # hidden on FTP, greyed on SFTP without a shell (D-027); Find works everywhere (FN-01)
 LOCAL_MENU: tuple[str, ...] = ("upload", "local_edit", "local_rename", "local_delete", "local_new", "local_new_file", "local_link", "local_properties", "local_explore")
 REMOTE_MENU: tuple[str, ...] = ("download", "edit", "rename", "move", "duplicate", "copy_to", "delete", "new_folder", "new_file", "link", "properties")
 CLOCK_MILLISECONDS: int = 1000
@@ -96,6 +97,7 @@ EDIT_WAIT_TRIES: int = 20  # a copy that stays away this often was removed
 SETTINGS_NOT_KEPT_TEXT: str = N_("These settings apply now, but could not be kept for next time.")
 NOT_A_NAME_TEXT: str = N_("A name can't hold a slash.")
 NOT_OPENABLE_TEXT: str = N_("This name can't be handed to another program. You can still download, rename or delete it.")
+NOT_STARTED_TEXT: str = N_("{program} could not be started.")  # FN-03
 
 
 class WindowBase(QMainWindow):
@@ -254,7 +256,13 @@ class WindowBase(QMainWindow):
     def _open_local_file(self, path: str) -> None:
         raise NotImplementedError
 
-    def _edit_entry(self, session: Session, folder: str, name: str) -> None:
+    def _edit_entry(self, session: Session, folder: str, name: str, command: str | None = None, follow: bool = True) -> None:
+        raise NotImplementedError
+
+    def _editors_ended(self) -> None:
+        raise NotImplementedError
+
+    def _open_local_with(self, path: str, command: str | None) -> None:
         raise NotImplementedError
 
     def install_my_key(self, session: Session | None = None) -> None:

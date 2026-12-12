@@ -313,3 +313,11 @@ The whole program can be drawn larger or smaller, and every list can have more r
 6. `transfers/queue.py`: a connection lost during a transfer logs in again and the transfer goes on (`reconnecting`, Settings > Connections).
 7. `transfers/filebyfile.py`, `engine/sizes.py`: links to folders followed for a download and a folder size where the connection says so, never into a folder the walk is already in (D-119).
 8. `ui/serveroptionspages.py`: the pages FTP and Server of the connection window; `ui/windowtabs.py`: the question about a server without TLS, and an idle connection that logs in again by itself; `ui/settingsdialog.py`: the page Connections.
+
+## Find and edit (block FN, 1.0.74)
+1. `engine/finding.py`: Find Files on every connection: one `find -printf` read as it comes where a shell with GNU find exists, else a walk of the listings with the loop guard of D-119; the mask with sizes and dates; batches reported as they are found, and a stop (D-120).
+2. `connections/base.py`, `ssh.py`: `run_streamed`, a command's output given record by record while it runs and ended on a stop; `server_time`, a time of the server on this computer's clock. `connections/ftp.py`: an MLSD link keeps its target.
+3. `ui/findwindow.py`: the Find Files window, its live results table and its buttons; `ui/windowserver.py` runs the search on the tab's thread and acts on the results.
+4. `core/editors.py`: the editors per file type, the first that fits, and a command line with the file as one word; `config/settings.py` keeps them (D-121).
+5. `engine/desktopapps.py`: the programs the desktop's `.desktop` files name for a type of file; `engine/editing.py`: the copy's folder that mirrors the server path, and a program started on its own.
+6. `ui/editorsettings.py`: the Editors page of Settings; `ui/openwith.py`: Edit With and Open With in both right-click menus; `ui/windowedit.py`: the editor that fits, and the end of a program Chrono FTP started; `ui/windowlocal.py`: a file of this computer opens with its editor.

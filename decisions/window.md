@@ -67,3 +67,4 @@
 65. [[D-115]] The language changes at once
 66. [[D-116]] The About window of every Chrono program
 67. [[D-117]] Updates are found, downloaded and installed
+68. [[D-121]] Editing with the editors per file type

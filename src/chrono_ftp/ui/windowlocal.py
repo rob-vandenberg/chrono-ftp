@@ -1,5 +1,6 @@
 """The actions of the main window on this computer: open, edit, rename and delete to the Trash."""
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast, override
@@ -10,15 +11,18 @@ from PySide6.QtWidgets import QMessageBox
 
 from chrono_ftp.connections.base import shown_name
 from chrono_ftp.core.errors import LocalActionFailed
+from chrono_ftp.core.editors import SYSTEM_DEFAULT, command_for, program_name
 from chrono_ftp.engine import localfiles
-from chrono_ftp.ui.windowbase import NOT_OPENABLE_TEXT, WINDOW_TITLE, WindowBase
+from chrono_ftp.engine.editing import start_program
+from chrono_ftp.ui.windowbase import NOT_OPENABLE_TEXT, NOT_STARTED_TEXT, WINDOW_TITLE, WindowBase
 from chrono_ftp.ui.plaintext import box_text, fitting
 from chrono_ftp.core.language import _
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlocal.py 0.0.65"
+__version__ = "windowlocal.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: Edit of a file here opens it with the editor of Settings, Editors that fits; Edit With and Open With (FN-03)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.38: Delete asks first unless the person switched that question off (FP-01)
@@ -47,7 +51,18 @@ class LocalPart(WindowBase):
     def _edit_local(self) -> None:
         paths = self.local_side.selected_paths()
         if len(paths) == 1:
-            self._open_local_file(paths[0])
+            self._open_local_with(paths[0], None)
+
+    @override
+    def _open_local_with(self, path: str, command: str | None) -> None:
+        """A file of this computer opens with the editor of Settings, Editors that fits (command None), or the program chosen in Edit
+        With and Open With (FN-03). It is the file itself: nothing to send anywhere, so its program's end is not followed."""
+        wanted = command_for(self.settings.editors, os.path.basename(path)) if command is None else command
+        if wanted == SYSTEM_DEFAULT:
+            self._open_local_file(path)
+            return
+        if start_program(wanted, path) is None:
+            QMessageBox.information(self, _(WINDOW_TITLE), box_text(_(NOT_STARTED_TEXT).format(program=shown_name(program_name(wanted)))))
 
     def _rename_local(self) -> None:
         chosen = self.local_side.selected_entries()

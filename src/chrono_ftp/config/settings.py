@@ -13,13 +13,15 @@ from chrono_ftp.core.filecolours import MOST_RULES, ColourRule, colour_valid
 from chrono_ftp.core.logrules import KEPT, OFF, SIZE_MEGABYTES, kept_valid, level_valid, size_valid
 from chrono_ftp.core.masks import LONGEST_MASK, problem
 from chrono_ftp.core.synchronizing import Criterion, Direction, Mode, Options as SyncOptions, MOST_SCAN_COUNTS, LONGEST_PAIR, MOST_FILES_COUNTED
+from chrono_ftp.core.editors import MOST_EDITORS, STANDARD_EDITORS, SYSTEM_DEFAULT, Editor, editor_valid
 from chrono_ftp.core.presets import LONGEST_NAME, MOST_PRESETS, STANDARD_NAME, Preset, PresetRules
 from chrono_ftp.core.transferoptions import NAME_CASES, RESUME_MODES, TRANSFER_MODES, TransferOptions, rights_valid
 
 # --- Version ------------------------------------------------------------
-__version__ = "settings.py 1.0.72"
+__version__ = "settings.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: The editors per file type, text and images at first, both the system's default program (FN-03)
 # v1.0.72: How a lost connection is logged in again: during a transfer, when idle, and for how long; the reference program's standards
 #          (FL-04)
 # v1.0.67: Check for updates: daily, weekly, monthly or never, daily at first (D-117)
@@ -144,6 +146,7 @@ class Settings:
     log_size_megabytes: int = SIZE_MEGABYTES
     logs_kept: int = KEPT
     file_colours: tuple[ColourRule, ...] = ()  # the first rule that fits a name colours its row (FQ-01); none at first
+    editors: tuple[Editor, ...] = STANDARD_EDITORS  # the first whose mask names a file opens it (FN-03); text and images at first
     thumbnail_megabytes: int = THUMBNAIL_MEGABYTES
     thumbnail_mask: str = THUMBNAIL_MASK
     toolbars: ToolbarChoices = field(default_factory=ToolbarChoices)
@@ -256,6 +259,20 @@ def _file_colours(data: object) -> tuple[ColourRule, ...]:
         mask, text, background = values.get("mask"), values.get("text", ""), values.get("background", "")
         if isinstance(mask, str) and mask.strip() and len(mask) <= LONGEST_MASK and isinstance(text, str) and isinstance(background, str) and colour_valid(text) and colour_valid(background):
             found.append(ColourRule(mask, text, background))
+    return tuple(found)
+
+
+def _editors(data: object) -> tuple[Editor, ...]:
+    """Each editor on its own: one that is damaged is left out, the others stay in their order (OR-15). A list the person emptied stays
+    empty: every file then opens in the system's default program."""
+    found: list[Editor] = []
+    for item in cast(list[object], data)[:MOST_EDITORS] if isinstance(data, list) else []:
+        if not isinstance(item, dict):
+            continue
+        values = cast(dict[str, object], item)
+        mask, command = values.get("mask"), values.get("command", SYSTEM_DEFAULT)
+        if isinstance(mask, str) and isinstance(command, str) and editor_valid(mask, command):
+            found.append(Editor(mask, command))
     return tuple(found)
 
 
@@ -436,6 +453,7 @@ def load() -> Settings:
         log_size_megabytes=number("log_size_megabytes", size_valid, SIZE_MEGABYTES),
         logs_kept=number("logs_kept", kept_valid, KEPT),
         file_colours=_file_colours(data.get("file_colours")),
+        editors=_editors(data["editors"]) if "editors" in data else STANDARD_EDITORS,
         thumbnail_megabytes=number("thumbnail_megabytes", thumbnail_megabytes_valid, THUMBNAIL_MEGABYTES),
         thumbnail_mask=mask if isinstance(mask := data.get("thumbnail_mask"), str) and len(mask) <= LONGEST_MASK else THUMBNAIL_MASK,
         toolbars=_toolbars(data.get("toolbars")),

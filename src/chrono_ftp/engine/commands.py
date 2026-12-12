@@ -7,9 +7,10 @@ from chrono_ftp.core.errors import ConnectionLost, NameTaken, RemoteActionFailed
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "commands.py 0.0.65"
+__version__ = "commands.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: search and search_command left: Find Files is engine/finding.py now (FN-01)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.45: Review round 3: every step of a replacing copy says in plain words what failed and that what the person had is untouched,
@@ -105,11 +106,6 @@ def without_overwriting(target: str, command: str) -> str:
     return f"if [ -e {quoted} ] || [ -L {quoted} ]; then echo {shlex.quote(_(TARGET_EXISTS_TEXT))} >&2; exit 1; fi; {command}"
 
 
-def search_command(folder: str, pattern: str) -> str:
-    start = f"./{folder}" if folder.startswith("-") else folder  # find has no --: a folder may never read as an expression
-    return f"find {shlex.quote(start)} -iname {shlex.quote(pattern)} 2>/dev/null"
-
-
 def checksum_command(path: str) -> str:
     return f"sha256sum -- {shlex.quote(path)}"
 
@@ -120,11 +116,6 @@ def run_checked(connection: RemoteConnection, command: str) -> str:
     if result.status != 0:
         raise RemoteActionFailed(result.errors.strip() or "The server refused this action.")
     return result.output
-
-
-def search(connection: RemoteConnection, folder: str, pattern: str) -> list[str]:
-    """find ends with an error when one folder can't be read; what it found still counts, so its status is not checked."""
-    return [line for line in connection.run(search_command(folder, pattern)).output.splitlines() if line]
 
 
 def can_change_owner(capabilities: Capabilities) -> bool:

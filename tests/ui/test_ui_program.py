@@ -31,9 +31,10 @@ from tests.fakeservers import PASSWORD, Passwd, USER, ssh_server
 from tests.ui.test_ui_sessions import connected, names_on_the_right, select, ssh_settings, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_program.py 1.0.72"
+__version__ = "test_ui_program.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: The settings window has the page Editors (FN-03)
 # v1.0.72: The settings window has the page Connections (FL-04)
 # v1.0.67: The tests of the old About window went with it; the new ones are in tests/ui/test_ui_about.py (D-116, D-117)
 # v0.0.41: The Presets page follows Transfers (FD-04)
@@ -65,10 +66,10 @@ def test_the_settings_window_has_its_pages_and_keeps_every_choice(qtbot: QtBot) 
     chosen = saved_settings.Settings(tree_place=saved_settings.TREE_ABOVE, show_hidden=False, transfers_at_once=3, last_connection="Shop", confirm_delete=False, double_click=saved_settings.TRANSFER, refresh_seconds=60, columns_per_tab=True, log_level=NORMAL, log_size_megabytes=7, logs_kept=1, reconnect_transfer_seconds=0, reconnect_idle_seconds=30, reconnect_limit_seconds=600)
     dialog = SettingsDialog(chosen)
     qtbot.addWidget(dialog)
-    assert [dialog.page_list.item(row).text() for row in range(dialog.page_list.count())] == ["General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Connections", "Confirmations", "Log"]
-    assert list(PAGES) == ["General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Connections", "Confirmations", "Log"]
+    assert [dialog.page_list.item(row).text() for row in range(dialog.page_list.count())] == ["General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Connections", "Editors", "Confirmations", "Log"]
+    assert list(PAGES) == ["General", "Panels", "Colours", "Transfers", "Presets", "Queue", "Connections", "Editors", "Confirmations", "Log"]
     dialog.show_page("Confirmations")
-    assert dialog.pages.currentIndex() == 7
+    assert dialog.pages.currentIndex() == 8
     assert dialog.chosen() == chosen  # unchanged, every value comes back as it was, also the last connection it does not show
 
 

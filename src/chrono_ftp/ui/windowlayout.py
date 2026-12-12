@@ -1,5 +1,6 @@
 """The right-click menus, the filter, the settings and the remembered sizes of the main window."""
 
+import os
 from dataclasses import replace
 from collections.abc import Callable
 from typing import override
@@ -14,15 +15,17 @@ from chrono_ftp.config.settings import remember_mask
 from chrono_ftp.ui.filelist import FileList
 from chrono_ftp.ui.maskdialog import FILTER, MaskDialog
 from chrono_ftp.ui.menus import open_menu
+from chrono_ftp.ui.openwith import add_open_menus
 from chrono_ftp.ui.queueview import LOWEST_HEIGHT
 from chrono_ftp.ui import windowkinds
 from chrono_ftp.ui.settingsdialog import SettingsDialog
 from chrono_ftp.ui.windowbase import CONNECTION_LIST_PARTS, HIGHEST_QUEUE_HEIGHT, LOCAL_MENU, REMOTE_MENU, SETTINGS_NOT_KEPT_TEXT, WindowBase
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlayout.py 0.0.65"
+__version__ = "windowlayout.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: Edit With and Open With at the end of the right-click menu of both sides (FN-03)
 # v0.0.65: Every other window's size and place are kept in window.json with the main window's, the connections window's too; texts looked
 #          up where they are shown (D-114, D-115)
 # v0.0.63: Every setting takes effect the moment it is changed in the settings window; anything but OK puts them all back
@@ -116,12 +119,22 @@ class LayoutPart(WindowBase):
     def _local_menu_wanted(self, place: QPoint) -> None:
         menu = self.menu_for(LOCAL_MENU)
         self._add_list_items(menu, LOCAL)  # block FG: move to the other side, This File Only, Select, Copy to Clipboard
+        paths = self.local_side.selected_paths()
+        one = paths[0] if len(paths) == 1 and os.path.isfile(paths[0]) else None
+        add_open_menus(menu, self.settings.editors, os.path.basename(one) if one is not None else None, lambda command, _follow: self._open_local_with(one or "", command), self)  # FN-03
         open_menu(menu, self.local_side.file_list.mapToGlobal(place))
         menu.deleteLater()
 
     def _remote_menu_wanted(self, place: QPoint) -> None:
         menu = self.menu_for(REMOTE_MENU)
         self._add_list_items(menu, REMOTE)
+        screen = self._on_screen()
+        one = screen[2][0] if screen is not None and len(screen[2]) == 1 and not screen[2][0].is_folder and not screen[2][0].special and screen[0].alive else None
+        if screen is not None and one is not None:
+            session, folder = screen[0], screen[1]
+            add_open_menus(menu, self.settings.editors, one.name, lambda command, follow: self._edit_entry(session, folder, one.name, command, follow), self)  # FN-03
+        else:
+            add_open_menus(menu, self.settings.editors, None, lambda _command, _follow: None, self)
         open_menu(menu, self.remote_side.file_list.mapToGlobal(place))
         menu.deleteLater()
 

@@ -49,9 +49,10 @@ from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import scale_margins, scale_spacing, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 1.0.67"
+__version__ = "mainwindow.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: Find Files is there on every connection (FN-01)
 # v1.0.67: F1 opens the About window of every Chrono program; the updates are looked for by themselves and from About, and a download stops
 #          when Chrono FTP closes (D-116, D-117)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
@@ -243,6 +244,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
         self.clock = QTimer(self)
         self.clock.setInterval(CLOCK_MILLISECONDS)
         self.clock.timeout.connect(self._show_connection_state)
+        self.clock.timeout.connect(self._editors_ended)  # a program Chrono FTP started for an edit has ended (FN-02)
         self.clock.start()
         self.check_timer = QTimer(self)
         self.check_timer.setInterval(CHECK_MILLISECONDS)
@@ -451,7 +453,7 @@ class MainWindow(LayoutPart, TabsPart, WorkspacesPart, FoldersPart, EditPart, Qu
             "compare": alive and session is not None and bool(session.remote_folder),
             "move": alive and selected,
             "delete": alive and selected,
-            "search": alive and commands.can_search(capabilities),
+            "search": alive,  # with find on the server, or by walking the listings (FN-01)
             "terminal": alive and capabilities.shell and terminal_available() and not own_login,
             "refresh": alive,
             "reconnect": session is not None and not session.alive and not session.connecting,

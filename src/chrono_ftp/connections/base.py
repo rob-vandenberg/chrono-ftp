@@ -15,9 +15,10 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionLost, LocalActionFa
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "base.py 1.0.72"
+__version__ = "base.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: run_streamed: a command whose output comes record by record; server_time: a time of find as the listings show it (FN-01)
 # v1.0.72: follows_folder_links: whether a download and a folder size go into a link to a folder (FL-07)
 # v1.0.72: keep_alive: what the window asks of an idle connection now and then; it says something only when its keepalive is due (FL-03)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
@@ -388,6 +389,21 @@ class RemoteConnection(ABC):
 
     def run(self, command: str) -> CommandResult:
         raise NotImplementedError
+
+    def run_streamed(self, command: str, keep_going: KeepGoing, each: Callable[[str], None], separator: str = "\n") -> bool:
+        """A command whose output is handed to each, one record (ended by separator) at a time, as it comes where the connection can
+        (FN-01); False when keep_going said stop. Where a connection can't hand it over as it comes, it comes when the command ends."""
+        result = self.run_stoppable(command, keep_going)
+        if result is None:
+            return False
+        for record in result.output.split(separator):
+            if record:
+                each(record)
+        return True
+
+    def server_time(self, moment: float | None) -> float | None:
+        """A time the server gave as UTC outside a listing (find), as this connection shows the times of its listings (FL-05)."""
+        return moment
 
     def run_stoppable(self, command: str, keep_going: KeepGoing) -> CommandResult | None:
         """A command that may run long (a count or checksums of a large tree): None when keep_going said stop before it ended, and the

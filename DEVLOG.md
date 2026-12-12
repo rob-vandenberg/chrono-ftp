@@ -799,3 +799,7 @@ The owner's changelist of 11 December 2026 (Q143 to Q147). New: `core/serveropti
 
 Q149: the FTP page stays greyed on SFTP. Q150: keepalive Off on FTP still checks with a NOOP every 30 seconds (`FtpConnection.keep_alive`). Q151: MLSD listings resolve links with CWD (`FtpConnection.list_folder_all`). Tests in `tests/test_server_options.py`, proved to fail on 1.0.72. D-118 and D-119 changed.
 
+
+## 1.0.74 (2026-12-12): find and edit (block FN)
+
+The owner's changelist FN with "Proceed Release" (Q153 to Q157). FN-01: `engine/finding.py`, `ui/findwindow.py`, `run_streamed` in the SSH connection; Find leaves the actions of a shell only; `ui/searchdialog.py` and `commands.search_command` gone (D-120, D-027 changed). FN-03: `core/editors.py`, `engine/desktopapps.py`, `ui/editorsettings.py`, `ui/openwith.py`, Settings > Editors (D-121). FN-02: `engine/editing.py`, the copy's folder mirrors the server path, the end of a program Chrono FTP started ends the editing. FN-04 dropped (Q157). Tests: `tests/test_finding.py`, `tests/ui/test_ui_find.py`, proved to fail on 1.0.73; `tests/test_engine.py`, `tests/ui/test_ui_program.py` and `tests/ui/test_ui_sessions.py` follow the change. An MLSD link now keeps its target, so the walk sees a link back up.

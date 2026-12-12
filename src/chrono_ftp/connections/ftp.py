@@ -27,9 +27,10 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionL
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ftp.py 1.0.73"
+__version__ = "ftp.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: An MLSD link keeps where it points (os.unix=slink:target), so a walk sees a link back up (FN-01)
 # v1.0.73: Keepalive Off still checks every 30 seconds whether the connection is there (Q150); MLSD links are resolved (Q151)
 # v1.0.72: The FTP and server options of the connection (FL, D-118, D-119): None, Implicit or Explicit TLS, and a server without TLS for
 #          a connection whose encryption is not chosen yet raises NoTlsOffered, so the person chooses; Explicit TLS tries AUTH TLS, then
@@ -323,10 +324,11 @@ def entry_from(name: str, facts: dict[str, str]) -> RemoteEntry | None:
     size_known = SIZE_PATTERN.fullmatch(size_text) is not None
     size = int(size_text) if size_known else 0
     is_link = kind.startswith("os.unix=slink") or kind.startswith("os.unix=symlink")
+    target = facts.get("type", "").partition(":")[2] if is_link else ""  # "OS.unix=slink:../other": where it points, as written (FN-01)
     mode = facts.get("unix.mode", "")
     special = (kind.startswith("os.") and not is_link) or _special_mode(mode)  # a server's own type that is no link: no plain file
     permissions = _rights_only(mode)
-    return RemoteEntry(name, kind == "dir", size, _time_of(facts.get("modify", "")), permissions, facts.get("unix.owner", ""), facts.get("unix.group", ""), is_link, size_known=size_known, special=special)
+    return RemoteEntry(name, kind == "dir", size, _time_of(facts.get("modify", "")), permissions, facts.get("unix.owner", ""), facts.get("unix.group", ""), is_link, target, size_known=size_known, special=special)
 
 
 def hash_algorithms(features: list[str]) -> dict[str, str]:

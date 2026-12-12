@@ -14,6 +14,7 @@ from chrono_ftp.core.colours import DARK, FOLLOW_DESKTOP, LIGHT
 from chrono_ftp.core.masks import LONGEST_MASK
 from chrono_ftp.core.logrules import DEBUG, DETAILED, LEAST_SIZE_MEGABYTES, MOST_KEPT, MOST_SIZE_MEGABYTES, NORMAL, OFF
 from chrono_ftp.ui.colourrules import ColourRulesEditor
+from chrono_ftp.ui.editorsettings import EditorsEditor
 from chrono_ftp.ui.queueview import AT_ONCE_TEXT, AT_ONCE_TIP
 from chrono_ftp.ui.presetseditor import PresetsEditor
 from chrono_ftp.ui.transferoptionsform import TransferOptionsForm
@@ -22,9 +23,10 @@ from chrono_ftp.core.language import _, N_, translated
 from chrono_ftp.ui.scaling import scaled, valid_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "settingsdialog.py 1.0.72"
+__version__ = "settingsdialog.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: Editors: the editors per file type, each a mask and a program (FN-03)
 # v1.0.72: Connections: how a lost connection logs in again, during a transfer and when idle, and for how long (FL-04)
 # v1.0.67: General: Check for updates, daily, weekly, monthly or never (D-117)
 # v0.0.66: The pages need no mark for the language switch any more: they note their texts from _ themselves (D-115)
@@ -54,7 +56,7 @@ __version__ = "settingsdialog.py 1.0.72"
 # v0.0.5: Initial: where the folder tree is (the owner)
 
 WINDOW_TITLE: str = N_("Settings")
-PAGES: tuple[str, ...] = (N_("General"), N_("Panels"), N_("Colours"), N_("Transfers"), N_("Presets"), N_("Queue"), N_("Connections"), N_("Confirmations"), N_("Log"))
+PAGES: tuple[str, ...] = (N_("General"), N_("Panels"), N_("Colours"), N_("Transfers"), N_("Presets"), N_("Queue"), N_("Connections"), N_("Editors"), N_("Confirmations"), N_("Log"))
 NEVER_TEXT: str = N_("Never")
 WITHOUT_END_TEXT: str = N_("Without end")
 RECONNECT_TRANSFER_TEXT: str = N_("Reconnect during a transfer after")
@@ -275,6 +277,11 @@ class SettingsDialog(QDialog):
         colour_page = QVBoxLayout()
         colour_page.addWidget(self.file_colours)
 
+        # Editors
+        self.editors = EditorsEditor(settings.editors)
+        editors = QVBoxLayout()
+        editors.addWidget(self.editors)
+
         # Transfers
         self.transfer_options = TransferOptionsForm(history=settings.mask_history)
         self.transfer_options.set_options(settings.transfer_options)  # the defaults hold for every connection: nothing is greyed here
@@ -359,7 +366,7 @@ class SettingsDialog(QDialog):
         log.addRow(_("Older logs kept"), self.logs_kept)
         log.addRow(_("Written to"), self.log_place)
 
-        for layout in (general, panels, colour_page, transfers, presets, queue, reconnecting, confirmations, log):
+        for layout in (general, panels, colour_page, transfers, presets, queue, reconnecting, editors, confirmations, log):
             page = QWidget()
             holder = QVBoxLayout(page)
             box = QGroupBox(_(PAGES[self.pages.count()]))
@@ -487,6 +494,7 @@ class SettingsDialog(QDialog):
             log_size_megabytes=self.log_size.value(),
             logs_kept=self.logs_kept.value(),
             file_colours=self.file_colours.chosen(),
+            editors=self.editors.chosen(),
             thumbnail_megabytes=self.thumbnail_size.value(),
             thumbnail_mask=self.thumbnail_mask.text().strip(),
             two_pane_selection=self.two_pane.isChecked(),

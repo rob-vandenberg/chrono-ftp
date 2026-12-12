@@ -31,9 +31,10 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionL
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ssh.py 1.0.72"
+__version__ = "ssh.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: run_streamed hands every record of a find over as it comes; server_time shifts its times as the listings (FN-01)
 # v1.0.72: The keepalive of the connection (off, keepalive messages or a dummy command, at its interval), links resolved or not, and the
 #          time difference the person set added to every time the server gives and taken off a time set there (FL-03, FL-05, FL-07)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
@@ -1631,18 +1632,7 @@ class SshConnection(RemoteConnection):
         *sum tools, awk); a stop ends that group where the shell is really its leader (group_kill_command), sends the SSH signal and
         closes the channel, so nothing waits for it any more."""
         client = self._client_now()
-
-        async def end(process: "asyncssh.SSHClientProcess[str]", killing: str) -> None:
-            if killing:
-                try:
-                    await asyncio.wait_for(client.run(killing, check=False, stdin=asyncssh.DEVNULL), PROBE_SECONDS)
-                except (asyncssh.Error, OSError):  # a TimeoutError is an OSError
-                    pass  # the channel is closed below all the same
-            try:
-                process.terminate()
-            except (asyncssh.Error, OSError):
-                pass
-            process.close()
+        end = self._ended
 
         async def go() -> CommandResult | None:
             process = await client.create_process(sendable(GROUP_LINE + command), stdin=asyncssh.DEVNULL, encoding="utf-8", errors="surrogateescape")
@@ -1652,7 +1642,7 @@ class SshConnection(RemoteConnection):
                 if not first.done() and not keep_going():
                     first.cancel()
                     await asyncio.gather(first, return_exceptions=True)
-                    await end(process, "")
+                    await end(client, process, "")
                     return None
             line = first.result()
             killing = group_kill_command(line)
@@ -1663,7 +1653,7 @@ class SshConnection(RemoteConnection):
                 if not ending.done() and not keep_going():
                     ending.cancel()
                     await asyncio.gather(ending, return_exceptions=True)
-                    await end(process, killing)
+                    await end(client, process, killing)
                     return None
             result = ending.result()
             return CommandResult(result.exit_status if result.exit_status is not None else -1, before + _text(cast("bytes | str | None", result.stdout)), _text(cast("bytes | str | None", result.stderr)))
@@ -1685,6 +1675,76 @@ class SshConnection(RemoteConnection):
             return None
         self._log_result(result)
         return result
+
+    @staticmethod
+    async def _ended(client: "asyncssh.SSHClientConnection", process: "asyncssh.SSHClientProcess[str]", killing: str) -> None:
+        """A stopped command: every process of it ended on the server where killing says how, and its channel closed."""
+        if killing:
+            try:
+                await asyncio.wait_for(client.run(killing, check=False, stdin=asyncssh.DEVNULL), PROBE_SECONDS)
+            except (asyncssh.Error, OSError):  # a TimeoutError is an OSError
+                pass  # the channel is closed below all the same
+        try:
+            process.terminate()
+        except (asyncssh.Error, OSError):
+            pass
+        process.close()
+
+    @override
+    def run_streamed(self, command: str, keep_going: KeepGoing, each: Callable[[str], None], separator: str = "\n") -> bool:
+        """As run_stoppable, but every record goes to each as soon as the server sent it (FN-01): a find shows what it found at once."""
+        client = self._client_now()
+
+        async def step[T](reading: "asyncio.Future[T]") -> bool:
+            while not reading.done():
+                await asyncio.wait({reading}, timeout=STOP_STEP_SECONDS)
+                if not reading.done() and not keep_going():
+                    reading.cancel()
+                    await asyncio.gather(reading, return_exceptions=True)
+                    return False
+            return True
+
+        async def go() -> bool:
+            process = await client.create_process(sendable(GROUP_LINE + command), stdin=asyncssh.DEVNULL, encoding="utf-8", errors="surrogateescape")
+            first = asyncio.ensure_future(process.stdout.readline())
+            if not await step(first):
+                await self._ended(client, process, "")
+                return False
+            line = first.result()
+            killing = group_kill_command(line)
+            waiting = "" if line.startswith(PID_MARK) else line  # a shell that did not tell it: that line is output
+            while True:
+                reading = asyncio.ensure_future(process.stdout.readuntil(separator))
+                if not await step(reading):
+                    await self._ended(client, process, killing)
+                    return False
+                try:
+                    record = waiting + reading.result()
+                except asyncio.IncompleteReadError as error:
+                    rest = waiting + cast(str, error.partial)
+                    if rest:
+                        each(rest)
+                    break
+                waiting = ""
+                each(record.removesuffix(separator))
+            await process.wait(check=False)
+            return True
+
+        self.log.asked(f"run {command}")
+        try:
+            done = self._await(go(), COMMAND_SECONDS)
+        except LOST_ERRORS as error:
+            self.log.failed(_(LOST_TEXT))
+            raise ConnectionLost(_(LOST_TEXT)) from error
+        except (asyncssh.Error, OSError) as error:
+            self.log.failed(str(error) or "no shell")
+            raise RemoteActionFailed(str(error) or _("The server has no shell for this login.")) from error
+        self.log.note("finished" if done else "stopped")
+        return done
+
+    @override
+    def server_time(self, moment: float | None) -> float | None:
+        return self._shifted(moment)
 
     @override
     def run_briefly(self, command: str, seconds: float) -> CommandResult:

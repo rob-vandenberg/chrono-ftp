@@ -8,13 +8,14 @@ import pytest
 
 from chrono_ftp.connections.base import Capabilities, CommandResult, Limit, Progress, RemoteConnection, RemoteEntry
 from chrono_ftp.core.errors import RemoteActionFailed
-from chrono_ftp.engine import commands
+from chrono_ftp.engine import commands, finding
 from chrono_ftp.engine.jobs import Worker
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_engine.py 0.0.57"
+__version__ = "test_engine.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: The hostile-name tests of the search hold for the find of FN-01; the old search left
 # v0.0.57: What needs a POSIX shell or POSIX rights on this computer skips on Windows with that reason
 # v0.0.37: Owner and group names of directories are accepted; only a hyphen first, a colon and control characters are refused
 # v0.0.13: Scripted takes a speed limit that may be asked again for every block
@@ -43,7 +44,7 @@ def test_a_hostile_file_name_stays_one_argument(path: str, tmp_path: Path) -> No
 
     words = shlex.split(commands.copy_command(path, "/target"))
     assert words == ["cp", "-a", "--", path, "/target"]
-    assert shlex.split(commands.search_command(path, path))[3] == path
+    assert shlex.split(finding.find_command(path, False))[1] == (f"./{path}" if path.startswith("-") else path)
 
 
 @pytest.mark.parametrize("name,good", [("www-data", True), ("web.user", True), ("_apt", True), ("user@corp.example", True), ("DOMAIN\\user", True), ("domain users", True), ("$(id)", True), ("-R", False), ("", False), ("a:b", False), ("a\nb", False), ("a\0b", False), ("a\x7fb", False)])
@@ -91,10 +92,6 @@ class Scripted(RemoteConnection):
 def test_a_refused_command_comes_back_in_the_servers_words() -> None:
     with pytest.raises(RemoteActionFailed, match="Operation not permitted"):
         commands.run_checked(Scripted(CommandResult(1, "", "Operation not permitted\n")), "chown")
-
-
-def test_search_keeps_what_it_found_when_one_folder_could_not_be_read() -> None:
-    assert commands.search(Scripted(CommandResult(1, "/a/x.txt\n/b/x.txt\n", "")), "/", "x*") == ["/a/x.txt", "/b/x.txt"]
 
 
 def test_changing_the_owner_needs_root_and_chown() -> None:
@@ -146,4 +143,4 @@ def test_nothing_is_replaced_without_asking(tmp_path: Path) -> None:
 def test_a_folder_that_starts_with_a_hyphen_is_never_an_expression_of_find() -> None:
     import shlex
 
-    assert shlex.split(commands.search_command("-delete", "*"))[1] == "./-delete"
+    assert shlex.split(finding.find_command("-delete", False))[1] == "./-delete"

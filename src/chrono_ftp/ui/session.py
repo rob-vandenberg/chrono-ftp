@@ -1,5 +1,6 @@
 """One tab of the main window: a connection with its own local and remote folder, and the files of it open for editing (OR-4)."""
 
+import subprocess
 from dataclasses import dataclass, field
 
 from chrono_ftp.connections.base import Capabilities, RemoteConnection, RemoteEntry
@@ -10,9 +11,10 @@ from chrono_ftp.ui.sidebar import FolderHistory
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "session.py 1.0.72"
+__version__ = "session.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: An edited file knows its temporary folder, the program Chrono FTP started for it, and its copy as last seen (FN-02)
 # v1.0.72: lost_at and by_itself: a connection lost while idle logs in again by itself until its time limit (FL-04)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -62,6 +64,12 @@ class EditedFile:
     saves: int = 0  # how many saves were noticed: a fresh copy that started before one of them is out of date
     held: bool = False  # stopped or refused: it goes only with a new save of this file
     after_reconnect: bool = False  # refused: a new connection may also send it
+    temporary: str = ""  # the temporary folder of the copy, which mirrors the server's path below it (FN-02)
+    process: "subprocess.Popen[bytes] | None" = None  # the program Chrono FTP started for it, where it follows that program's end
+    started: float = 0.0  # when that program started (time.monotonic)
+    saves_at_start: int = 0  # the saves noticed before it started: a program that adds none handed the file on, or only looked
+    closed: bool = False  # that program ended: once the last save is on the server, the copy goes
+    seen: tuple[int, int] | None = None  # the copy's time and size when it was last seen: a save the watcher has not told yet differs
 
     @property
     def pending(self) -> bool:

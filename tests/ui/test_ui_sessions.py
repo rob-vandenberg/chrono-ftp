@@ -45,9 +45,10 @@ from tests.conftest import MemoryStore
 from tests.fakeservers import NOT_AS_ROOT, PASSWORD, USER, SshServer, ftp_server, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sessions.py 1.0.72"
+__version__ = "test_ui_sessions.py 1.0.74"
 
 # --- Version history ----------------------------------------------------
+# v1.0.74: Find Files is there on FTP and on SFTP without a shell (FN-01)
 # v1.0.72: An idle FTP connection is checked once its keepalive is due (FL-03)
 # v0.0.57: Tests that need the shell or the rights of a POSIX computer, or a name that is not UTF-8, skip on Windows with that reason
 # v0.0.55: The two tests about a server that is new answer the window that really asks (HostKeyDialog), not the message box it
@@ -286,9 +287,8 @@ def test_shell_actions_are_not_shown_on_ftp(qtbot: QtBot, window: MainWindow, tm
     (tmp_path / "a.txt").write_text("x", encoding="utf-8")
     with ftp_server(tmp_path) as port:
         connected(qtbot, window, Connection(name="Shop", host="127.0.0.1", port=port, user=USER, protocol=FTP, start_folder="/"))
-        for name in ("search", "terminal"):
-            assert not visible(window, name), name
-        for name in ("upload", "rename", "delete", "new_folder", "properties", "duplicate", "link"):
+        assert not visible(window, "terminal")
+        for name in ("search", "upload", "rename", "delete", "new_folder", "properties", "duplicate", "link"):  # Find walks the listings (FN-01)
             assert visible(window, name), name
         qtbot.waitUntil(lambda: "a.txt" in names_on_the_right(window))
         select(window, "a.txt")
@@ -304,9 +304,8 @@ def test_shell_actions_are_greyed_on_sftp_without_a_shell(qtbot: QtBot, window: 
         connected(qtbot, window, ssh_settings(server))
         qtbot.waitUntil(lambda: "a.txt" in names_on_the_right(window))
         select(window, "a.txt")
-        for name in ("search", "terminal"):
-            assert visible(window, name), name
-            assert not enabled(window, name), name
+        assert visible(window, "terminal") and not enabled(window, "terminal")
+        assert enabled(window, "search")  # Find walks the listings where there is no shell (FN-01)
         assert enabled(window, "rename") and enabled(window, "properties")
         assert enabled(window, "duplicate")  # this server copies a file itself (copy-data), without a shell
 
