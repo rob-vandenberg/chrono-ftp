@@ -30,13 +30,15 @@ from chrono_ftp.ui.session import CopiedFiles, EditedFile, Relay, Session
 from chrono_ftp.ui.thumbnails import ThumbnailSide
 from chrono_ftp.ui.toolbars import Toolbars
 from chrono_ftp.ui.tabbar import ConnectionTabBar
+from chrono_ftp.ui.toprow import TopRow
 from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowbase.py 1.0.75"
+__version__ = "windowbase.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The top row is a part of its own (D-125)
 # v1.0.75: The consoles, the command line and the keepers of the tabs; the console is an action of a shell (FO-02, FO-03, FO-06)
 # v1.0.74: Find Files is no longer an action of a shell only (FN-01); Edit With, Open With and the end of an editor (FN-02, FN-03)
 # v1.0.72: An idle connection is asked for its keepalive every 5 seconds, and says something only when it is due (FL-03);
@@ -118,7 +120,7 @@ class WindowBase(QMainWindow):
     tab_bar: ConnectionTabBar
     new_tab_button: QToolButton
     all_tabs_button: QToolButton  # the list of every open tab, for when more fit in the row than can be seen (FI-01)
-    top_row: QWidget
+    top_row: TopRow
     general_bar: QToolBar
     local_side: LocalSide
     remote_side: RemoteSide

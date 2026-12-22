@@ -10,9 +10,10 @@ from chrono_ftp.ui.windowkinds import dress
 from chrono_ftp.ui.scaling import ScaledStyle, scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "theme.py 0.0.65"
+__version__ = "theme.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The arrow at the end of a toolbar that is too narrow is ours, in the colour of the text: Qt's own is black, also on the dark look (D-125)
 # v0.0.65: On Linux the buttons of every button row and message box have the program's own Breeze icons in the colour of the text,
 #          as in Chrono Mail; the marks of message boxes too. Windows shows no icons on buttons, as Windows does itself (D-114)
 # v0.0.61: The program's style is drawn at the UI scaling, the menus' room too (D-113)
@@ -49,6 +50,7 @@ STANDARD_ICONS: dict[QStyle.StandardPixmap, str] = {
     QStyle.StandardPixmap.SP_MessageBoxCritical: "dialog-error",
     QStyle.StandardPixmap.SP_MessageBoxQuestion: "dialog-question",
 }
+TOOLBAR_ARROW: str = "arrow-right-double"
 BUTTON_ICONS: bool = not platforms.WINDOWS  # Windows shows no icons on buttons (the owner, 7 December 2026)
 
 DESKTOP_LOOKS: dict[Qt.ColorScheme, str] = {Qt.ColorScheme.Light: colours.LIGHT, Qt.ColorScheme.Dark: colours.DARK}
@@ -103,6 +105,8 @@ class OwnTickBoxes(ScaledStyle):
 
     @override
     def standardIcon(self, standardIcon: QStyle.StandardPixmap, option: QStyleOption | None = None, widget: QWidget | None = None) -> QIcon:  # noqa: N802, N803 - Qt's names
+        if standardIcon == QStyle.StandardPixmap.SP_ToolBarHorizontalExtensionButton:
+            return icon(TOOLBAR_ARROW)
         name = STANDARD_ICONS.get(standardIcon) if BUTTON_ICONS else None
         return icon(name) if name is not None else super().standardIcon(standardIcon, option, widget)
 

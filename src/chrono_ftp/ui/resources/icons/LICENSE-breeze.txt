@@ -1,5 +1,5 @@
 The SVG icons in this folder are copied unchanged from the Breeze icon theme of KDE
-(breeze-dark, 22 px; https://invent.kde.org/frameworks/breeze-icons).
+(breeze-dark, 22 px; folder-symbolic, view-pages-single, link and arrow-right-double 16 px; https://invent.kde.org/frameworks/breeze-icons).
 Copyright: the KDE Visual Design Group and the Breeze icon contributors.
 Licence: GNU Lesser General Public License, version 3 or later (LGPL-3.0-or-later),
 which supplements the GNU General Public License version 3; its text follows.

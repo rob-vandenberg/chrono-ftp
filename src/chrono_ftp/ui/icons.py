@@ -9,9 +9,10 @@ from PySide6.QtSvg import QSvgRenderer
 from chrono_ftp.core import colours
 
 # --- Version ------------------------------------------------------------
-__version__ = "icons.py 1.0.75"
+__version__ = "icons.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The folder, file and link of the lists, in the colour their row asks for (D-126)
 # v1.0.75: dialog-scripts, for the custom commands (FO-04)
 # v1.0.71: The application icon is art/chrono-ftp.svg (G-51): every build makes the package's copy and the Windows icon from it; from the source the program takes art/chrono-ftp.svg itself
 # v0.0.65: The Breeze icons of the buttons of dialog boxes and the marks of message boxes, on Linux (D-114)
@@ -33,6 +34,10 @@ _ART_ICON: Path = Path(__file__).resolve().parents[3] / "art" / "chrono-ftp.svg"
 # The program icon: art/chrono-ftp.svg when run from the source, else the copy every build makes from it into the package.
 APPLICATION_ICON_FILE: Path = _ART_ICON if _ART_ICON.is_file() else Path(__file__).resolve().parent / "resources" / "chrono-ftp.svg"
 ICON_NAMES: tuple[str, ...] = (
+    "folder-symbolic",
+    "view-pages-single",
+    "link",
+    "arrow-right-double",
     "dialog-scripts",
     "view-preview",
     "documentinfo",
@@ -123,7 +128,7 @@ def _greyed(pixmap: QPixmap) -> QPixmap:
 
 
 _SOURCES: dict[str, str] = {}  # the text of each icon file, read once
-_DRAWN: dict[tuple[str, int, int, int, str], QPixmap] = {}  # name, width, height, mode and look: drawn once, then from memory
+_DRAWN: dict[tuple[str, int, int, int, str, str], QPixmap] = {}  # name, width, height, mode, look and own colour: drawn once, then from memory
 
 
 def _source(name: str) -> str:
@@ -133,13 +138,13 @@ def _source(name: str) -> str:
     return _SOURCES[name]
 
 
-def _pixmap(name: str, size: QSize, mode: QIcon.Mode) -> QPixmap:
-    """The icon at this size, in the look in use. Kept per look, so a change of look draws it again and nothing shows the old colour."""
-    key = (name, size.width(), size.height(), int(mode.value), colours.in_use())
+def _pixmap(name: str, size: QSize, mode: QIcon.Mode, own_ink: str = "") -> QPixmap:
+    """The icon at this size, in the look in use, or in a colour of its own (own_ink). Kept per look, so a change of look draws it again and nothing shows the old colour."""
+    key = (name, size.width(), size.height(), int(mode.value), colours.in_use(), own_ink)
     kept = _DRAWN.get(key)
     if kept is not None:
         return kept
-    ink = colours.ON_SELECTION if mode == QIcon.Mode.Selected else colours.TEXT  # on a selected row the text is the selection's own
+    ink = own_ink or (colours.ON_SELECTION if mode == QIcon.Mode.Selected else colours.TEXT)  # on a selected row the text is the selection's own
     tinted = _TEXT_COLOUR.sub(lambda found: found.group(1) + ink, _source(name))
     drawn = _drawn(tinted, size)
     if mode == QIcon.Mode.Disabled:
@@ -152,19 +157,20 @@ class _Breeze(QIconEngine):
     """Draws a Breeze icon in the colour of the text at the moment it is drawn. That is what lets the look change while the program
     runs: every button keeps its icon and the icon follows the look (FQ-04)."""
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, ink: str = "") -> None:
         super().__init__()
         self.name: str = name
+        self.ink: str = ink  # empty: the colour of the text of the look in use
 
     @override
     def pixmap(self, size: QSize, mode: QIcon.Mode, state: QIcon.State) -> QPixmap:
-        return _pixmap(self.name, size, mode)
+        return _pixmap(self.name, size, mode, self.ink)
 
     @override
     def scaledPixmap(self, size: QSize, mode: QIcon.Mode, state: QIcon.State, scale: float) -> QPixmap:
         """A scaled screen asks for more pixels in the same space: the icon is drawn at that many and stays sharp."""
         whole = QSize(round(size.width() * scale), round(size.height() * scale))
-        drawn = QPixmap(_pixmap(self.name, whole, mode))
+        drawn = QPixmap(_pixmap(self.name, whole, mode, self.ink))
         drawn.setDevicePixelRatio(scale)
         return drawn
 
@@ -188,12 +194,12 @@ class _Breeze(QIconEngine):
 
     @override
     def clone(self) -> QIconEngine:
-        return _Breeze(self.name)
+        return _Breeze(self.name, self.ink)
 
 
-def icon(name: str) -> QIcon:
-    """A Breeze icon. Its text colour becomes the colour of the text; the other colours of the icon stay, as in Chrono Mail."""
-    return QIcon(_Breeze(name))
+def icon(name: str, ink: str = "") -> QIcon:
+    """A Breeze icon. Its text colour becomes the colour of the text, or ink; the other colours of the icon stay, as in Chrono Mail."""
+    return QIcon(_Breeze(name, ink))
 
 
 def application_icon() -> QIcon:

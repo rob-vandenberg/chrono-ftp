@@ -29,9 +29,10 @@ from tests.fakeservers import PASSWORD, USER, ssh_server
 from tests.ui.test_ui_sessions import GREEN, MAGENTA, connected, settled_tab, ssh_settings, transfer_window_accepted, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_tabs.py 0.0.45"
+__version__ = "test_ui_tabs.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The bar is as wide as its tabs; the place beside them is made for the test (D-125)
 # v0.0.45: Initial: a tab dragged to another place and that order kept; the middle mouse button; files dropped on a tab; Ctrl+Tab,
 #          Ctrl+Shift+Tab and Alt+1 to Alt+9; Rename Tab, Duplicate Tab, Reconnect, Disconnect and Close Tab; the list of all tabs;
 #          the folder a tab shows next to its name (FI-01)
@@ -157,6 +158,7 @@ def test_the_middle_mouse_button_beside_the_tabs_closes_nothing(qtbot: QtBot, wi
     with ssh_server(tmp_path) as server:
         trust_server(server)
         connected(qtbot, window, ssh_settings(server))
+        window.tab_bar.resize(window.tab_bar.natural_width() + 40, window.tab_bar.height())
         beside = QPoint(window.tab_bar.width() - 1, window.tab_bar.height() - 1)
         QTest.mouseClick(window.tab_bar, Qt.MouseButton.MiddleButton, Qt.KeyboardModifier.NoModifier, beside)
         assert len(window.sessions) == 1

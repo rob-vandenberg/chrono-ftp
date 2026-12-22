@@ -82,6 +82,7 @@ One milestone per block of the private `FEATURES.md` (D-001, OR-13), in the orde
 29. Restart after an update: done in 1.0.69. Restart starts the installed program (D-117).
 30. A version to try Restart: done in 1.0.70.
 31. The application icon: done in 1.0.71. `art/chrono-ftp.svg` is the application icon; every build makes the package's icon and the Windows icon from it.
+32. A narrow window, the tabs and the icons in the lists: done in 1.0.76. The top toolbar gives way instead of holding the window wide, the active tab shows its whole name, and the icons of the lists and trees have the colour of the text (D-125, D-126).
 
 ## Overview
 
@@ -141,3 +142,4 @@ One milestone per block of the private `FEATURES.md` (D-001, OR-13), in the orde
 | 29 | Restart after an update | done in 1.0.69 |
 | 30 | A version to try Restart | done in 1.0.70 |
 | 31 | The application icon from `art/chrono-ftp.svg` | done in 1.0.71 |
+| 32 | A narrow window, the tabs and the icons in the lists | done in 1.0.76 |

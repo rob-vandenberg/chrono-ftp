@@ -5,7 +5,7 @@ from typing import cast, override
 
 from PySide6.QtCore import QAbstractTableModel, QByteArray, QEvent, QItemSelection, QItemSelectionModel, QMimeData, QModelIndex, QPersistentModelIndex, QPoint, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QBrush, QColor, QContextMenuEvent, QDrag, QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent, QFocusEvent, QGuiApplication, QIcon, QKeyEvent, QMouseEvent, QResizeEvent
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QMenu, QStyle, QTreeView, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QMenu, QTreeView, QWidget
 
 from chrono_ftp.config.settings import SHORT
 from chrono_ftp.connections.base import RemoteEntry, shown_name
@@ -15,14 +15,17 @@ from chrono_ftp.core.masks import EVERYTHING, Mask, MaskError, fits, named, pars
 from chrono_ftp.engine.listing import extension_of, natural_key, plain_key, same_extension, type_ahead
 from chrono_ftp.engine.listing import size_text as size_text  # given on: the sides and the tests read them here
 from chrono_ftp.engine.listing import summary_text as summary_text
+from chrono_ftp.ui import rowicons
+from chrono_ftp.ui.icons import icon
 from chrono_ftp.ui.menus import open_menu
 from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import at_scale, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "filelist.py 0.0.65"
+__version__ = "filelist.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The program's own icons for folders, files and links, in the colour of the text of their row (D-126)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: The thumbnail view's rows follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -318,9 +321,9 @@ class FileList(QTreeView):
         self.parsed_mask: Mask = EVERYTHING  # the filter as the mask engine reads it (FD-06)
         self.has_parent: bool = False
         self.all_entries: list[RemoteEntry] = []
-        style = self.style()
-        self.files = FileModel(column_count, style.standardIcon(QStyle.StandardPixmap.SP_DirIcon), style.standardIcon(QStyle.StandardPixmap.SP_FileIcon), style.standardIcon(QStyle.StandardPixmap.SP_FileLinkIcon), self)
+        self.files = FileModel(column_count, icon(rowicons.FOLDER), icon(rowicons.FILE), icon(rowicons.LINK), self)
         self.setModel(self.files)
+        self.setItemDelegate(rowicons.RowIcons(self))
         self.setRootIsDecorated(False)
         self.setItemsExpandable(False)
         self.setUniformRowHeights(True)  # a folder of a hundred thousand files stays quick

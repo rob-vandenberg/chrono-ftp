@@ -8,9 +8,10 @@ from chrono_ftp.ui import icons
 from chrono_ftp.ui.sidebar import ICON_SIZE as SIDE_ICON_SIZE, NavigationBar
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_icons.py 1.0.71"
+__version__ = "test_ui_icons.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: An icon can have a colour of its own (D-126)
 # v1.0.71: The program icon is art/chrono-ftp.svg (G-51), with its colours
 # v0.0.49: An icon drawn on a doubled screen is drawn at that screen's pixels (FQ-04)
 # v0.0.23: The side bars show their icons at 24 pixels, drawn at that size
@@ -77,9 +78,9 @@ def test_an_icon_drawn_on_a_doubled_screen_is_drawn_at_the_pixels_that_screen_ha
     asked: list[int] = []
     drawn = icons._pixmap
 
-    def noted(name: str, size: QSize, mode: QIcon.Mode) -> QPixmap:
+    def noted(name: str, size: QSize, mode: QIcon.Mode, own_ink: str = "") -> QPixmap:
         asked.append(size.width())
-        return drawn(name, size, mode)
+        return drawn(name, size, mode, own_ink)
 
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(icons, "_pixmap", noted)

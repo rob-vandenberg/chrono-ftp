@@ -20,9 +20,10 @@ from chrono_ftp.ui.windowbase import GENERAL_ICON_SIZE, LOCK_SIZE, SETTINGS_NOT_
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowlooks.py 0.0.65"
+__version__ = "windowlooks.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The top row decides whether the top toolbar has room for its texts (D-125)
 # v0.0.65: A language picked shows at once in every window, and the reasons on greyed actions follow it (D-115)
 # v0.0.63: The settings window tries every setting out through the settings in use, so the preview of the look needs no state of its own
 # v0.0.61: The theme, the UI scaling and the row height are put in use together, also while the settings window shows them before OK (D-113)
@@ -65,16 +66,19 @@ class LooksPart(WindowBase):
         self.remote_side.navigation.buttons[THUMBNAILS].toggled.connect(self._remote_thumbnails_switched)
         self.toolbars = Toolbars(self)
         own = self.actions_by_name
-        for name, bar, size, buttons, keep_width in (
-            ("top", self.general_bar, GENERAL_ICON_SIZE, own, True),
-            ("local_folders", self.local_side.navigation, sidebar.ICON_SIZE, self.local_side.navigation.buttons, False),
-            ("local_files", self.local_side.actions_bar, sidebar.ICON_SIZE, own, False),
-            ("remote_folders", self.remote_side.navigation, sidebar.ICON_SIZE, self.remote_side.navigation.buttons, False),
-            ("remote_files", self.remote_side.actions_bar, sidebar.ICON_SIZE, own, False),
-            ("queue", self.queue_panel.bar, queueview.ICON_SIZE, self.queue_panel.actions_by_name, False),
+        for name, bar, size, buttons in (
+            ("top", self.general_bar, GENERAL_ICON_SIZE, own),
+            ("local_folders", self.local_side.navigation, sidebar.ICON_SIZE, self.local_side.navigation.buttons),
+            ("local_files", self.local_side.actions_bar, sidebar.ICON_SIZE, own),
+            ("remote_folders", self.remote_side.navigation, sidebar.ICON_SIZE, self.remote_side.navigation.buttons),
+            ("remote_files", self.remote_side.actions_bar, sidebar.ICON_SIZE, own),
+            ("queue", self.queue_panel.bar, queueview.ICON_SIZE, self.queue_panel.actions_by_name),
         ):
             on_bar = bar.actions()
-            self.toolbars.add(name, _(TOOLBAR_LABELS[name]), bar, size, {button: action for button, action in buttons.items() if action in on_bar}, keep_width)
+            self.toolbars.add(name, _(TOOLBAR_LABELS[name]), bar, size, {button: action for button, action in buttons.items() if action in on_bar})
+        self.top_row.styles = lambda: self.toolbars.choices.text_under
+        self.top_row.show_texts = lambda on: self.toolbars.show_texts("top", on)
+        self.toolbars.applied.connect(self.top_row.arrange)
         self.toolbars.changed.connect(self._toolbars_chosen)
         scaling.when_scaled(self, self._scaled, now=False)
         languageswitch.notifier().changed.connect(self.update_actions)  # the texts it puts together itself: the reasons on greyed actions (D-115)

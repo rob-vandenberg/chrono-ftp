@@ -15,9 +15,10 @@ from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import at_scale
 
 # --- Version ------------------------------------------------------------
-__version__ = "toolbars.py 0.0.65"
+__version__ = "toolbars.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: A toolbar can show only its icons for a time, without a change of the person's choices (D-125)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: The icons of the toolbars follow the UI scaling (D-113)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
@@ -42,7 +43,7 @@ class Toolbar:
     size: int  # the icon size at medium, in pixels
     buttons: dict[str, QAction]
     standard_styles: dict[str, Qt.ToolButtonStyle]  # each button's look before any choice
-    keep_width: bool  # the bar keeps room for all its buttons, so none of them hides behind an arrow
+    icons_only: bool = False  # no room for texts now (toprow.py): the choices stay as they are
 
 
 def scaled(size: int, icon_size: str) -> int:
@@ -53,18 +54,19 @@ class Toolbars(QObject):
     """Every toolbar of the main window, the choices that hold for them, and the right-click menu that changes those choices."""
 
     changed = Signal(object)  # the new ToolbarChoices, to be kept
+    applied = Signal()  # the toolbars have their looks: what stands beside them may need another place
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.bars: dict[str, Toolbar] = {}
         self.choices: ToolbarChoices = ToolbarChoices()
 
-    def add(self, name: str, label: str, bar: QToolBar, size: int, buttons: dict[str, QAction], keep_width: bool = False) -> None:
+    def add(self, name: str, label: str, bar: QToolBar, size: int, buttons: dict[str, QAction]) -> None:
         styles: dict[str, Qt.ToolButtonStyle] = {}
         for button_name, action in buttons.items():
             widget = bar.widgetForAction(action)
             styles[button_name] = widget.toolButtonStyle() if isinstance(widget, QToolButton) else bar.toolButtonStyle()
-        self.bars[name] = Toolbar(name, label, bar, size, dict(buttons), styles, keep_width)
+        self.bars[name] = Toolbar(name, label, bar, size, dict(buttons), styles)
         bar.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 
         def wanted(place: QPoint) -> None:
@@ -78,18 +80,23 @@ class Toolbars(QObject):
             bar = toolbar.bar
             pixels = at_scale(scaled(toolbar.size, choices.icon_size))
             bar.setIconSize(QSize(pixels, pixels))
-            for button_name, action in toolbar.buttons.items():
-                widget = bar.widgetForAction(action)
-                if isinstance(widget, QToolButton):
-                    under = f"{toolbar.name}{SEPARATOR}{button_name}" in choices.text_under
-                    widget.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon if under else toolbar.standard_styles[button_name])
-            if toolbar.keep_width:
-                bar.setMinimumWidth(0)
-                layout = bar.layout()
-                if layout is not None:
-                    layout.invalidate()
-                bar.setMinimumWidth(bar.sizeHint().width())
+            self._style(toolbar)
             bar.setVisible(toolbar.name not in choices.hidden)
+        self.applied.emit()
+
+    def _style(self, toolbar: Toolbar) -> None:
+        for button_name, action in toolbar.buttons.items():
+            widget = toolbar.bar.widgetForAction(action)
+            if isinstance(widget, QToolButton):
+                under = f"{toolbar.name}{SEPARATOR}{button_name}" in self.choices.text_under
+                chosen = Qt.ToolButtonStyle.ToolButtonTextUnderIcon if under else toolbar.standard_styles[button_name]
+                widget.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly if toolbar.icons_only else chosen)
+
+    def show_texts(self, name: str, on: bool) -> None:
+        """The texts this toolbar has by its choices, or for a time only its icons."""
+        toolbar = self.bars[name]
+        toolbar.icons_only = not on
+        self._style(toolbar)
 
     def _choose(self, choices: ToolbarChoices) -> None:
         self.apply(choices)

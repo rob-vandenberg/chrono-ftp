@@ -5,7 +5,7 @@ from typing import override
 
 from PySide6.QtCore import QFileSystemWatcher, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QSizePolicy, QSpinBox, QSplitter, QToolBar, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QMessageBox, QSpinBox, QSplitter, QToolBar, QToolButton, QVBoxLayout, QWidget
 
 from chrono_ftp.config import settings as saved_settings
 from chrono_ftp.config.bookmarks import LOCAL
@@ -26,6 +26,7 @@ from chrono_ftp.ui.queueview import HEIGHT as QUEUE_HEIGHT
 from chrono_ftp.ui.remoteside import RemoteSide
 from chrono_ftp.ui.session import MAY_NOT_KEEP_TEXT, may_keep
 from chrono_ftp.ui.tabbar import ConnectionTabBar
+from chrono_ftp.ui.toprow import TopRow
 from chrono_ftp.ui.windowcommands import CommandsPart
 from chrono_ftp.ui.windowkeeping import KeepingPart
 from chrono_ftp.ui.windowbase import CENTRE_MARGIN, CHECK_MILLISECONDS, CLOCK_MILLISECONDS, EDIT_SETTLE_MILLISECONDS, EMPTY_TAB_BAR_LINES, GENERAL_ICON_SIZE, HIGHEST_LIMIT, LOCK_SIZE, QUEUE_LINGER_MILLISECONDS, SHELL_ACTIONS, START_HEIGHT, START_WIDTH, WINDOW_TITLE
@@ -51,9 +52,10 @@ from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import scale_margins, scale_spacing, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 1.0.75"
+__version__ = "mainwindow.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The window can be made narrower: the top row gives way instead of holding it wide (D-125)
 # v1.0.75: Console, Keep Up to Date and Commands beside Terminal on the toolbar, and the command line under the sides (FO-02 to FO-06)
 # v1.0.74: Find Files is there on every connection (FN-01)
 # v1.0.67: F1 opens the About window of every Chrono program; the updates are looked for by themselves and from About, and a download stops
@@ -163,18 +165,9 @@ class MainWindow(CommandsPart, KeepingPart, LayoutPart, TabsPart, WorkspacesPart
         self.all_tabs_button.setText(_(ALL_TABS_TEXT))
         self.all_tabs_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.all_tabs_button.setToolTip(_(ALL_TABS_TIP))
-        self.top_row = QWidget()
-        when_scaled(self.top_row, lambda: self.top_row.setMinimumHeight(self.fontMetrics().height() * EMPTY_TAB_BAR_LINES))  # the same height with or without tabs: nothing below jumps
-        top = QHBoxLayout(self.top_row)
-        top.setContentsMargins(0, 0, 0, 0)
-        top.addWidget(self.tab_bar)
-        top.addWidget(self.new_tab_button)
-        top.addWidget(self.all_tabs_button)
-        top.addStretch(1)
-        self.tab_bar.setUsesScrollButtons(True)
-        self.tab_bar.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)  # many tabs scroll: the buttons on the right stay
         self.general_bar = QToolBar()
-        top.addWidget(self.general_bar)
+        self.top_row = TopRow(self.tab_bar, (self.new_tab_button, self.all_tabs_button), self.general_bar)
+        when_scaled(self.top_row, lambda: self.top_row.setMinimumHeight(self.fontMetrics().height() * EMPTY_TAB_BAR_LINES))  # the same height with or without tabs: nothing below jumps
         self.local_side = LocalSide()
         self.remote_side = RemoteSide()
         self.sides = QSplitter(Qt.Orientation.Horizontal)
@@ -272,6 +265,7 @@ class MainWindow(CommandsPart, KeepingPart, LayoutPart, TabsPart, WorkspacesPart
         self._build_paste()  # Ctrl+C and Ctrl+V between tabs (block FI)
         self.settings = saved_settings.load_at_start()  # a brand new installation has the look it starts with written down, as far as the disk allows (D-105)
         self._apply_settings()
+        self.resize(max(START_WIDTH, self.top_row.sizeHint().width() + 2 * CENTRE_MARGIN), START_HEIGHT)  # the first time, wide enough for the texts of the toolbar
         self._restore_sizes()
         self.update_actions()
         self.updates: Updates = Updates(self, lambda: self.settings)  # About, Check for update and the automatic check (D-117)
@@ -359,7 +353,6 @@ class MainWindow(CommandsPart, KeepingPart, LayoutPart, TabsPart, WorkspacesPart
         self.addAction(about)
         about.triggered.connect(self.show_about)
         self.about_action: QAction = about  # always usable, so not among the actions that are greyed by the connection
-        bar.setMinimumWidth(bar.sizeHint().width())
         refresh = QAction(icons.icon("view-refresh"), _("Refresh"), self)
         refresh.setShortcut(QKeySequence("F5"))
         refresh.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)

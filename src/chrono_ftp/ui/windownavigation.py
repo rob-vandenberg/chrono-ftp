@@ -29,9 +29,10 @@ from chrono_ftp.ui.plaintext import box_text
 from chrono_ftp.core.language import _, N_, translated
 
 # --- Version ------------------------------------------------------------
-__version__ = "windownavigation.py 0.0.65"
+__version__ = "windownavigation.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The menu of Location Profiles opens under the arrow of the toolbar while its button is behind it (D-125)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: A live tab keeps the SSH options it logged in with, so Connect sees a changed login and logs in again (FK)
@@ -484,10 +485,8 @@ class NavigationPart(WindowBase):
         return menu
 
     def show_profiles(self) -> None:
-        button = self.general_bar.widgetForAction(self.actions_by_name["profiles"])
         menu = self.profile_menu()
-        if button is not None:
-            open_menu(menu, button.mapToGlobal(button.rect().bottomLeft()))
+        open_menu(menu, self.top_row.menu_place(self.actions_by_name["profiles"]))
         menu.deleteLater()
 
     def add_profile(self) -> None:

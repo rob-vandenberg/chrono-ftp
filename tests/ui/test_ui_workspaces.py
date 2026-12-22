@@ -18,15 +18,17 @@ from tests.fakeservers import ssh_server
 from tests.ui.test_ui_sessions import GREEN, MAGENTA, connected, settled_tab, ssh_settings, trust_server, window
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_workspaces.py 0.0.45"
+__version__ = "test_ui_workspaces.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The bar is as wide as its tabs; the place beside them is made for the test (D-125)
 # v0.0.45: Initial: the menu beside the tabs; saving, opening, renaming and deleting a workspace, and the one that opens at start (FI-02)
 
 __all__ = ["window"]  # the fixture, used by name
 
 
 def beside_the_tabs(window: MainWindow) -> QPoint:
+    window.tab_bar.resize(window.tab_bar.natural_width() + 40, window.tab_bar.height())
     return QPoint(window.tab_bar.width() - 1, window.tab_bar.height() - 1)
 
 

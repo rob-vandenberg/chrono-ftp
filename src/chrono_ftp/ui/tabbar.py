@@ -1,18 +1,19 @@
 from collections.abc import Callable
 from typing import override
 
-from PySide6.QtCore import QPoint, Qt, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDragMoveEvent, QDropEvent, QPaintEvent, QPen
-from PySide6.QtWidgets import QStyleOptionTab, QStylePainter, QTabBar, QWidget
+from PySide6.QtWidgets import QStyle, QStyleOptionTab, QStylePainter, QTabBar, QWidget
 
 from chrono_ftp.core import colours
 from chrono_ftp.ui.filelist import DRAG_MARK, FROM_LOCAL, FROM_OUTSIDE, LOCAL_FILES
 from chrono_ftp.ui.scaling import scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "tabbar.py 0.0.66"
+__version__ = "tabbar.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The active tab shows its whole name; the others are cut off with "…" when the room is short (D-125)
 # v0.0.66: The mark that kept the tabs' names from the language switch is gone: the switch only sets texts from _ again (D-115)
 # v0.0.65: A tab is named after its connection: those words never change language (D-115)
 # v0.0.61: The room beside a tab's name and the border of a tab that takes files follow the UI scaling (D-113)
@@ -26,6 +27,8 @@ __version__ = "tabbar.py 0.0.66"
 # v0.0.5: Initial: each tab in its connection's colour, inactive tabs dimmed, a dropped connection grey (D-007, D-008)
 
 TEXT_MARGIN: int = 8
+SHORTEST_NAME: int = 8  # the letters a tab that is cut off still has room for
+SCROLL_EDGE: int = 8  # what Qt keeps free at each end of a bar with scroll arrows, to show that there are more tabs
 TAKES_FILES_WIDTH: int = 3  # the border round the tab that would take the files being dragged over it
 NO_TAB: int = -1
 
@@ -40,11 +43,43 @@ class ConnectionTabBar(QTabBar):
         self.setTabsClosable(True)  # with this, the middle mouse button closes a tab too, through the same signal as its cross (FI-01)
         self.setMovable(True)  # dragged to another place in the row (FI-01)
         self.setExpanding(False)
+        self.setUsesScrollButtons(True)  # only when even the shortest tabs don't fit
+        self.setElideMode(Qt.TextElideMode.ElideRight)  # lets Qt make a tab smaller than its name, down to minimumTabSizeHint
         self.setVisible(False)  # no tab yet
         self.setAcceptDrops(True)
         self.takes_files: Callable[[int], str] = lambda _index: ""  # why this tab can't take dropped files; empty when it can
         self.taking: int = NO_TAB  # the tab that would take the files being dragged over the bar now
         self.hovered: int = NO_TAB  # the tab the drag is over, also one that can't take them: it says why (OR-7)
+
+    # --- the width (D-125) --------------------------------------------------------------
+
+    @override
+    def minimumTabSizeHint(self, index: int) -> QSize:
+        """The active tab is never smaller than its whole name; another one keeps its first letters and its cross."""
+        whole = self.tabSizeHint(index)
+        if index == self.currentIndex():
+            return whole
+        words = self.fontMetrics().horizontalAdvance(self.tabText(index))
+        kept = self.fontMetrics().averageCharWidth() * SHORTEST_NAME
+        return QSize(whole.width() - max(0, words - kept), whole.height())
+
+    def natural_width(self) -> int:
+        """Every tab with its whole name; beside one short name there is still a place to right-click for the workspaces."""
+        whole = sum(self.tabSizeHint(index).width() for index in range(self.count()))
+        return max(whole, self.minimumSizeHint().width()) if whole else 0
+
+    def least_width(self) -> int:
+        """The active tab with its whole name; when the others don't fit beside it at their shortest, there are arrows to scroll to them."""
+        if self.count() == 0:
+            return 0
+        shortest = sum(self.minimumTabSizeHint(index).width() for index in range(self.count()))
+        arrows = 2 * self.style().pixelMetric(QStyle.PixelMetric.PM_TabBarScrollButtonWidth, None, self)
+        edges = 2 * max(SCROLL_EDGE, scaled(SCROLL_EDGE))
+        return min(shortest, self.tabSizeHint(max(0, self.currentIndex())).width() + arrows + edges)
+
+    def measure_again(self) -> None:
+        """Qt keeps the widths of the tabs until something it knows about changes; the active tab is not among those."""
+        self.setElideMode(self.elideMode())
 
     @override
     def tabInserted(self, index: int) -> None:
@@ -66,6 +101,14 @@ class ConnectionTabBar(QTabBar):
         base = (colour or colours.NO_COLOUR_TAB) if isinstance(colour, str) else colours.NOT_CONNECTED_TAB
         return base if index == self.currentIndex() else colours.dimmed(base)
 
+    def shown_text(self, index: int) -> str:
+        """The name as the tab shows it: whole while the tab has its full width, else cut off with "…" before its cross."""
+        text = self.tabText(index)
+        missing = self.tabSizeHint(index).width() - self.tabRect(index).width()
+        if missing <= 0:
+            return text
+        return self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, self.fontMetrics().horizontalAdvance(text) - missing)
+
     @override
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QStylePainter(self)
@@ -77,7 +120,7 @@ class ConnectionTabBar(QTabBar):
             painter.fillRect(rectangle, QColor(background))
             painter.setPen(QColor(colours.readable_text(background)))
             margin = scaled(TEXT_MARGIN)
-            painter.drawText(rectangle.adjusted(margin, 0, -margin, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.tabText(index))
+            painter.drawText(rectangle.adjusted(margin, 0, -margin, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.shown_text(index))
             if index == self.taking:  # it is the tab that would take what is being dragged: a border nobody can miss (FI-01)
                 border = scaled(TAKES_FILES_WIDTH)
                 painter.setPen(QPen(QColor(colours.TAB_TAKES_FILES), border))

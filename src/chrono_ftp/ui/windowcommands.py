@@ -27,9 +27,10 @@ from chrono_ftp.ui.session import Session
 from chrono_ftp.ui.windowbase import WindowBase
 
 # --- Version ------------------------------------------------------------
-__version__ = "windowcommands.py 1.0.75"
+__version__ = "windowcommands.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The menu of Commands opens under the arrow of the toolbar while its button is behind it (D-125)
 # v1.0.75: Initial: the console (FO-02), the command line under the sides (FO-03) and the custom commands (FO-04)
 
 COMMANDS_TEXT: str = N_("Commands")
@@ -230,9 +231,7 @@ class CommandsPart(WindowBase):
         """The Commands button: the commands for the side that has the keyboard focus (OR-21)."""
         menu = QMenu(self)
         self._fill_commands_menu(menu, self.focused_side)
-        button = self.general_bar.widgetForAction(self.actions_by_name["commands"])
-        place = button.mapToGlobal(button.rect().bottomLeft()) if button is not None else self.cursor().pos()
-        menu.exec(place)
+        menu.exec(self.top_row.menu_place(self.actions_by_name["commands"]))
         menu.deleteLater()
 
     def run_command(self, command: CustomCommand, side: str) -> None:

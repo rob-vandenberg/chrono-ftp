@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "chrono-ftp"
-version = "1.0.75"
+version = "1.0.76"
 description = "An open-source two-pane file transfer program for Linux: local on the left, remote on the right, a colour per connection."
 readme = "README.md"
 requires-python = ">=3.14"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE"]
 dependencies = [
-    "asyncssh>=2.21",
+    "asyncssh>=2.21,<2.25",  # 2.25 loads its parts by name, which the packager misses, and refuses a host key type that is not trusted yet
     "cryptography>=42",
     "keyring>=25.7",
     "PySide6>=6.12",

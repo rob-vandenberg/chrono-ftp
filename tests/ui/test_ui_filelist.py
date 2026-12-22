@@ -22,9 +22,10 @@ from chrono_ftp.ui.sidebar import FolderHistory
 from tests.test_engine import Scripted
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_filelist.py 0.0.65"
+__version__ = "test_ui_filelist.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: Many tabs leave the top buttons their icons (D-125); without the queue the lists share the height with the command line only (FO-03)
 # v0.0.65: The connections window keeps its size and place as every window does, through the program's own style (D-114)
 # v0.0.57: The connections window is placed only where the screen can hold it; the root is that of this computer
 # v0.0.40: The count line says the selected size of all, then the count of all (FG-13)
@@ -453,7 +454,7 @@ def test_many_tabs_leave_the_general_buttons_in_full_view(qtbot: QtBot) -> None:
     for number in range(12):
         window.tab_bar.addTab(f"server{number}.example.com")
     qtbot.wait(50)
-    assert window.general_bar.width() >= window.general_bar.sizeHint().width()
+    assert window.general_bar.width() >= window.general_bar.sizeHint().width()  # their icons, without the texts (D-125)
 
 
 def test_a_pinned_queue_stays_and_comes_back_after_a_restart(qtbot: QtBot) -> None:
@@ -506,7 +507,8 @@ def test_the_height_of_the_queue_is_the_one_the_person_dragged_also_after_a_rest
 
 def test_a_hidden_queue_gives_all_the_height_to_the_lists(qtbot: QtBot) -> None:
     window = shown_window(qtbot)
-    assert window.sides.height() == window.body.height()
+    above = window.sides.parentWidget()
+    assert above is not None and above.height() == window.body.height()  # the lists, and the command line under them (FO-03)
 
 
 def test_the_side_buttons_are_one_row_with_the_text_on_hover(qtbot: QtBot) -> None:

@@ -8,7 +8,7 @@ from chrono_ftp.config.settings import TREE_ABOVE, TREE_HIDDEN
 from chrono_ftp.connections.base import RemoteEntry, shown_name
 from chrono_ftp.engine import localfiles
 from chrono_ftp.engine.browsing import typed_local_path
-from chrono_ftp.ui import languageswitch
+from chrono_ftp.ui import languageswitch, rowicons
 from chrono_ftp.ui.sidebar import FolderHistory, NavigationBar, SideStatus, action_bar, button_row
 from chrono_ftp.ui.filelist import FROM_LOCAL, FROM_REMOTE, LOCAL_COLUMN_COUNT, FileList, status_text
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
@@ -16,9 +16,10 @@ from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "localside.py 0.0.66"
+__version__ = "localside.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The folder tree has the program's own folder icon, in the colour of its text (D-126)
 # v0.0.66: Its status line is written again from _ after a change of language (D-115)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
@@ -92,6 +93,7 @@ class LocalSide(QWidget):
         self.tree_model.setRootPath(QDir.rootPath())
         self.tree = QTreeView()
         self.tree.setModel(self.tree_model)
+        self.tree.setItemDelegate(rowicons.ComputerRowIcons(self.tree))
         self.tree.setSortingEnabled(True)  # without this the tree shows folders in the order the file system hands them over, which is not always by name
         self.tree.sortByColumn(0, Qt.SortOrder.AscendingOrder)  # by name, the order a person expects and the order the file list uses
         self.tree.setRootIndex(self.tree_model.index(QDir.rootPath()))

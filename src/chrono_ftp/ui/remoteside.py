@@ -4,13 +4,14 @@ from typing import cast
 
 from PySide6.QtCore import QModelIndex, Qt, Signal
 from PySide6.QtGui import QColor, QPalette, QStandardItem, QStandardItemModel
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QHBoxLayout, QSplitter, QStyle, QTreeView, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QHBoxLayout, QSplitter, QTreeView, QVBoxLayout, QWidget
 
 from chrono_ftp.config.settings import TREE_ABOVE, TREE_HIDDEN
 from chrono_ftp.connections.base import RemoteEntry, joined, parent_of, shown_name
 from chrono_ftp.core import colours
 from chrono_ftp.engine.browsing import typed_remote_path
-from chrono_ftp.ui import languageswitch
+from chrono_ftp.ui import languageswitch, rowicons
+from chrono_ftp.ui.icons import icon
 from chrono_ftp.ui.sidebar import FolderHistory, NavigationBar, SideStatus, action_bar, button_row
 from chrono_ftp.ui.filelist import COLUMNS, FROM_LOCAL, FROM_OUTSIDE, FROM_REMOTE, FileList, status_text
 from chrono_ftp.ui.pathbar import FilterMark, PathBar
@@ -18,9 +19,10 @@ from chrono_ftp.core.language import _, N_
 from chrono_ftp.ui.scaling import scale_spacing
 
 # --- Version ------------------------------------------------------------
-__version__ = "remoteside.py 0.0.66"
+__version__ = "remoteside.py 1.0.76"
 
 # --- Version history ----------------------------------------------------
+# v1.0.76: The folder tree has the program's own folder icon, in the colour of its text (D-126)
 # v0.0.66: Its status line is written again from _ after a change of language (D-115)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.61: Its sizes follow the UI scaling (D-113)
@@ -98,6 +100,7 @@ class RemoteSide(QWidget):
         self.tree_model = QStandardItemModel(0, 1, self)
         self.tree = QTreeView()
         self.tree.setModel(self.tree_model)
+        self.tree.setItemDelegate(rowicons.RowIcons(self.tree))
         self.tree.setHeaderHidden(True)
         self.tree.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.file_list = FileList(len(COLUMNS), FROM_REMOTE, frozenset({FROM_LOCAL, FROM_OUTSIDE, FROM_REMOTE}))
@@ -246,8 +249,7 @@ class RemoteSide(QWidget):
         self.set_colour(None)
 
     def _folder_icon_item(self, text: str, path: str) -> QStandardItem:
-        style = self.style()
-        item = QStandardItem(style.standardIcon(QStyle.StandardPixmap.SP_DirIcon), shown_name(text))
+        item = QStandardItem(icon(rowicons.FOLDER), shown_name(text))
         item.setData(Place(path), PATH_ROLE)
         return item
 
