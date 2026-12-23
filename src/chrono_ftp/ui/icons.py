@@ -2,16 +2,17 @@ import re
 from pathlib import Path
 from typing import override
 
-from PySide6.QtCore import QByteArray, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QByteArray, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QIconEngine, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 from chrono_ftp.core import colours
 
 # --- Version ------------------------------------------------------------
-__version__ = "icons.py 1.0.76"
+__version__ = "icons.py 1.0.77"
 
 # --- Version history ----------------------------------------------------
+# v1.0.77: An icon with a down-pointing triangle beside it, for a button that opens a list (D-125)
 # v1.0.76: The folder, file and link of the lists, in the colour their row asks for (D-126)
 # v1.0.75: dialog-scripts, for the custom commands (FO-04)
 # v1.0.71: The application icon is art/chrono-ftp.svg (G-51): every build makes the package's copy and the Windows icon from it; from the source the program takes art/chrono-ftp.svg itself
@@ -105,6 +106,8 @@ ICON_NAMES: tuple[str, ...] = (
     "dialog-question",
 )
 SIZES: tuple[int, ...] = (14, 18, 22, 24, 27, 33, 36, 44, 48, 72)  # the sizes in use, also of small and large toolbars, and sharp on a scaled screen
+WIDTH_WITH_TRIANGLE: float = 1.65  # of an icon with its triangle, against its height
+TRIANGLE_PART: float = 0.8  # of the room beside the icon: the rest keeps them apart
 _TEXT_COLOUR: re.Pattern[str] = re.compile(r"(\.ColorScheme-Text\s*\{\s*color:\s*)#[0-9a-fA-F]{3,6}")
 
 
@@ -195,6 +198,46 @@ class _Breeze(QIconEngine):
     @override
     def clone(self) -> QIconEngine:
         return _Breeze(self.name, self.ink)
+
+
+class _WithTriangle(_Breeze):
+    """The icon, and beside it a triangle that points down: this button opens a list. The icon is a square as high as the place, the
+    triangle has the rest of the width."""
+
+    @override
+    def pixmap(self, size: QSize, mode: QIcon.Mode, state: QIcon.State) -> QPixmap:
+        drawn = QPixmap(size)
+        drawn.fill(Qt.GlobalColor.transparent)
+        side = min(size.height(), size.width())
+        painter = QPainter(drawn)
+        painter.drawPixmap(0, 0, _pixmap(self.name, QSize(side, side), mode, self.ink))
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(colours.DISABLED_TEXT if mode == QIcon.Mode.Disabled else self.ink or colours.TEXT))
+        width = (size.width() - side) * TRIANGLE_PART
+        right, middle = float(size.width()), size.height() / 2
+        painter.drawPolygon([QPointF(right - width, middle - width / 4), QPointF(right, middle - width / 4), QPointF(right - width / 2, middle + width / 4)])
+        painter.end()
+        return drawn
+
+    @override
+    def scaledPixmap(self, size: QSize, mode: QIcon.Mode, state: QIcon.State, scale: float) -> QPixmap:
+        drawn = self.pixmap(QSize(round(size.width() * scale), round(size.height() * scale)), mode, state)
+        drawn.setDevicePixelRatio(scale)
+        return drawn
+
+    @override
+    def clone(self) -> QIconEngine:
+        return _WithTriangle(self.name, self.ink)
+
+
+def icon_with_triangle(name: str) -> QIcon:
+    """The icon of a button that opens a list; size_with_triangle gives the size to ask it at."""
+    return QIcon(_WithTriangle(name))
+
+
+def size_with_triangle(size: QSize) -> QSize:
+    return QSize(round(size.height() * WIDTH_WITH_TRIANGLE), size.height())
 
 
 def icon(name: str, ink: str = "") -> QIcon:

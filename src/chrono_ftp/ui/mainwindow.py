@@ -52,9 +52,10 @@ from chrono_ftp.core.language import _, N_, Plural
 from chrono_ftp.ui.scaling import scale_margins, scale_spacing, when_scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "mainwindow.py 1.0.76"
+__version__ = "mainwindow.py 1.0.77"
 
 # --- Version history ----------------------------------------------------
+# v1.0.77: All Tabs has a down-pointing triangle: it opens a list (D-125)
 # v1.0.76: The window can be made narrower: the top row gives way instead of holding it wide (D-125)
 # v1.0.75: Console, Keep Up to Date and Commands beside Terminal on the toolbar, and the command line under the sides (FO-02 to FO-06)
 # v1.0.74: Find Files is there on every connection (FN-01)
@@ -161,7 +162,8 @@ class MainWindow(CommandsPart, KeepingPart, LayoutPart, TabsPart, WorkspacesPart
         self.new_tab_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.new_tab_button.setToolTip(_("Open a connection in a new tab"))
         self.all_tabs_button = QToolButton()
-        self.all_tabs_button.setIcon(icons.icon("view-list-details"))
+        self.all_tabs_button.setIcon(icons.icon_with_triangle("view-list-details"))
+        when_scaled(self.all_tabs_button, lambda: self.all_tabs_button.setIconSize(icons.size_with_triangle(self.new_tab_button.iconSize())))
         self.all_tabs_button.setText(_(ALL_TABS_TEXT))
         self.all_tabs_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.all_tabs_button.setToolTip(_(ALL_TABS_TIP))

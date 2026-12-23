@@ -3,20 +3,22 @@ cut off, then the last buttons go behind the arrow; the active tab always shows 
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, Qt
-from PySide6.QtGui import QHelpEvent
-from PySide6.QtWidgets import QApplication, QMenu, QToolButton, QToolTip
+from PySide6.QtGui import QHelpEvent, QIcon
+from PySide6.QtWidgets import QApplication, QMenu, QTabBar, QToolButton, QToolTip
 from pytestqt.qtbot import QtBot
 
 from chrono_ftp.config import settings as saved_settings
 from chrono_ftp.config.settings import ToolbarChoices
+from chrono_ftp.core import colours
 from chrono_ftp.ui import scaling, windownavigation
 from chrono_ftp.ui.mainwindow import MainWindow
 from chrono_ftp.ui.windowbase import CENTRE_MARGIN
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_toprow.py 1.0.76"
+__version__ = "test_ui_toprow.py 1.0.77"
 
 # --- Version history ----------------------------------------------------
+# v1.0.77: New Tab and All Tabs without their texts, the triangle, and a window that never grows for the name of a tab (D-125)
 # v1.0.76: Initial (D-125)
 
 LONG: str = "rocky9.technical.example.com"
@@ -35,7 +37,8 @@ def shown_window(qtbot: QtBot) -> MainWindow:
 def resized(qtbot: QtBot, window: MainWindow, tabs: int, bar: int) -> None:
     """The window just wide enough for this width of tabs and of the toolbar: every computer has its own font."""
     row = window.top_row
-    width = max(tabs + row._spacing() + row._beside() + bar + 2 * CENTRE_MARGIN, window.minimumSizeHint().width())
+    beside = row._beside_with_texts if bar >= texts(window) else row._beside_with_icons
+    width = max(tabs + row._spacing() + beside + bar + 2 * CENTRE_MARGIN, window.minimumSizeHint().width())
     window.resize(width, 700)
     qtbot.waitUntil(lambda: window.width() == width)
     settled()
@@ -90,7 +93,7 @@ def behind_the_arrow(window: MainWindow) -> list[str]:
 
 def test_the_window_can_be_made_narrow(qtbot: QtBot) -> None:
     window = shown_window(qtbot)
-    assert window.top_row.minimumSizeHint().width() < only_icons(window) + window.top_row._beside() < texts(window)
+    assert window.top_row.minimumSizeHint().width() < only_icons(window) + window.top_row._beside_with_icons < texts(window)
     assert window.minimumSizeHint().width() < texts(window)
 
 
@@ -138,13 +141,57 @@ def test_the_last_buttons_go_behind_the_arrow_only_when_the_icons_do_not_fit(qtb
 
 
 @pytest.mark.parametrize("others", [0, 5])
-def test_the_active_tab_is_whole_in_the_narrowest_window(qtbot: QtBot, others: int) -> None:
+def test_a_window_too_narrow_for_the_active_tab_cuts_its_name_off_and_keeps_its_width(qtbot: QtBot, others: int) -> None:
     window = shown_window(qtbot)
-    add_tabs(window, LONG * 2, *[f"{number}.{LONG}" for number in range(others)])
+    add_tabs(window, "a", *["b"] * others)
     window.resize(1, 700)
     settled()
-    assert window.width() < texts(window)
-    assert whole(window, 0) and arrows(window) == bool(others)
+    narrowest = window.width()
+    window.tab_bar.setTabText(0, LONG * 4)  # as when a folder with a long name opens
+    settled()
+    assert window.width() == narrowest and window.minimumSizeHint().width() <= narrowest
+    bar = window.tab_bar
+    assert bar.shown_text(0).endswith("…") and bar.shown_text(0).startswith(LONG[:4])
+    cross = bar.tabButton(0, QTabBar.ButtonPosition.RightSide)
+    assert cross is not None and bar.rect().contains(cross.geometry())
+    assert (in_view(window, cut_off=True) if others else not arrows(window))
+    assert bar.geometry().right() < window.new_tab_button.x() and window.all_tabs_button.geometry().right() < window.general_bar.x()
+    assert "settings" in behind_the_arrow(window)  # the buttons gave way before the name did
+    resized(qtbot, window, bar.least_width(), window.top_row._arrow)
+    assert whole(window, 0)
+
+
+def test_the_buttons_beside_the_tabs_lose_their_texts_with_the_toolbar(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
+    window = shown_window(qtbot)
+    beside = (window.new_tab_button, window.all_tabs_button)
+    resized(qtbot, window, 0, texts(window))
+    assert [part.toolButtonStyle() for part in beside] == [Qt.ToolButtonStyle.ToolButtonTextBesideIcon] * 2
+    resized(qtbot, window, 0, texts(window) - 20)
+    assert [part.toolButtonStyle() for part in beside] == [ICON_ONLY] * 2
+    told: list[str] = []
+
+    def noted(_place: QPoint, text: str, *_more: object) -> None:
+        told.append(text)
+
+    monkeypatch.setattr(QToolTip, "showText", noted)
+    for part in beside:
+        QApplication.sendEvent(part, QHelpEvent(QEvent.Type.ToolTip, QPoint(2, 2), part.mapToGlobal(QPoint(2, 2))))
+    assert told == [f"New Tab\n{beside[0].toolTip()}", f"All Tabs\n{beside[1].toolTip()}"]
+    resized(qtbot, window, 0, texts(window))
+    assert [part.toolButtonStyle() for part in beside] == [Qt.ToolButtonStyle.ToolButtonTextBesideIcon] * 2
+
+
+@pytest.mark.parametrize(("mode", "colour"), [(QIcon.Mode.Normal, "TEXT"), (QIcon.Mode.Disabled, "DISABLED_TEXT")])
+def test_all_tabs_has_a_triangle_that_points_down(qtbot: QtBot, mode: QIcon.Mode, colour: str) -> None:
+    window = shown_window(qtbot)
+    size = window.all_tabs_button.iconSize()
+    assert size.width() > size.height()
+    image = window.all_tabs_button.icon().pixmap(size * 4, mode).toImage()
+    side = image.height()
+    solid = {y: [x for x in range(side, image.width()) if image.pixelColor(x, y).alpha() == 255] for y in range(side)}
+    rows = [found for _y, found in sorted(solid.items()) if found]
+    assert len(rows) > 3 and len(rows[0]) > len(rows[len(rows) // 2]) > len(rows[-1])  # wide above, a point below
+    assert image.pixelColor(rows[0][0], next(y for y, found in sorted(solid.items()) if found)).name() == getattr(colours, colour)
 
 
 def test_beside_one_short_tab_there_is_still_a_place_for_the_menu_of_the_workspaces(qtbot: QtBot) -> None:
@@ -175,16 +222,17 @@ def test_the_active_tab_is_whole_and_the_others_are_cut_off(qtbot: QtBot) -> Non
         assert behind_the_arrow(window) == []
 
 
-def in_view(window: MainWindow) -> bool:
-    """The active tab is whole, its cross too: no part of it is under the scroll arrows."""
+def in_view(window: MainWindow, cut_off: bool = False) -> bool:
+    """The active tab is whole (or only its name is cut off), its cross too: no part of it is under the scroll arrows."""
     bar = window.tab_bar
     scrollers = [part for part in bar.findChildren(QToolButton, options=Qt.FindChildOption.FindDirectChildrenOnly) if part.arrowType() != Qt.ArrowType.NoArrow]
-    return arrows(window) and whole(window, bar.currentIndex()) and bar.tabRect(bar.currentIndex()).right() < min(part.x() for part in scrollers)
+    return arrows(window) and (cut_off or whole(window, bar.currentIndex())) and bar.tabRect(bar.currentIndex()).right() < min(part.x() for part in scrollers)
 
 
 def test_with_more_tabs_than_fit_the_arrows_come_and_the_active_tab_stays_whole(qtbot: QtBot) -> None:
     window = shown_window(qtbot)
     add_tabs(window, *[f"{number}.{LONG}" if number % 2 else f"{number}.short" for number in range(20)])
+    window.tab_bar.setCurrentIndex(19)  # the longest name: the window has room for each of them
     for tabs in (window.tab_bar.least_width(), window.tab_bar.least_width() * 2):
         resized(qtbot, window, tabs, only_icons(window))
         for active in (0, 19, 10, 3, 1, 2):
@@ -249,7 +297,7 @@ def test_the_menu_of_a_button_behind_the_arrow_opens_at_the_arrow(qtbot: QtBot, 
     shown = button(window, "profiles")
     assert places == [shown.mapToGlobal(shown.rect().bottomLeft())]
     add_tabs(window, LONG * 2)
-    resized(qtbot, window, natural(window), window.top_row._arrow_width())
+    resized(qtbot, window, natural(window), window.top_row._arrow)
     assert "profiles" in behind_the_arrow(window)
     window.show_profiles()
     bar = window.general_bar

@@ -10,9 +10,10 @@ from chrono_ftp.ui.filelist import DRAG_MARK, FROM_LOCAL, FROM_OUTSIDE, LOCAL_FI
 from chrono_ftp.ui.scaling import scaled
 
 # --- Version ------------------------------------------------------------
-__version__ = "tabbar.py 1.0.76"
+__version__ = "tabbar.py 1.0.77"
 
 # --- Version history ----------------------------------------------------
+# v1.0.77: In a window too narrow for it, the name of the active tab is cut off too; its cross stays (D-125)
 # v1.0.76: The active tab shows its whole name; the others are cut off with "…" when the room is short (D-125)
 # v0.0.66: The mark that kept the tabs' names from the language switch is gone: the switch only sets texts from _ again (D-115)
 # v0.0.65: A tab is named after its connection: those words never change language (D-115)
@@ -47,6 +48,7 @@ class ConnectionTabBar(QTabBar):
         self.setElideMode(Qt.TextElideMode.ElideRight)  # lets Qt make a tab smaller than its name, down to minimumTabSizeHint
         self.setVisible(False)  # no tab yet
         self.setAcceptDrops(True)
+        self.room_for_active: int | None = None  # None: room for its whole name
         self.takes_files: Callable[[int], str] = lambda _index: ""  # why this tab can't take dropped files; empty when it can
         self.taking: int = NO_TAB  # the tab that would take the files being dragged over the bar now
         self.hovered: int = NO_TAB  # the tab the drag is over, also one that can't take them: it says why (OR-7)
@@ -55,10 +57,16 @@ class ConnectionTabBar(QTabBar):
 
     @override
     def minimumTabSizeHint(self, index: int) -> QSize:
-        """The active tab is never smaller than its whole name; another one keeps its first letters and its cross."""
+        """The active tab keeps its whole name while there is room for it (room_for_active); another one keeps its first letters and
+        its cross."""
+        shortest = self._shortest(index)
+        if index != self.currentIndex():
+            return shortest
         whole = self.tabSizeHint(index)
-        if index == self.currentIndex():
-            return whole
+        return whole if self.room_for_active is None else QSize(max(shortest.width(), min(whole.width(), self.room_for_active)), whole.height())
+
+    def _shortest(self, index: int) -> QSize:
+        whole = self.tabSizeHint(index)
         words = self.fontMetrics().horizontalAdvance(self.tabText(index))
         kept = self.fontMetrics().averageCharWidth() * SHORTEST_NAME
         return QSize(whole.width() - max(0, words - kept), whole.height())
@@ -72,10 +80,31 @@ class ConnectionTabBar(QTabBar):
         """The active tab with its whole name; when the others don't fit beside it at their shortest, there are arrows to scroll to them."""
         if self.count() == 0:
             return 0
-        shortest = sum(self.minimumTabSizeHint(index).width() for index in range(self.count()))
-        arrows = 2 * self.style().pixelMetric(QStyle.PixelMetric.PM_TabBarScrollButtonWidth, None, self)
-        edges = 2 * max(SCROLL_EDGE, scaled(SCROLL_EDGE))
-        return min(shortest, self.tabSizeHint(max(0, self.currentIndex())).width() + arrows + edges)
+        active = max(0, self.currentIndex())
+        whole = self.tabSizeHint(active).width()
+        others = sum(self._shortest(index).width() for index in range(self.count()) if index != active)
+        return whole + min(others, self._scrolling())
+
+    def _scrolling(self) -> int:
+        """The room of the two scroll arrows, and what Qt keeps free beside them."""
+        return 2 * self.style().pixelMetric(QStyle.PixelMetric.PM_TabBarScrollButtonWidth, None, self) + 2 * max(SCROLL_EDGE, scaled(SCROLL_EDGE))
+
+    def smallest_width(self) -> int:
+        """What the bar needs in the narrowest window: the first letters and the cross of the active tab, and the arrows. It never depends
+        on how long a name is, so another name never makes the window wider."""
+        if self.count() == 0:
+            return 0
+        active = max(0, self.currentIndex())
+        words = self.fontMetrics().horizontalAdvance(self.tabText(active))
+        beside_the_name = self.tabSizeHint(active).width() - words
+        return beside_the_name + self.fontMetrics().averageCharWidth() * SHORTEST_NAME + self._scrolling()
+
+    def fit(self, width: int) -> None:
+        """Told before the bar gets this width: whether the active tab still has room for its whole name."""
+        if width >= self.least_width():
+            self.room_for_active = None
+        else:
+            self.room_for_active = width - (self._scrolling() if self.count() > 1 else 0)
 
     def measure_again(self) -> None:
         """Qt keeps the widths of the tabs until something it knows about changes; the active tab is not among those."""
