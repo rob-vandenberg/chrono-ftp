@@ -2,7 +2,9 @@
 
 ## Now
 
-Version 1.0.78: the same program as 1.0.77; only a test changed (23 December 2026). The test of an edited file that goes back to the server failed once on Windows: it read the server's file while it was being replaced, and Windows refuses that. Open: asyncssh stays below 2.25 until Chrono FTP is made ready for it. Next: that.
+Version 1.0.79: ready for asyncssh 2.25, the newer SSH library (23 December 2026, D-127). A person sees no difference. Servers that know only the old form of RSA keep working, for their own key and for a login with an RSA key, also as a jump host; every newer server gets the newer form. A connection held to a host key type that is not trusted yet asks about that key, as before. The packages carry all of the library, and the package check looks for the parts it loads by name. Next: the owner's choice.
+
+Version 1.0.78: the same program as 1.0.77; only a test changed (23 December 2026). The test of an edited file that goes back to the server failed once on Windows: it read the server's file while it was being replaced, and Windows refuses that.
 
 Version 1.0.77: the tabs and the buttons beside them (23 December 2026, D-125). New Tab and All Tabs lose their texts together with the top toolbar and get them back with it; their names show on pointing. All Tabs has a down-pointing triangle, because it opens a list. In a window too narrow for the whole name of the active tab that name is cut off too, its cross staying; before, the window grew by itself.
 

@@ -17,9 +17,10 @@ from chrono_ftp.core.errors import ConnectionFailed
 from chrono_ftp.core.sshoptions import STANDARD, SshOptions
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ssh_options.py 0.0.53"
+__version__ = "test_ssh_options.py 1.0.79"
 
 # --- Version history ----------------------------------------------------
+# v1.0.79: The old form of RSA is offered last, to a server and to a jump host (D-127)
 # v0.0.53: Initial: every option as the SSH library is told it, the proxy command split and filled in, the host key setting, and the
 #          standards of the file reader held to those of SshOptions itself (FK-01 to FK-08)
 
@@ -36,7 +37,8 @@ def told(options: SshOptions = STANDARD, password: str | None = None) -> dict[st
 
 def test_a_connection_with_no_ssh_options_is_told_only_what_it_is_and_no_option_of_its_own() -> None:
     given = told()
-    assert set(given) == {"host", "port", "config", "known_hosts", "connect_timeout", "keepalive_interval", "keepalive_count_max", "client_factory", "username"}
+    assert set(given) == {"host", "port", "config", "known_hosts", "connect_timeout", "keepalive_interval", "keepalive_count_max", "client_factory", "username", "server_host_key_algs", "pubkey_signature_algs"}
+    assert given["server_host_key_algs"] == "+ssh-rsa" and given["pubkey_signature_algs"] == "+ssh-rsa"  # for an old server, after all that is newer (D-127)
     assert given["connect_timeout"] == 20.0  # Chrono FTP's own waiting time
     assert given["config"] is None  # no settings file of the person's own is read behind this connection's back (review round 10)
 
@@ -126,6 +128,7 @@ def test_the_jump_host_is_a_login_of_its_own_under_its_own_name() -> None:
     given = sshlogin.jump_options(Connection(name="one", host="server.example.com", user="anna", ssh=options), "secret", b"", 20.0, 20.0, 3)
     assert given["host"] == "gate.example.com" and given["port"] == 2222
     assert given["username"] == "bob" and given["client_keys"] == ["/keys/gate"] and given["password"] == "secret"
+    assert given["server_host_key_algs"] == "+ssh-rsa" and given["pubkey_signature_algs"] == "+ssh-rsa"  # a jump host can be old too (D-127)
 
 
 def test_a_proxy_command_carries_the_jump_host_where_there_is_one() -> None:
@@ -171,7 +174,8 @@ def test_the_algorithm_orders_and_the_rekey_become_the_settings_of_the_library()
 
 
 def test_an_empty_list_of_algorithms_names_nothing_to_the_library() -> None:
-    assert not {"kex_algs", "encryption_algs", "mac_algs", "server_host_key_algs", "rekey_bytes", "rekey_seconds"} & set(told())
+    assert not {"kex_algs", "encryption_algs", "mac_algs", "rekey_bytes", "rekey_seconds"} & set(told())
+    assert told()["server_host_key_algs"] == "+ssh-rsa"  # what the library offers by itself, and the old form of RSA last (D-127)
     assert "kex_algs" not in told(SshOptions(key_exchange="  ,  "))  # nothing but commas and spaces is no list
 
 

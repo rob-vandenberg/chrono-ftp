@@ -1,6 +1,7 @@
 # --- Version ------------------------------------------------------------
-# build_windows.ps1 1.0.71
+# build_windows.ps1 1.0.79
 # --- Version history ----------------------------------------------------
+# v1.0.79: All of asyncssh goes in: 2.25 loads its algorithms by name, which Nuitka cannot see, and without them the program does not start
 # v1.0.71: The application icon is art/chrono-ftp.svg (G-51): every build makes the package's copy and the Windows icon from it
 # v0.0.64: The file names use hyphens: chrono-ftp-<version>-amd64.deb, -x86_64.rpm and -x64-setup.exe (the master scripts)
 # v0.0.60: Qt's own translations go into the program folder, so its own buttons come in the chosen language too (D-112)
@@ -42,6 +43,7 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Icon)) { throw "the Windows icon co
     --include-qt-plugins=sensible `
     --include-package=chrono_ftp `
     --include-package-data=chrono_ftp `
+    --include-package=asyncssh `
     --include-data-files="$Venv\Lib\site-packages\PySide6\translations\qtbase_*.qm=PySide6\translations\" `
     --include-distribution-metadata=chrono-ftp `
     --windows-console-mode=disable `

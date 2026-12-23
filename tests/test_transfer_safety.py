@@ -38,9 +38,10 @@ from chrono_ftp.transfers.filebyfile import UNREADABLE_THERE_TEXT, GONE_THERE_TE
 from tests.test_transfer_options import BIG, NEWER_TIME, OLD_TIME, Child, Person, child, stopped_halfway, Server, down, note_part, read, server, transfer, up, write
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_safety.py 0.0.57"
+__version__ = "test_transfer_safety.py 1.0.79"
 
 # --- Version history ----------------------------------------------------
+# v1.0.79: The types of asyncssh 2.25 (D-127)
 # v0.0.57: What Windows can't hold or show (POSIX rights, links, a backslash or line break in a name) skips there with that reason
 # v0.0.12: Initial: a stale part and its note go first; links to files and links that can't be followed; one odd item; a garbled SIZE;
 #          the meter, with a clock of its own; the capabilities of FTP and of SFTP without a shell; real files named like our part or
@@ -1254,7 +1255,7 @@ def test_an_sftp_size_that_is_not_given_is_unknown_and_append_is_refused(tmp_pat
     write(here / "a.txt", "more")
     real_readdir, real_stat = asyncssh.SFTPClient.readdir, asyncssh.SFTPClient.stat
 
-    async def readdir(self: asyncssh.SFTPClient, path: str = ".") -> Sequence[asyncssh.SFTPName]:
+    async def readdir(self: asyncssh.SFTPClient, path: str = ".") -> Sequence[asyncssh.SFTPName[str]]:
         names = await real_readdir(self, path)
         for item in names:
             item.attrs.size = size

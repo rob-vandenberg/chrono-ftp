@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # --- Version ------------------------------------------------------------
-# package-check.sh 1.0.67
+# package-check.sh 1.0.79
 
 # --- Version history ----------------------------------------------------
+# v1.0.79: The algorithms asyncssh loads by name are in the program
 # v1.0.67: The licence the About window shows is in /usr/share/doc/chrono-ftp, and jeepney, which installs an update, is in the program (D-116, D-117)
 # v0.0.65: Initial release: the Noto Sans fonts and their licence are in the installed package (D-114)
 
@@ -19,3 +20,7 @@ echo "package-check: the licence of the fonts is in /usr/share/doc/chrono-ftp."
 echo "package-check: the licence the About window shows is in /usr/share/doc/chrono-ftp."
 grep -q -a "jeepney.io.blocking" /opt/chrono-ftp/chrono-ftp || { echo "package-check: jeepney, which installs an update, is not in the program."; exit 1; }
 echo "package-check: jeepney, which installs an update, is in the program."
+for part in sk_eddsa sk_ecdsa eddsa ecdsa rsa dsa kex_dh kex_rsa; do
+    grep -q -a -F "asyncssh.$part" /opt/chrono-ftp/chrono-ftp || { echo "package-check: asyncssh.$part, which the SSH library loads by name, is not in the program."; exit 1; }
+done
+echo "package-check: the algorithms the SSH library loads by name are in the program."

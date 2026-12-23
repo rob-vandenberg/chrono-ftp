@@ -34,6 +34,9 @@ entry and an uninstaller (`packaging/chrono-ftp.iss`).
 2. **The password stores** are found by keyring at run time, which Nuitka cannot see. They are included explicitly:
    `--include-package=keyring.backends`, and `secretstorage` and `jeepney` for the desktop's own store. Without them a
    saved password cannot be read and every connection asks again (OR-24).
+   **The SSH library's algorithms** are the same case: since 2.25 asyncssh loads eight of its modules by name. All of it is
+   included (`--include-package=asyncssh`); without them the program does not start.
+   `packaging/extend/package-check.sh` checks the installed package for them.
 3. **The program's own package information.** The packaged program has no `pyproject.toml` beside it, so
    `src/chrono_ftp/core/appinfo.py` falls back to the package information for the version, the repository address and
    the licence text of the About window. Nuitka can compile that information in

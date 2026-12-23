@@ -1,11 +1,13 @@
 import shlex
 import socket
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
+from typing import cast, override
 
 import asyncssh
 from asyncssh.encryption import get_encryption_algs
 from asyncssh.kex import get_kex_algs
+from asyncssh.known_hosts import KnownHostsArg, match_known_hosts
 from asyncssh.mac import get_mac_algs
 from asyncssh.public_key import get_public_key_algs
 
@@ -16,9 +18,11 @@ from chrono_ftp.core.sshoptions import SshOptions
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "sshlogin.py 0.0.65"
+__version__ = "sshlogin.py 1.0.79"
 
 # --- Version history ----------------------------------------------------
+# v1.0.79: Ready for asyncssh 2.25: a server held to a host key type that is not trusted yet is asked about again, and a server that
+#          knows only the old form of RSA (SHA-1) still lets the person in; the newer form always goes first (D-127)
 # v0.0.65: Every text is kept in US English and looked up where it is shown, so a change of language reaches it at once (D-115)
 # v0.0.60: Every text the person sees is marked for translation and comes in the chosen language (D-112)
 # v0.0.53: Initial: the SSH options of a connection become what the SSH library is told, in one place and without a server, so every
@@ -35,6 +39,10 @@ CIPHERS: str = "ciphers"
 MACS: str = "macs"
 HOST_KEY_TYPES: str = "host_key_types"
 ALGORITHM_KINDS: tuple[str, ...] = (KEY_EXCHANGE, CIPHERS, MACS, HOST_KEY_TYPES)
+OLD_RSA: str = "ssh-rsa"  # RSA signed with SHA-1, the only form a server from before 2016 knows
+WITH_OLD_RSA: str = f"+{OLD_RSA}"  # everything the SSH library offers by itself and, after all of it, the old form (D-127)
+NEWER_RSA: bytes = b"rsa-sha2-"  # how the names of the newer forms begin
+HOST_KEY_CHOICE: str = "host key"  # what asyncssh calls the choice of the server's key
 A_MINUTE: int = 60
 DEFAULT_PORT: int = 22  # the port a known_hosts line leaves out of the name it writes
 NO_CONFIG_FILE: None = None  # what the SSH library is told to read no settings file of its own: this connection's own pages are the
@@ -42,6 +50,77 @@ NO_CONFIG_FILE: None = None  # what the SSH library is told to read no settings 
 # Hostname, BindAddress and AddressFamily behind Chrono FTP's back, so a connection told to go through a proxy would dial that file's
 # jump host straight out, outside the proxy (FK-03, FK-04, OR-19, review round 10). The person's own settings come over through
 # Import, where they see what was taken and what was not (FJ-04).
+
+
+class LoginClient(asyncssh.SSHClient):
+    """What the SSH library asks of Chrono FTP in every login, to the server and to a jump host alike (D-127).
+
+    The host key: the library offers a server only the host key types it has a trusted key for, also where the connection names the
+    types itself. A server held to a type that is not trusted yet would then end in "no shared algorithm", and the person would never
+    be asked about its key (FK-07, FK-08). So for such a connection the library is told of no trusted key, which makes it offer every
+    named type, and the key the server shows is checked here against the very keys the library would have checked it against.
+
+    The login key: the library tries an RSA key in a newer form first, also on a server that says nothing of the forms it takes. An
+    old server says nothing, so for one of those Chrono FTP tells the library."""
+
+    def __init__(self) -> None:
+        self._trusted_keys: list[asyncssh.SSHKey] = []
+        self._trusted_authorities: list[asyncssh.SSHKey] = []
+
+    def host_keys_for(self, known_hosts: object, named_types: Sequence[str]) -> object:
+        """What the library is told to check the server's key against, given what this login checks it against."""
+        self._trusted_keys = []
+        self._trusted_authorities = []
+        if not named_types:
+            return known_hosts
+
+        def all_but_the_trusted(host: str, address: str, port: int | None) -> object:
+            found = match_known_hosts(cast(KnownHostsArg, known_hosts), host, address, port)
+            self._trusted_keys = list(found[0])
+            self._trusted_authorities = list(found[1])
+            none: list[asyncssh.SSHKey] = []
+            return (none, none, *found[2:])  # a key that was revoked stays with the library, which refuses it before it asks anything here
+
+        return all_but_the_trusted
+
+    @override
+    def validate_host_public_key(self, host: str, addr: str, port: int, key: asyncssh.SSHKey) -> bool:
+        return key in self._trusted_keys
+
+    @override
+    def validate_host_ca_key(self, host: str, addr: str, port: int, key: asyncssh.SSHKey) -> bool:
+        return key in self._trusted_authorities
+
+    @override
+    def connection_made(self, conn: asyncssh.SSHClientConnection) -> None:
+        """Every choice of an algorithm passes algorithm_chosen from here on. It is a part of asyncssh that is not public: a version
+        without it leaves the library's own choices as they are."""
+        found: object = getattr(conn, "_choose_alg", None)
+        if not callable(found):
+            return
+        choose = cast(Callable[[str, Sequence[bytes], Sequence[bytes]], bytes], found)
+
+        def noted(kind: str, local: Sequence[bytes], remote: Sequence[bytes]) -> bytes:
+            chosen = choose(kind, local, remote)
+            self.algorithm_chosen(conn, kind, chosen, remote)
+            return chosen
+
+        setattr(conn, "_choose_alg", noted)
+
+    def algorithm_chosen(self, conn: asyncssh.SSHClientConnection, kind: str, chosen: bytes, offered: Sequence[bytes]) -> None:
+        """The two sides settled one kind of algorithm, out of what the server offered. A server that offers no newer form of RSA for
+        its own key is taken to know only the old one for a login key too, until it says itself which forms it takes: that message
+        comes after this one and replaces what is set here. So every key is offered once, in the one form the server knows, and never
+        uses up the few tries a server allows before the password is reached."""
+        if kind == HOST_KEY_CHOICE and not any(NEWER_RSA in name for name in offered):
+            setattr(conn, "_server_sig_algs", {OLD_RSA.encode("ascii")})
+
+
+async def connected(options: dict[str, object]) -> asyncssh.SSHClientConnection:
+    """The login itself, with everything the two functions below put together. The library describes each of its settings by a type of
+    its own, which a dictionary of settings can't carry; tests/test_ssh_options.py holds the names and the values."""
+    connect = cast(Callable[..., Awaitable[asyncssh.SSHClientConnection]], asyncssh.connect)
+    return await connect(**options)
 
 
 def known_names(kind: str) -> list[str]:
@@ -126,7 +205,8 @@ def asyncssh_options(
 ) -> dict[str, object]:
     """Everything the SSH library is told for this login, apart from what has to be opened first: the socket of a proxy and the
     connection to a jump host, which connections/ssh.py makes and hands in itself. Every option left at its standard is left out, so a
-    connection with no SSH options of its own is told exactly what Chrono FTP always told the library (FK, D-106)."""
+    connection with no SSH options of its own is told exactly what Chrono FTP always told the library (FK, D-106). The old form of RSA is
+    added after all that the library offers by itself, unless the connection names its own host key types (D-127)."""
     ssh = connection.ssh
     options: dict[str, object] = {
         "host": connection.host,
@@ -137,6 +217,8 @@ def asyncssh_options(
         "keepalive_interval": keepalive_seconds,
         "keepalive_count_max": keepalive_tries,
         "client_factory": client_factory,
+        "server_host_key_algs": WITH_OLD_RSA,
+        "pubkey_signature_algs": WITH_OLD_RSA,
     }
     if connection.user:
         options["username"] = connection.user
@@ -194,6 +276,9 @@ def jump_options(
         "connect_timeout": wait_seconds(ssh, own_timeout),
         "keepalive_interval": keepalive_seconds,
         "keepalive_count_max": keepalive_tries,
+        "client_factory": LoginClient,
+        "server_host_key_algs": WITH_OLD_RSA,  # the types a connection names are its own server's, never the jump host's
+        "pubkey_signature_algs": WITH_OLD_RSA,
     }
     if ssh.jump_user:
         options["username"] = ssh.jump_user

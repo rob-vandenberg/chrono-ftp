@@ -31,9 +31,10 @@ from pyftpdlib.handlers import DTPHandler, FTPHandler, TLS_FTPHandler
 from pyftpdlib.servers import FTPServer
 
 # --- Version ------------------------------------------------------------
-__version__ = "fakeservers.py 0.0.58"
+__version__ = "fakeservers.py 1.0.79"
 
 # --- Version history ----------------------------------------------------
+# v1.0.79: An SSH server from before 2016, which knows only the old form of RSA, and login keys it accepts (D-127)
 # v0.0.58: takes_list_all: LIST -a with a folder, as a Unix server takes it (FL-02)
 # v0.0.57: The SFTP server flushes a file as the POSIX server it stands in for does, and finds the file check-file asks about, also
 #          on Windows, and tells the room on its disk (FW-11)
@@ -116,6 +117,7 @@ class SshServer:
         self.carried: list[tuple[str, int]] = []  # every place a client asked this server to carry a connection to (FK-04)
 
 
+OLD_RSA: str = "ssh-rsa"  # RSA signed with SHA-1
 CLOSE_SECONDS: float = 5.0  # the end of a fake server never waits longer than this
 ENDING: list[Callable[[], None]] = []  # the ends of fake SSH servers that still had a connection open when their block ended
 
@@ -209,10 +211,11 @@ def _offering_check_file(answer: str) -> Generator[None]:
 
 
 @contextmanager
-def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None, check_file: bool | str = False, sftp_over_command: bool = False, carries: bool = False, sftp_version: int = 3, two_keys: bool = False) -> Generator[SshServer]:
+def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None, check_file: bool | str = False, sftp_over_command: bool = False, carries: bool = False, sftp_version: int = 3, two_keys: bool = False, old: bool = False, says_what_it_takes: bool = False, lets_in: asyncssh.SSHKey | None = None) -> Generator[SshServer]:
     """Real SSH and SFTP on a free local port; every SFTP path is inside root. commands: the test answers every command itself, and
     nothing runs on this computer (the plain shell runs its commands here, on real paths). check_file: it names check-file in its hello
-    and computes checksums with it; "other": it answers with md5 whatever was asked. At the end of its block it takes no new connection; once
+    and computes checksums with it; "other": it answers with md5 whatever was asked. old: a server from before 2016, with an RSA key and
+    no form of RSA but the SHA-1 one, which says nothing of that unless says_what_it_takes. lets_in: the login key it accepts. At the end of its block it takes no new connection; once
     none is open any more (else at the end of the test, end_the_servers) it closes its event loop and its thread: nothing stays behind."""
     if check_file:
         with _offering_check_file(str(check_file)), ssh_server(root, shell, commands, sftp_over_command=sftp_over_command, carries=carries, sftp_version=sftp_version, two_keys=two_keys) as server:
@@ -221,7 +224,7 @@ def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None,
     loop = asyncio.new_event_loop()
     thread = threading.Thread(target=loop.run_forever, daemon=True)
     thread.start()
-    key = asyncssh.generate_private_key("ssh-ed25519")
+    key = asyncssh.generate_private_key("ssh-rsa", key_size=2048) if old else asyncssh.generate_private_key("ssh-ed25519")
     other_key = asyncssh.generate_private_key("ecdsa-sha2-nistp256") if two_keys else None
     host_keys = [key] if other_key is None else [key, other_key]
     connections: list[asyncssh.SSHServerConnection] = []
@@ -232,6 +235,8 @@ def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None,
         @override
         def connection_made(self, conn: asyncssh.SSHServerConnection) -> None:
             connections.append(conn)
+            if old and not says_what_it_takes:
+                setattr(conn, "_send_ext_info", lambda: None)  # the message that tells the forms a server takes is younger than such a server
 
         @override
         def connection_requested(self, dest_host: str, dest_port: int, orig_host: str, orig_port: int) -> bool:
@@ -243,7 +248,7 @@ def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None,
 
     class Sftp(asyncssh.SFTPServer):
         def __init__(self, channel: asyncssh.SSHServerChannel[bytes]) -> None:
-            super().__init__(channel, chroot=str(root).encode())
+            super().__init__(channel, chroot=str(root) if sys.platform == "win32" else str(root).encode())  # the type asyncssh asks for on each system
 
         @override
         def statvfs(self, path: bytes) -> asyncssh.SFTPVFSAttrs:
@@ -276,10 +281,13 @@ def ssh_server(root: Path, shell: bool = True, commands: Commands | None = None,
             return
         await asyncssh.sftp.run_sftp_server(Sftp(cast(asyncssh.SSHServerChannel[bytes], process.channel)), process.stdin, process.stdout, sftp_version)
 
+    only = [OLD_RSA] if old else ()
+    accepted = asyncssh.import_authorized_keys(lets_in.export_public_key("openssh").decode("ascii")) if lets_in is not None else None
+
     async def start() -> asyncssh.SSHAcceptor:
         if sftp_over_command:
             return await asyncssh.listen("127.0.0.1", 0, server_host_keys=host_keys, server_factory=Server, sftp_factory=Sftp, process_factory=over_command, encoding=None)
-        return await asyncssh.listen("127.0.0.1", 0, server_host_keys=host_keys, server_factory=Server, sftp_factory=Sftp, process_factory=commands or (_shell if shell else _no_shell), encoding="utf-8")
+        return await asyncssh.listen("127.0.0.1", 0, server_host_keys=host_keys, server_factory=Server, sftp_factory=Sftp, process_factory=commands or (_shell if shell else _no_shell), encoding="utf-8", server_host_key_algs=only, pubkey_signature_algs=only, authorized_client_keys=accepted)
 
     acceptor = asyncio.run_coroutine_threadsafe(start(), loop).result(10)
     told.port = acceptor.get_port()

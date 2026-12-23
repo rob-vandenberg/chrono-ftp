@@ -6,7 +6,7 @@ import json
 import os
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import cast, override
@@ -36,9 +36,10 @@ from tests.test_transfers import wait_for
 from tests.test_transfer_options import BIG, OLD_TIME, SMALL_LIMIT, SMART_SMALL, WAIT_SECONDS, Person, Server, child, down, holds_bytes, read, server, stopped_halfway, up, write
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_transfer_parts.py 0.0.60"
+__version__ = "test_transfer_parts.py 1.0.79"
 
 # --- Version history ----------------------------------------------------
+# v1.0.79: The types of asyncssh 2.25 (D-127)
 # v0.0.60: A sentence with a number is read through its forms for one and for more (D-112)
 # v0.0.57: What needs POSIX rights or /proc skips on Windows with that reason
 # v0.0.13: The removal of arrived originals is public, as the queue uses it for a move that goes on
@@ -938,7 +939,7 @@ def test_a_failure_while_writing_is_never_a_taken_name(tmp_path: Path, monkeypat
     root.mkdir()
     (tmp_path / "big.bin").write_bytes(os.urandom(4 * SMALL_BLOCK))
     real_write = asyncssh.SFTPClientFile.write
-    real_open = asyncssh.SFTPClient.open
+    real_open = cast(Callable[..., Awaitable[asyncssh.SFTPClientFile]], asyncssh.SFTPClient.open)
     writes: list[int] = []
     made: list[str] = []
 

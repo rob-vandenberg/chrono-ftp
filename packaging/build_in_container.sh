@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # --- Version ------------------------------------------------------------
-# build_in_container.sh 0.0.60
+# build_in_container.sh 1.0.79
 # --- Version history ----------------------------------------------------
+# v1.0.79: All of asyncssh goes in: 2.25 loads its algorithms by name, which Nuitka cannot see
 # v0.0.60: Qt's own translations go into the program folder, so its own buttons come in the chosen language too (D-112)
 # v0.0.48: Initial: the Linux program folder, built inside the builder image; the Python packages come from the wheel
 #          folder /cache/wheels and are fetched only when one is missing, so a build downloads nothing
@@ -40,7 +41,8 @@ if ! /work/venv/bin/pip install -q --no-index --find-links /cache/wheels /work "
 fi
 
 # keyring finds its password stores at run time, which Nuitka cannot see: they are named here, with the Linux ones
-# (secretstorage and jeepney, the way to the desktop's own password store).
+# (secretstorage and jeepney, the way to the desktop's own password store). asyncssh loads its algorithms by name since 2.25,
+# which Nuitka cannot see either, so all of it is named too: without them the program does not start.
 # The program's own package information is the wheel's own folder, copied into the program folder as it is. Nuitka can
 # also compile that information in (--include-distribution-metadata=chrono-ftp), and then the version and the repository
 # address are right but the licence text is gone, because core/appinfo.py reads the licence from the files of the
@@ -57,6 +59,7 @@ DIST_INFO_SOURCE="$(ls -d /work/venv/lib/python3.14/site-packages/chrono_ftp-*.d
     --include-package=keyring.backends \
     --include-package=secretstorage \
     --include-package=jeepney \
+    --include-package=asyncssh \
     --include-distribution-metadata=keyring \
     --include-data-dir="$DIST_INFO_SOURCE=chrono_ftp-${VERSION}.dist-info" \
     --include-data-files="/work/venv/lib/python3.14/site-packages/PySide6/Qt/translations/qtbase_*.qm=PySide6/Qt/translations/" \

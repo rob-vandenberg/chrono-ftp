@@ -4,9 +4,14 @@ What needs no server at all — which option becomes which setting of the SSH li
 """
 
 import asyncio
+import shutil
+import subprocess
+import sys
+import tempfile
 import threading
 import time
-from collections.abc import Generator, Sequence
+from collections.abc import Awaitable, Callable, Generator, Sequence
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import cast, override
@@ -23,9 +28,10 @@ from chrono_ftp.core.sshoptions import SshOptions
 from tests.fakeservers import PASSWORD, USER, SshServer, forwarding_proxy, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ssh_login.py 0.0.58"
+__version__ = "test_ssh_login.py 1.0.79"
 
 # --- Version history ----------------------------------------------------
+# v1.0.79: A named host key type beside a trusted, changed, pinned or revoked key, and servers that know only the old form of RSA (D-127)
 # v0.0.58: A server that hangs up over the algorithms before this computer has seen why is said as it is, which this test takes as true
 # v0.0.53: Initial: a server command, the SFTP protocol version, a jump host, compression, the algorithms, a pinned host key, a key
 #          trusted for this run only, and the three forms of a fingerprint (FK-01 to FK-08)
@@ -181,7 +187,7 @@ def test_the_file_transfer_version_is_asked_for_on_the_librarys_own_channel_too(
     with ssh_server(root) as server:
         trusted(server)
         asked: list[object] = []
-        real = asyncssh.SSHClientConnection.start_sftp_client
+        real = cast(Callable[..., Awaitable[asyncssh.SFTPClient]], asyncssh.SSHClientConnection.start_sftp_client)
 
         async def noted(self: asyncssh.SSHClientConnection, *given: object, **wanted: object) -> asyncssh.SFTPClient:
             asked.append(wanted.get("sftp_version"))
@@ -550,7 +556,7 @@ def expiring_server(root: Path, with_sftp: bool) -> tuple[int, asyncssh.SSHKey, 
 
     class Sftp(asyncssh.SFTPServer):
         def __init__(self, channel: asyncssh.SSHServerChannel[bytes]) -> None:
-            super().__init__(channel, chroot=str(root).encode())
+            super().__init__(channel, chroot=str(root) if sys.platform == "win32" else str(root).encode())  # the type asyncssh asks for on each system
 
     async def listening() -> asyncssh.SSHAcceptor:
         if with_sftp:
@@ -872,6 +878,185 @@ def test_a_server_whose_key_of_that_kind_really_differs_is_still_called_changed(
             made.close()
         assert not isinstance(raised.value, UnknownServer)  # no question is put: this is the one case that must alarm
         assert "has changed since you trusted it" in str(raised.value)
+
+
+# --- asyncssh 2.25: host key types and old servers (D-127) --------------
+
+
+def refused(connection: Connection, password: str | None = PASSWORD) -> ChronoFtpError:
+    """What a login that must not go through says."""
+    made = SshConnection(connection, password)
+    try:
+        with pytest.raises(ChronoFtpError) as raised:
+            made.connect()
+    finally:
+        made.close()
+    return raised.value
+
+
+def test_a_server_held_to_several_kinds_of_key_is_asked_about_the_first_that_is_new(root: Path) -> None:
+    """The person put a kind that is not trusted yet before the one that is. The server has both, so it shows the first."""
+    with ssh_server(root, two_keys=True) as server:
+        other = server.other_key
+        assert other is not None
+        trusted(server)
+        said = refused(login(server, SshOptions(host_key_types=f"{other.get_algorithm()}, {server.key.get_algorithm()}")))
+        assert isinstance(said, UnknownServer) and said.fingerprints[0][1] == other.get_fingerprint("sha256")
+
+
+def test_a_trusted_key_of_the_named_kind_lets_the_login_through(root: Path) -> None:
+    with ssh_server(root, two_keys=True) as server:
+        trusted(server)
+        for made in opened(login(server, SshOptions(host_key_types=server.key.get_algorithm()))):
+            assert [entry.name for entry in made.list_folder(".")] == ["note.txt"]
+
+
+def test_a_changed_key_of_the_named_kind_is_still_refused(root: Path, tmp_path: Path) -> None:
+    other_root = tmp_path / "other"
+    other_root.mkdir()
+    with ssh_server(root) as server, ssh_server(other_root) as elsewhere:
+        trust.remember_host_key(f"[127.0.0.1]:{server.port} {elsewhere.key.export_public_key('openssh').decode('ascii').strip()}")
+        said = refused(login(server, SshOptions(host_key_types=server.key.get_algorithm())))
+        assert not isinstance(said, UnknownServer) and "has changed since you trusted it" in str(said)
+
+
+def test_a_key_of_the_named_kind_that_is_not_the_pinned_one_is_still_refused(root: Path) -> None:
+    with ssh_server(root, two_keys=True) as server:
+        other = server.other_key
+        assert other is not None
+        said = refused(login(server, SshOptions(host_key_types=other.get_algorithm(), pinned_host_key=key_line(server))))
+        assert not isinstance(said, UnknownServer) and str(said) == ssh.NOT_THE_PINNED_KEY
+
+
+def test_a_revoked_key_of_the_named_kind_never_lets_the_login_through(root: Path) -> None:
+    with ssh_server(root) as server:
+        trusted(server)
+        trust.remember_host_key(f"@revoked {key_line(server)}")
+        refused(login(server, SshOptions(host_key_types=server.key.get_algorithm())))
+
+
+def test_the_trusted_authorities_are_kept_beside_the_named_kinds() -> None:
+    authority = asyncssh.generate_private_key("ssh-ed25519").convert_to_public()
+    stranger = asyncssh.generate_private_key("ssh-ed25519").convert_to_public()
+    client = sshlogin.LoginClient()
+    given = client.host_keys_for(b"@cert-authority a.example.com " + authority.export_public_key("openssh"), ["ssh-ed25519"])
+    cast(Callable[[str, str, int | None], object], given)("a.example.com", "", None)
+    assert client.validate_host_ca_key("a.example.com", "", 22, authority)
+    assert not client.validate_host_ca_key("a.example.com", "", 22, stranger)
+    assert not client.validate_host_public_key("a.example.com", "", 22, authority)  # an authority is no host key
+
+
+def test_a_server_that_knows_only_the_old_form_of_rsa_is_asked_about_and_then_let_through(root: Path) -> None:
+    with ssh_server(root, old=True) as server:
+        said = refused(login(server))
+        assert isinstance(said, UnknownServer) and said.fingerprints[0][1] == server.key.get_fingerprint("sha256")
+        trust.remember_host_key(said.to_remember)
+        for made in opened(login(server)):
+            assert [entry.name for entry in made.list_folder(".")] == ["note.txt"]
+
+
+def test_a_jump_host_that_knows_only_the_old_form_of_rsa_carries_the_connection(root: Path, tmp_path: Path) -> None:
+    gate_root = tmp_path / "gate"
+    gate_root.mkdir()
+    with ssh_server(root) as server, ssh_server(gate_root, carries=True, old=True) as gate:
+        trusted(server)
+        trusted(gate)
+        through = SshOptions(jump_host="127.0.0.1", jump_port=gate.port, jump_user=USER)
+        for made in opened(login(server, through), jump_password=PASSWORD):
+            assert [entry.name for entry in made.list_folder(".")] == ["note.txt"]
+
+
+@pytest.fixture
+def rsa_key(tmp_path: Path) -> tuple[asyncssh.SSHKey, str]:
+    """An RSA login key, and the file it is in."""
+    key = asyncssh.generate_private_key("ssh-rsa", key_size=2048)
+    file = tmp_path / "id_rsa"
+    key.write_private_key(str(file))
+    file.chmod(0o600)
+    return key, str(file)
+
+
+@pytest.mark.parametrize("says_what_it_takes", [False, True])
+def test_an_rsa_key_logs_in_on_a_server_that_knows_only_the_old_form(root: Path, rsa_key: tuple[asyncssh.SSHKey, str], says_what_it_takes: bool) -> None:
+    key, file = rsa_key
+    with ssh_server(root, old=True, lets_in=key, says_what_it_takes=says_what_it_takes) as server:
+        trusted(server)
+        made = SshConnection(replace(login(server), key_file=file))
+        try:
+            made.connect()
+            assert [entry.name for entry in made.list_folder(".")] == ["note.txt"]
+        finally:
+            made.close()
+
+
+def test_an_rsa_key_logs_in_on_a_newer_server_in_the_newer_form(root: Path, rsa_key: tuple[asyncssh.SSHKey, str], monkeypatch: pytest.MonkeyPatch) -> None:
+    key, file = rsa_key
+    signed: list[bytes] = []
+    real = type(key).sign
+
+    def noted(self: asyncssh.SSHKey, data: bytes, sig_algorithm: bytes) -> bytes:
+        signed.append(sig_algorithm)
+        return real(self, data, sig_algorithm)
+
+    with ssh_server(root, lets_in=key) as server:
+        trusted(server)
+        monkeypatch.setattr(type(key), "sign", noted)
+        made = SshConnection(replace(login(server), key_file=file))
+        try:
+            made.connect()
+        finally:
+            made.close()
+    assert signed and b"ssh-rsa" not in signed
+
+
+@contextmanager
+def agent_with(keys: Sequence[asyncssh.SSHKey], folder: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
+    """An SSH agent of this test alone, holding these keys; it ends with its block."""
+    with tempfile.TemporaryDirectory() as short:  # a socket's path has a short limit
+        socket_file = f"{short}/agent"
+        agent = subprocess.Popen(["ssh-agent", "-D", "-a", socket_file], stdout=subprocess.DEVNULL)
+        try:
+            until = time.monotonic() + 5
+            while not Path(socket_file).exists() and time.monotonic() < until:
+                time.sleep(0.01)
+            monkeypatch.setenv("SSH_AUTH_SOCK", socket_file)
+            for number, key in enumerate(keys):
+                file = folder / f"agent-key-{number}"
+                key.write_private_key(str(file))
+                file.chmod(0o600)
+                subprocess.run(["ssh-add", "-q", str(file)], check=True, capture_output=True)
+                file.unlink()  # only the agent has it now
+            yield
+        finally:
+            agent.terminate()
+            agent.wait(5)
+
+
+needs_an_agent = pytest.mark.skipif(shutil.which("ssh-agent") is None or sys.platform == "win32", reason="needs an SSH agent of its own")
+
+
+@needs_an_agent
+def test_an_rsa_key_in_the_agent_logs_in_on_a_server_that_knows_only_the_old_form(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    key = asyncssh.generate_private_key("ssh-rsa", key_size=2048)
+    with agent_with([key], tmp_path, monkeypatch), ssh_server(root, old=True, lets_in=key) as server:
+        trusted(server)
+        made = SshConnection(login(server))
+        try:
+            made.connect()
+            assert [entry.name for entry in made.list_folder(".")] == ["note.txt"]
+        finally:
+            made.close()
+
+
+@needs_an_agent
+@pytest.mark.parametrize("old", [True, False])
+def test_several_rsa_keys_the_server_does_not_know_still_leave_room_for_the_password(root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, old: bool) -> None:
+    """A server ends the login after a few refused tries, six on most. Four keys offered twice would never reach the password."""
+    keys = [asyncssh.generate_private_key("ssh-rsa", key_size=2048) for _each in range(4)]
+    with agent_with(keys, tmp_path, monkeypatch), ssh_server(root, old=old, lets_in=asyncssh.generate_private_key("ssh-ed25519")) as server:
+        trusted(server)
+        for made in opened(login(server)):
+            assert [entry.name for entry in made.list_folder(".")] == ["note.txt"]
 
 
 # --- review round 17: every failure names the thing that failed ----------

@@ -31,9 +31,10 @@ from chrono_ftp.core.errors import ChronoFtpError, ConnectionFailed, ConnectionL
 from chrono_ftp.core.language import _, N_
 
 # --- Version ------------------------------------------------------------
-__version__ = "ssh.py 1.0.75"
+__version__ = "ssh.py 1.0.79"
 
 # --- Version history ----------------------------------------------------
+# v1.0.79: Ready for asyncssh 2.25: the host key types a connection names and the old form of RSA, through sshlogin.LoginClient (D-127)
 # v1.0.75: The commands after login run in the shell on every login, and the recycle folder is known (FO-05)
 # v1.0.74: run_streamed hands every record of a find over as it comes; server_time shifts its times as the listings (FN-01)
 # v1.0.72: The keepalive of the connection (off, keepalive messages or a dummy command, at its interval), links resolved or not, and the
@@ -335,8 +336,8 @@ class _Way:
     sock: socket.socket | None = None
 
 
-class _OurClient(asyncssh.SSHClient):
-    """What the SSH library asks of Chrono FTP during a login. Two things:
+class _OurClient(sshlogin.LoginClient):
+    """What the SSH library asks of Chrono FTP during a login to the server itself. Two things beside what every login asks:
 
     It notes the key exchange the connection agrees on, because asyncssh forgets it once the keys are made and the server information
     shows it (FP-03); a version of asyncssh that chooses another way leaves it unknown, and nothing else changes.
@@ -345,6 +346,7 @@ class _OurClient(asyncssh.SSHClient):
     comes from whoever opened the connection, never from this module, which has no window to ask in (FK-06, AGENTS.md 4.3)."""
 
     def __init__(self, new_password: Callable[[str], str | None] | None = None) -> None:
+        super().__init__()
         self.kex: str = ""
         self.new_password: Callable[[str], str | None] | None = new_password
         self.old_password: str = ""
@@ -380,19 +382,14 @@ class _OurClient(asyncssh.SSHClient):
 
     @override
     def connection_made(self, conn: asyncssh.SSHClientConnection) -> None:
+        super().connection_made(conn)
         self.conn = conn
-        found: object = getattr(conn, "_choose_alg", None)
-        if not callable(found):
-            return
-        choose = cast(Callable[[str, Sequence[bytes], Sequence[bytes]], bytes], found)
 
-        def noted(kind: str, local: Sequence[bytes], remote: Sequence[bytes]) -> bytes:
-            chosen = choose(kind, local, remote)
-            if kind == KEX and isinstance(chosen, bytes):
-                self.kex = chosen.decode("ascii", "replace")
-            return chosen
-
-        setattr(conn, "_choose_alg", noted)
+    @override
+    def algorithm_chosen(self, conn: asyncssh.SSHClientConnection, kind: str, chosen: bytes, offered: Sequence[bytes]) -> None:
+        super().algorithm_chosen(conn, kind, chosen, offered)
+        if kind == KEX:
+            self.kex = chosen.decode("ascii", "replace")
 
 
 class SshConnection(RemoteConnection):
@@ -466,7 +463,7 @@ class SshConnection(RemoteConnection):
         await self._close_the_jump()  # a second look at a key must not leave the first login to the jump host open (review round 2)
         self.log.asked(f"connect to the jump host {ssh.jump_host} port {ssh.jump_port} as {ssh.jump_user or '(no user)'}")
         try:
-            self._jump = await asyncssh.connect(**options)
+            self._jump = await sshlogin.connected(options)
         except asyncssh.PermissionDenied as error:
             _closed(options.get("sock"))
             self.log.failed("the jump host did not accept the login")
@@ -586,13 +583,14 @@ class SshConnection(RemoteConnection):
         self._check_the_files()
         self._check_the_bind_address()
         ssh = self.connection.ssh
-        options = sshlogin.asyncssh_options(self.connection, self.password, self._host_key_setting(), lambda: self._witness, CONNECT_SECONDS, self._keepalive_seconds(), KEEPALIVE_TRIES)
+        trusted = self._witness.host_keys_for(self._host_key_setting(), sshoptions.names_in(ssh.host_key_types))
+        options = sshlogin.asyncssh_options(self.connection, self.password, trusted, lambda: self._witness, CONNECT_SECONDS, self._keepalive_seconds(), KEEPALIVE_TRIES)
         if sshoptions.goes_through_a_jump_host(ssh):
             options["tunnel"] = await self._open_jump()
         elif sshoptions.reaches_a_proxy(ssh):
             options["sock"] = await proxy.connected_socket(ssh, self.connection.host, self.connection.port, self.proxy_password, sshlogin.wait_seconds(ssh, CONNECT_SECONDS))
         try:
-            self._client = await asyncssh.connect(**options)
+            self._client = await sshlogin.connected(options)
             self._logged_in = True  # the login itself got through: what fails from here is the file transfer, not the login (D-111)
         except (OSError, asyncssh.Error) as error:
             _closed(options.get("sock"))
@@ -711,7 +709,7 @@ class SshConnection(RemoteConnection):
                 family=way.family if way.family is not None else (),
                 local_addr=way.local_addr if way.local_addr is not None else (),
                 sock=way.sock,
-                server_host_key_algs=wanted_keys if wanted_keys else (),
+                server_host_key_algs=wanted_keys if wanted_keys else sshlogin.WITH_OLD_RSA,
                 kex_algs=wanted_kex if wanted_kex else (),
             )
         except BaseException:
