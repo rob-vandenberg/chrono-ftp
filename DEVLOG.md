@@ -815,3 +815,7 @@ The owner's changelist with "Proceed Release" (Q165 to Q168). `ui/toprow.py` pla
 ## 1.0.77 (2026-12-23): the buttons beside the tabs
 
 The owner's changelist with "Proceed Release" (Q169, Q170, Q172). `ui/toprow.py` takes the texts off New Tab and All Tabs together with the toolbar's; `ui/tabbar.py` cuts the active tab's name off only in a window too narrow for it, and its smallest width no longer depends on a name; `ui/icons.py` draws an icon with a triangle beside it (D-125). Tests: `tests/ui/test_ui_toprow.py`, the new ones proved to fail on 1.0.76. Open: asyncssh stays below 2.25.
+
+## 1.0.78 (2026-12-23): a test that got in the way of its own transfer
+
+`tests/ui/test_ui_sessions.py::test_an_edited_file_goes_back_to_the_server_on_every_save` failed once on Windows. It read the test server's file every few milliseconds while the send replaced it; Windows refuses to replace an open file, so the send failed and Chrono FTP asked "Try again now?", which nothing answered. Holding the file open on purpose gave the same failure (a timeout and an unanswered question). The program did what it should: it kept the changes and asked. The test now waits for the end of the transfer and reads after it. Open: asyncssh stays below 2.25.

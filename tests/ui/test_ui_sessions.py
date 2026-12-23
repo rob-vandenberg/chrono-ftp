@@ -45,9 +45,10 @@ from tests.conftest import MemoryStore
 from tests.fakeservers import NOT_AS_ROOT, PASSWORD, USER, SshServer, ftp_server, ssh_server
 
 # --- Version ------------------------------------------------------------
-__version__ = "test_ui_sessions.py 1.0.74"
+__version__ = "test_ui_sessions.py 1.0.78"
 
 # --- Version history ----------------------------------------------------
+# v1.0.78: The test of an edited file reads the server's file only after its transfer: on Windows reading it could refuse the transfer
 # v1.0.74: Find Files is there on FTP and on SFTP without a shell (FN-01)
 # v1.0.72: An idle FTP connection is checked once its keepalive is due (FL-03)
 # v0.0.57: Tests that need the shell or the rights of a POSIX computer, or a name that is not UTF-8, skip on Windows with that reason
@@ -913,8 +914,10 @@ def test_an_edited_file_goes_back_to_the_server_on_every_save(qtbot: QtBot, wind
         window.actions_by_name["edit"].trigger()
         qtbot.waitUntil(lambda: bool(opened))
         Path(opened[0]).write_text("new text", encoding="utf-8")
-        qtbot.waitUntil(lambda: text_of(root / "a.txt") == "new text")
-        qtbot.waitUntil(lambda: all(job.state == State.DONE for job in window.queue.jobs))
+        # Only then read: Windows refuses to replace a file that is open, and the refused send asks a question nobody answers here.
+        qtbot.waitUntil(lambda: transfers_ended(window))
+        assert [job.state for job in window.queue.jobs] == [State.DONE]
+        assert text_of(root / "a.txt") == "new text"
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="every file name of Windows is valid Unicode")

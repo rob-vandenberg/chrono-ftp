@@ -2,7 +2,9 @@
 
 ## Now
 
-Version 1.0.77: the tabs and the buttons beside them (23 December 2026, D-125). New Tab and All Tabs lose their texts together with the top toolbar and get them back with it; their names show on pointing. All Tabs has a down-pointing triangle, because it opens a list. In a window too narrow for the whole name of the active tab that name is cut off too, its cross staying; before, the window grew by itself. Open: asyncssh stays below 2.25 until Chrono FTP is made ready for it. Next: that.
+Version 1.0.78: the same program as 1.0.77; only a test changed (23 December 2026). The test of an edited file that goes back to the server failed once on Windows: it read the server's file while it was being replaced, and Windows refuses that. Open: asyncssh stays below 2.25 until Chrono FTP is made ready for it. Next: that.
+
+Version 1.0.77: the tabs and the buttons beside them (23 December 2026, D-125). New Tab and All Tabs lose their texts together with the top toolbar and get them back with it; their names show on pointing. All Tabs has a down-pointing triangle, because it opens a list. In a window too narrow for the whole name of the active tab that name is cut off too, its cross staying; before, the window grew by itself.
 
 Version 1.0.76: a narrow window, the tabs and the icons in the lists (23 December 2026, D-125, D-126). The main window can be made narrow: before, the top toolbar held it wide. When the room is short, the buttons of the top toolbar lose their texts first (their name shows on pointing), then the tabs behind the active one are cut off, and only then do the last buttons go behind an arrow. The active tab always shows its whole name. Folders, files and links in the lists, and the folders in both trees, have the program's own icons in the colour of the text, so they can be seen in the light look on a dark desktop.
 
